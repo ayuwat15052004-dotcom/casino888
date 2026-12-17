@@ -1,22 +1,22 @@
-{
-  "name": "casino888",
-  "version": "1.0.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
-    "lucide-react": "^0.468.0",
-    "next": "^15.1.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.10.5",
-    "@types/react": "^19.0.3",
-    "typescript": "^5.7.2"
-  }
+
+
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "CASINO888",
+  description: "ระบบจัดการบัญชี รายรับ รายจ่าย และยอดเงินคงเหลือ",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="th">
+      <body style={{ margin: 0, fontFamily: "Arial, sans-serif" }}>
+        {children}
+      </body>
+    </html>
+  );
 }
