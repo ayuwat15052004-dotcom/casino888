@@ -16,36 +16,39 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
+    let client: any;
 
     async function initialize() {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
-      if (!url || !key) {
-        if (active) setMessage("ไม่พบค่า Supabase Environment Variables");
-        return;
-      }
-
-      const client = createBrowserClient(url, key);
-
-      if (active) setSupabase(client);
-
-      const {
-        data: { subscription },
-      } = client.auth.onAuthStateChange((event, session) => {
-        if (!active) return;
-
-        if (
-          (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") &&
-          session
-        ) {
-          setReady(true);
-          setMessage("");
-        }
-      });
-
       try {
-        const code = new URLSearchParams(window.location.search).get("code");
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+        if (!url || !key) {
+          setMessage("ไม่พบค่า Supabase Environment Variables");
+          return;
+        }
+
+        client = createBrowserClient(url, key);
+        setSupabase(client);
+
+        const {
+          data: { subscription },
+        } = client.auth.onAuthStateChange((event: string, session: any) => {
+          if (!active) return;
+
+          if (
+            (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") &&
+            session
+          ) {
+            setReady(true);
+            setMessage("");
+          }
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const tokenHash = params.get("token_hash");
+        const type = params.get("type");
 
         if (code) {
           const { data, error } =
@@ -56,6 +59,51 @@ export default function ResetPasswordPage() {
           if (data.session && active) {
             setReady(true);
             setMessage("");
+            subscription.unsubscribe();
+            return;
+          }
+        }
+
+        if (tokenHash && type === "recovery") {
+          const { data, error } = await client.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: "recovery",
+          });
+
+          if (error) throw error;
+
+          if (data.session && active) {
+            setReady(true);
+            setMessage("");
+            subscription.unsubscribe();
+            return;
+          }
+        }
+
+        const hashParams = new URLSearchParams(
+          window.location.hash.replace(/^#/, "")
+        );
+
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        const hashType = hashParams.get("type");
+
+        if (accessToken && refreshToken) {
+          if (hashType && hashType !== "recovery") {
+            throw new Error("ลิงก์นี้ไม่ใช่ลิงก์รีเซ็ตรหัสผ่าน");
+          }
+
+          const { data, error } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+
+          if (error) throw error;
+
+          if (data.session && active) {
+            setReady(true);
+            setMessage("");
+            subscription.unsubscribe();
             return;
           }
         }
@@ -68,8 +116,10 @@ export default function ResetPasswordPage() {
           setReady(true);
           setMessage("");
         } else if (active) {
-          setMessage("ไม่พบเซสชัน กรุณาขอลิงก์รีเซ็ตรหัสผ่านใหม่");
+          setMessage("ไม่พบเซสชัน กรุณาเปิดลิงก์จากอีเมลอีกครั้ง");
         }
+
+        return () => subscription.unsubscribe();
       } catch (error: any) {
         if (active) {
           setMessage("ตรวจสอบลิงก์ไม่สำเร็จ: " + error.message);
@@ -89,7 +139,7 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     if (!supabase || !ready) {
-      setMessage("ไม่พบเซสชัน กรุณาขอลิงก์รีเซ็ตรหัสผ่านใหม่");
+      setMessage("ไม่พบเซสชัน กรุณาเปิดลิงก์จากอีเมลอีกครั้ง");
       return;
     }
 
