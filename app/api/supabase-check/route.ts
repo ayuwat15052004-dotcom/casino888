@@ -1,5 +1,4 @@
 
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -8,39 +7,34 @@ export async function GET() {
 
   if (!url || !key) {
     return NextResponse.json(
-      { success: false, message: "Missing Supabase environment variables" },
+      { success: false, message: "Missing Supabase configuration" },
       { status: 500 }
     );
   }
 
   try {
-    const supabase = createClient(url, key);
-
-    const { error } = await supabase.auth.getSession();
-
-    if (error) {
-      return NextResponse.json(
-        {
-          success: false,
-          stage: "connection",
-          message: error.message
-        },
-        { status: 500 }
-      );
-    }
+    const response = await fetch(`${url}/rest/v1/`, {
+      method: "GET",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`
+      },
+      cache: "no-store"
+    });
 
     return NextResponse.json({
-      success: true,
-      message: "Supabase API connection successful"
+      success: response.ok,
+      stage: "api_connection",
+      status: response.status,
+      message: response.ok
+        ? "Supabase API connection successful"
+        : "Supabase API connection failed"
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        success: false,
-        stage: "connection",
-        message: error instanceof Error ? error.message : "Unknown error"
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({
+      success: false,
+      stage: "connection",
+      message: error instanceof Error ? error.message : "Unknown error"
+    }, { status: 500 });
   }
 }
