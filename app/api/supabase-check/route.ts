@@ -1,35 +1,58 @@
-
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
 
   if (!url || !key) {
-    return NextResponse.json(
-      { success: false, message: "Missing Supabase configuration" },
-      { status: 500 }
-    );
+    return NextResponse.json({
+      success: false,
+      stage: "configuration",
+      message: "ไม่พบ SUPABASE_URL หรือ SUPABASE_PUBLISHABLE_KEY"
+    }, { status: 500 });
+  }
+
+  if (key.startsWith("sk_live_")) {
+    return NextResponse.json({
+      success: false,
+      stage: "configuration",
+      message: "พบ Stripe Secret Key แทน Supabase Publishable Key"
+    }, { status: 400 });
+  }
+
+  if (!key.startsWith("sb_publishable_") && !key.startsWith("eyJ")) {
+    return NextResponse.json({
+      success: false,
+      stage: "configuration",
+      message: "รูปแบบ Supabase API Key ไม่ถูกต้อง"
+    }, { status: 400 });
   }
 
   try {
-    const response = await fetch(`${url}/rest/v1/`, {
+    const response = await fetch(`${url}/auth/v1/health`, {
       method: "GET",
       headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`
+        apikey: key
       },
       cache: "no-store"
     });
 
+    if (!response.ok) {
+      return NextResponse.json({
+        success: false,
+        stage: "api_connection",
+        status: response.status,
+        message: "Supabase API connection failed"
+      }, { status: response.status });
+    }
+
     return NextResponse.json({
-      success: response.ok,
+      success: true,
       stage: "api_connection",
       status: response.status,
-      message: response.ok
-        ? "Supabase API connection successful"
-        : "Supabase API connection failed"
+      message: "Supabase API connection successful"
     });
+
   } catch (error) {
     return NextResponse.json({
       success: false,
