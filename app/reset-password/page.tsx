@@ -16,7 +16,7 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
-    let client: any;
+    let subscription: any = null;
 
     async function initialize() {
       try {
@@ -24,15 +24,31 @@ export default function ResetPasswordPage() {
         const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
         if (!url || !key) {
-          setMessage("ไม่พบค่า Supabase Environment Variables");
-          return;
+          throw new Error("ไม่พบค่า Supabase Environment Variables");
         }
 
-        client = createBrowserClient(url, key);
+        const client = createBrowserClient(url, key);
+        if (!active) return;
+
         setSupabase(client);
 
+        const params = new URLSearchParams(window.location.search);
+        const errorCode = params.get("error_code");
+        const errorDescription = params.get("error_description");
+
+        if (errorCode) {
+          if (errorCode === "otp_expired") {
+            throw new Error("ลิงก์รีเซ็ตรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่");
+          }
+          throw new Error(
+            errorDescription
+              ? decodeURIComponent(errorDescription.replace(/\+/g, " "))
+              : "ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่"
+          );
+        }
+
         const {
-          data: { subscription },
+          data: { subscription: authSubscription },
         } = client.auth.onAuthStateChange((event: string, session: any) => {
           if (!active) return;
 
@@ -45,7 +61,8 @@ export default function ResetPasswordPage() {
           }
         });
 
-        const params = new URLSearchParams(window.location.search);
+        subscription = authSubscription;
+
         const code = params.get("code");
         const tokenHash = params.get("token_hash");
         const type = params.get("type");
@@ -59,7 +76,6 @@ export default function ResetPasswordPage() {
           if (data.session && active) {
             setReady(true);
             setMessage("");
-            subscription.unsubscribe();
             return;
           }
         }
@@ -75,7 +91,6 @@ export default function ResetPasswordPage() {
           if (data.session && active) {
             setReady(true);
             setMessage("");
-            subscription.unsubscribe();
             return;
           }
         }
@@ -103,7 +118,6 @@ export default function ResetPasswordPage() {
           if (data.session && active) {
             setReady(true);
             setMessage("");
-            subscription.unsubscribe();
             return;
           }
         }
@@ -116,12 +130,11 @@ export default function ResetPasswordPage() {
           setReady(true);
           setMessage("");
         } else if (active) {
-          setMessage("ไม่พบเซสชัน กรุณาเปิดลิงก์จากอีเมลอีกครั้ง");
+          setMessage("ไม่พบเซสชัน กรุณาขอลิงก์รีเซ็ตรหัสผ่านใหม่");
         }
-
-        return () => subscription.unsubscribe();
       } catch (error: any) {
         if (active) {
+          setReady(false);
           setMessage("ตรวจสอบลิงก์ไม่สำเร็จ: " + error.message);
         }
       }
@@ -131,6 +144,7 @@ export default function ResetPasswordPage() {
 
     return () => {
       active = false;
+      subscription?.unsubscribe();
     };
   }, []);
 
@@ -139,7 +153,7 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     if (!supabase || !ready) {
-      setMessage("ไม่พบเซสชัน กรุณาเปิดลิงก์จากอีเมลอีกครั้ง");
+      setMessage("ไม่พบเซสชัน กรุณาขอลิงก์รีเซ็ตรหัสผ่านใหม่");
       return;
     }
 
@@ -155,37 +169,45 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.updateUser({ password });
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
 
-    setLoading(false);
+      if (error) throw error;
 
-    if (error) {
+      setMessage("เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังไปหน้าเข้าสู่ระบบ");
+
+      setTimeout(() => {
+        router.replace("/login");
+      }, 1500);
+    } catch (error: any) {
       setMessage("เปลี่ยนรหัสผ่านไม่สำเร็จ: " + error.message);
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    setMessage("เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังไปหน้าเข้าสู่ระบบ");
-
-    setTimeout(() => router.replace("/login"), 1500);
   }
 
   return (
-    <main style={{
-      minHeight: "100vh",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      background: "#0b1120",
-      color: "white",
-      padding: 20
-    }}>
-      <form onSubmit={handleSubmit} style={{
-        width: "100%",
-        maxWidth: 380,
-        background: "#172033",
-        padding: 24,
-        borderRadius: 16
-      }}>
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        background: "#0b1120",
+        color: "white",
+        padding: 20,
+      }}
+    >
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          width: "100%",
+          maxWidth: 380,
+          background: "#172033",
+          padding: 24,
+          borderRadius: 16,
+        }}
+      >
         <h1 style={{ fontSize: 24 }}>ตั้งรหัสผ่านใหม่</h1>
 
         <p style={{ color: "#aab4c8" }}>
@@ -199,6 +221,7 @@ export default function ResetPasswordPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={8}
+          autoComplete="new-password"
           style={inputStyle}
         />
 
@@ -209,6 +232,7 @@ export default function ResetPasswordPage() {
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
           minLength={8}
+          autoComplete="new-password"
           style={inputStyle}
         />
 
@@ -224,7 +248,7 @@ export default function ResetPasswordPage() {
             border: 0,
             borderRadius: 8,
             fontSize: 16,
-            opacity: loading || !ready ? 0.5 : 1
+            opacity: loading || !ready ? 0.5 : 1,
           }}
         >
           {loading ? "กำลังบันทึก..." : "บันทึกรหัสผ่านใหม่"}
@@ -249,5 +273,5 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid #475569",
   background: "#0b1120",
   color: "white",
-  boxSizing: "border-box"
+  boxSizing: "border-box",
 };
