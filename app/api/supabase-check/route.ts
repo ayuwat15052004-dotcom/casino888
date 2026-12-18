@@ -1,3 +1,4 @@
+
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -7,7 +8,10 @@ export async function GET() {
 
   if (!url || !key) {
     return NextResponse.json(
-      { success: false, message: "ไม่พบค่าการเชื่อมต่อ Supabase" },
+      {
+        success: false,
+        message: "ไม่พบค่า SUPABASE_URL หรือ SUPABASE_PUBLISHABLE_KEY"
+      },
       { status: 500 }
     );
   }
@@ -15,25 +19,37 @@ export async function GET() {
   try {
     const supabase = createClient(url, key);
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("c8_accounts")
       .select("*")
       .limit(1);
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json(
+        {
+          success: false,
+          stage: "database_query",
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
-      message: "เชื่อมต่อ Supabase สำเร็จ",
-      connected: true
+      connected: true,
+      message: "เชื่อมต่อ Supabase และอ่านตาราง c8_accounts สำเร็จ",
+      rows_found: data?.length ?? 0
     });
   } catch (error) {
     return NextResponse.json(
       {
         success: false,
-        message: error instanceof Error
-          ? error.message
-          : "เกิดข้อผิดพลาด"
+        stage: "connection",
+        message: error instanceof Error ? error.message : String(error)
       },
       { status: 500 }
     );
