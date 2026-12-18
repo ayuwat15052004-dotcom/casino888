@@ -1,11 +1,46 @@
-
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
 import { login } from "./actions";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, null);
+  const [email, setEmail] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
+
+  async function handleForgotPassword() {
+    setResetMessage("");
+
+    if (!email.trim()) {
+      setResetMessage("กรุณากรอกอีเมลก่อน");
+      return;
+    }
+
+    setResetLoading(true);
+
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      {
+        redirectTo: `${window.location.origin}/reset-password`,
+      }
+    );
+
+    setResetLoading(false);
+
+    if (error) {
+      setResetMessage("ส่งอีเมลไม่สำเร็จ: " + error.message);
+      return;
+    }
+
+    setResetMessage("ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลแล้ว กรุณาตรวจสอบกล่องจดหมาย");
+  }
 
   return (
     <main
@@ -45,6 +80,8 @@ export default function LoginPage() {
             type="email"
             required
             autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             style={inputStyle}
           />
 
@@ -79,6 +116,30 @@ export default function LoginPage() {
             {pending ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
           </button>
         </form>
+
+        <button
+          type="button"
+          onClick={handleForgotPassword}
+          disabled={resetLoading}
+          style={{
+            width: "100%",
+            marginTop: 16,
+            padding: 10,
+            background: "transparent",
+            border: 0,
+            color: "#38bdf8",
+            fontSize: 14,
+            cursor: "pointer",
+          }}
+        >
+          {resetLoading ? "กำลังส่งอีเมล..." : "ลืมรหัสผ่าน?"}
+        </button>
+
+        {resetMessage && (
+          <p style={{ color: "#fbbf24", textAlign: "center" }}>
+            {resetMessage}
+          </p>
+        )}
       </section>
     </main>
   );
