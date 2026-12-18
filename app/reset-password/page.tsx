@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+
   const [supabase] = useState(() =>
     createBrowserClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
     )
   );
 
@@ -28,8 +29,8 @@ export default function ResetPasswordPage() {
       }
     });
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!error && data.session) setReady(true);
     });
 
     return () => subscription.unsubscribe();
@@ -40,7 +41,7 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     if (!ready) {
-      setMessage("ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่");
+      setMessage("กรุณาเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมลก่อน");
       return;
     }
 
@@ -55,7 +56,9 @@ export default function ResetPasswordPage() {
     }
 
     setLoading(true);
+
     const { error } = await supabase.auth.updateUser({ password });
+
     setLoading(false);
 
     if (error) {
@@ -64,6 +67,7 @@ export default function ResetPasswordPage() {
     }
 
     setMessage("เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังไปหน้าเข้าสู่ระบบ");
+
     setTimeout(() => router.replace("/login"), 1500);
   }
 
@@ -84,9 +88,10 @@ export default function ResetPasswordPage() {
         padding: 24,
         borderRadius: 16
       }}>
-        <h1 style={{ fontSize: 24, marginBottom: 12 }}>ตั้งรหัสผ่านใหม่</h1>
-        <p style={{ color: "#aab4c8", marginBottom: 20 }}>
-          กรุณาตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
+        <h1 style={{ fontSize: 24 }}>ตั้งรหัสผ่านใหม่</h1>
+
+        <p style={{ color: "#aab4c8" }}>
+          ตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
         </p>
 
         <label>รหัสผ่านใหม่</label>
@@ -128,12 +133,12 @@ export default function ResetPasswordPage() {
 
         {!ready && (
           <p style={{ color: "#fbbf24", marginTop: 12 }}>
-            กำลังตรวจสอบลิงก์รีเซ็ตรหัสผ่าน...
+            กรุณาเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมล
           </p>
         )}
 
         {message && (
-          <p style={{ marginTop: 16, color: "#fbbf24" }}>{message}</p>
+          <p style={{ color: "#fbbf24", marginTop: 12 }}>{message}</p>
         )}
       </form>
     </main>
