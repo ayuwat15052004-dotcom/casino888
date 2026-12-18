@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -13,33 +12,76 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState("กำลังตรวจสอบลิงก์...");
 
   useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    let active = true;
 
-    if (!url || !key) {
-      setMessage("ไม่พบค่า Supabase Environment Variables");
-      return;
+    async function initialize() {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+      if (!url || !key) {
+        if (active) setMessage("ไม่พบค่า Supabase Environment Variables");
+        return;
+      }
+
+      const client = createBrowserClient(url, key);
+
+      if (active) setSupabase(client);
+
+      const {
+        data: { subscription },
+      } = client.auth.onAuthStateChange((event, session) => {
+        if (!active) return;
+
+        if (
+          (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") &&
+          session
+        ) {
+          setReady(true);
+          setMessage("");
+        }
+      });
+
+      try {
+        const code = new URLSearchParams(window.location.search).get("code");
+
+        if (code) {
+          const { data, error } =
+            await client.auth.exchangeCodeForSession(code);
+
+          if (error) throw error;
+
+          if (data.session && active) {
+            setReady(true);
+            setMessage("");
+            return;
+          }
+        }
+
+        const { data, error } = await client.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session && active) {
+          setReady(true);
+          setMessage("");
+        } else if (active) {
+          setMessage("ไม่พบเซสชัน กรุณาขอลิงก์รีเซ็ตรหัสผ่านใหม่");
+        }
+      } catch (error: any) {
+        if (active) {
+          setMessage("ตรวจสอบลิงก์ไม่สำเร็จ: " + error.message);
+        }
+      }
     }
 
-    const client = createBrowserClient(url, key);
-    setSupabase(client);
+    initialize();
 
-    const {
-      data: { subscription },
-    } = client.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
-        setReady(true);
-      }
-    });
-
-    client.auth.getSession().then(({ data, error }: any) => {
-      if (!error && data.session) setReady(true);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -47,7 +89,7 @@ export default function ResetPasswordPage() {
     setMessage("");
 
     if (!supabase || !ready) {
-      setMessage("กรุณาเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมลก่อน");
+      setMessage("ไม่พบเซสชัน กรุณาขอลิงก์รีเซ็ตรหัสผ่านใหม่");
       return;
     }
 
@@ -62,7 +104,9 @@ export default function ResetPasswordPage() {
     }
 
     setLoading(true);
+
     const { error } = await supabase.auth.updateUser({ password });
+
     setLoading(false);
 
     if (error) {
@@ -71,6 +115,7 @@ export default function ResetPasswordPage() {
     }
 
     setMessage("เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังไปหน้าเข้าสู่ระบบ");
+
     setTimeout(() => router.replace("/login"), 1500);
   }
 
@@ -92,6 +137,7 @@ export default function ResetPasswordPage() {
         borderRadius: 16
       }}>
         <h1 style={{ fontSize: 24 }}>ตั้งรหัสผ่านใหม่</h1>
+
         <p style={{ color: "#aab4c8" }}>
           ตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
         </p>
@@ -127,17 +173,12 @@ export default function ResetPasswordPage() {
             color: "white",
             border: 0,
             borderRadius: 8,
-            fontSize: 16
+            fontSize: 16,
+            opacity: loading || !ready ? 0.5 : 1
           }}
         >
           {loading ? "กำลังบันทึก..." : "บันทึกรหัสผ่านใหม่"}
         </button>
-
-        {!ready && (
-          <p style={{ color: "#fbbf24", marginTop: 12 }}>
-            กรุณาเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมล
-          </p>
-        )}
 
         {message && (
           <p style={{ color: "#fbbf24", marginTop: 12 }}>
