@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,40 +8,45 @@ import { useRouter } from "next/navigation";
 export default function ResetPasswordPage() {
   const router = useRouter();
 
-  const [supabase] = useState(() =>
-    createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-    )
-  );
-
+  const [supabase, setSupabase] = useState<any>(null);
+  const [ready, setReady] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!url || !key) {
+      setMessage("ไม่พบค่า Supabase Environment Variables");
+      return;
+    }
+
+    const client = createBrowserClient(url, key);
+    setSupabase(client);
+
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = client.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
         setReady(true);
       }
     });
 
-    supabase.auth.getSession().then(({ data, error }) => {
+    client.auth.getSession().then(({ data, error }: any) => {
       if (!error && data.session) setReady(true);
     });
 
     return () => subscription.unsubscribe();
-  }, [supabase]);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
 
-    if (!ready) {
+    if (!supabase || !ready) {
       setMessage("กรุณาเปิดลิงก์รีเซ็ตรหัสผ่านจากอีเมลก่อน");
       return;
     }
@@ -56,9 +62,7 @@ export default function ResetPasswordPage() {
     }
 
     setLoading(true);
-
     const { error } = await supabase.auth.updateUser({ password });
-
     setLoading(false);
 
     if (error) {
@@ -67,7 +71,6 @@ export default function ResetPasswordPage() {
     }
 
     setMessage("เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังไปหน้าเข้าสู่ระบบ");
-
     setTimeout(() => router.replace("/login"), 1500);
   }
 
@@ -89,7 +92,6 @@ export default function ResetPasswordPage() {
         borderRadius: 16
       }}>
         <h1 style={{ fontSize: 24 }}>ตั้งรหัสผ่านใหม่</h1>
-
         <p style={{ color: "#aab4c8" }}>
           ตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร
         </p>
@@ -138,7 +140,9 @@ export default function ResetPasswordPage() {
         )}
 
         {message && (
-          <p style={{ color: "#fbbf24", marginTop: 12 }}>{message}</p>
+          <p style={{ color: "#fbbf24", marginTop: 12 }}>
+            {message}
+          </p>
         )}
       </form>
     </main>
