@@ -8,10 +8,7 @@ export async function GET() {
 
   if (!url || !key) {
     return NextResponse.json(
-      {
-        success: false,
-        message: "ไม่พบค่า SUPABASE_URL หรือ SUPABASE_PUBLISHABLE_KEY"
-      },
+      { success: false, message: "Missing Supabase environment variables" },
       { status: 500 }
     );
   }
@@ -19,20 +16,14 @@ export async function GET() {
   try {
     const supabase = createClient(url, key);
 
-    const { data, error } = await supabase
-      .from("c8_accounts")
-      .select("*")
-      .limit(1);
+    const { error } = await supabase.auth.getSession();
 
     if (error) {
       return NextResponse.json(
         {
           success: false,
-          stage: "database_query",
-          message: error.message,
-          code: error.code,
-          details: error.details,
-          hint: error.hint
+          stage: "connection",
+          message: error.message
         },
         { status: 500 }
       );
@@ -40,16 +31,14 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
-      connected: true,
-      message: "เชื่อมต่อ Supabase และอ่านตาราง c8_accounts สำเร็จ",
-      rows_found: data?.length ?? 0
+      message: "Supabase API connection successful"
     });
   } catch (error) {
     return NextResponse.json(
       {
         success: false,
         stage: "connection",
-        message: error instanceof Error ? error.message : String(error)
+        message: error instanceof Error ? error.message : "Unknown error"
       },
       { status: 500 }
     );
