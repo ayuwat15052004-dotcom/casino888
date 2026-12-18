@@ -1,0 +1,99 @@
+
+"use client";
+
+import { useActionState } from "react";
+import { login } from "./actions";
+
+export default function LoginPage() {
+  const [state, formAction, pending] = useActionState(login, null);
+
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        background: "#0b1120",
+        color: "#f8fafc",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 20,
+        fontFamily: "Arial, sans-serif",
+      }}
+    >
+      <section
+        style={{
+          width: "100%",
+          maxWidth: 420,
+          background: "#172033",
+          padding: 28,
+          borderRadius: 16,
+          border: "1px solid #334155",
+        }}
+      >
+        <h1 style={{ color: "#38bdf8", textAlign: "center" }}>
+          CASINO888
+        </h1>
+
+        <p style={{ color: "#94a3b8", textAlign: "center" }}>
+          เข้าสู่ระบบผู้ดูแล
+        </p>
+
+        <form action={formAction}>
+          <label>อีเมล</label>
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="username"
+            style={inputStyle}
+          />
+
+          <label>รหัสผ่าน</label>
+          <input
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            style={inputStyle}
+          />
+
+          {state?.error && (
+            <p style={{ color: "#f87171" }}>{state.error}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            style={{
+              width: "100%",
+              padding: 13,
+              marginTop: 20,
+              border: 0,
+              borderRadius: 9,
+              background: "#0284c7",
+              color: "white",
+              fontSize: 16,
+              cursor: "pointer",
+            }}
+          >
+            {pending ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+const inputStyle: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  boxSizing: "border-box",
+  padding: 12,
+  marginTop: 8,
+  marginBottom: 18,
+  borderRadius: 8,
+  border: "1px solid #475569",
+  background: "#0b1120",
+  color: "white",
+  fontSize: 16,
+};
