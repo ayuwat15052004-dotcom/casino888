@@ -25,7 +25,6 @@ export default function RabbitRaceAdminPage() {
   const [settings, setSettings] = useState<RaceSettings>({ game_enabled: true, betting_enabled: true, min_bet: 1, max_bet: 1000 });
   const [chances, setChances] = useState<string[]>(Array(8).fill("12.5"));
   const [round, setRound] = useState<Round | null>(null);
-  const [winner, setWinner] = useState("1");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,8 +116,7 @@ export default function RabbitRaceAdminPage() {
     if (!round) return;
     const result = await runAction("c8_race_admin_settle_round", {
       p_round_id: round.id,
-      p_winner_rabbit_id: Number(winner),
-    });
+          });
     if (result) setMessage("ปิดรอบและจ่ายรางวัล 3 เท่าเรียบร้อย");
   }
 
@@ -176,12 +174,7 @@ export default function RabbitRaceAdminPage() {
                   {round.status === "open" && <button disabled={saving} onClick={() => void runAction("c8_race_admin_start_round", { p_round_id: round.id })} style={button}>เริ่มการแข่งขัน / ปิดรับเดิมพัน</button>}
                   {round.status === "running" && (
                     <div>
-                      <label>เลือกผู้ชนะ
-                        <select value={winner} onChange={(event) => setWinner(event.target.value)} style={field}>
-                          {Array.from({ length: 8 }, (_, index) => <option key={index + 1} value={index + 1}>กระต่ายหมายเลข {index + 1}</option>)}
-                        </select>
-                      </label>
-                      <button disabled={saving} onClick={() => void settleRound()} style={{ ...button, background: "#15803d" }}>ยืนยันผู้ชนะและจ่ายรางวัล 3 เท่า</button>
+                      <p>ระบบจะสุ่มผู้ชนะตามเปอร์เซ็นต์ที่ตั้งไว้ และจ่ายรางวัล 3 เท่าให้ผู้ที่แทงถูก</p><button disabled={saving} onClick={() => void settleRound()} style={{ ...button, background: "#15803d" }}>สุ่มผู้ชนะและจ่ายรางวัล 3 เท่า</button>
                     </div>
                   )}
                 </>
