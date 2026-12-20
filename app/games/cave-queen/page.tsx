@@ -110,7 +110,7 @@ export default function CaveQueenPage() {
       }
       setRound((current) => current + 1);
       setSpinning(false);
-    }, 1350);
+    }, 1800);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal]);
 
@@ -150,9 +150,9 @@ export default function CaveQueenPage() {
           </div>
           <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
-              {column.map((cell) => {
+              {column.map((cell, row) => {
                 const meta = META[cell.symbol];
-                return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone } as React.CSSProperties}>
+                return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone, animationDelay: `${reel * 0.11 + row * 0.045}s` } as React.CSSProperties}>
                   <div className="cq-cell-inner"><Icon type={cell.symbol} /></div>
                   <span>{meta.value}</span>
                 </div>;
@@ -203,21 +203,17 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:waterfall .82s cubic-bezier(.18,.68,.25,1) both; }
-        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.07s; }
-        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.14s; }
-        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.21s; }
-        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.28s; }
-        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.35s; }
-        .is-spinning .cq-cell { animation:waterDrop .72s cubic-bezier(.16,.72,.25,1) both; }
-        .is-spinning .cq-cell:nth-child(2) { animation-delay:.05s; }
-        .is-spinning .cq-cell:nth-child(3) { animation-delay:.1s; }
-        .is-spinning .cq-cell:nth-child(4) { animation-delay:.15s; }
-        .is-spinning .cq-cell:nth-child(5) { animation-delay:.2s; }
+        .is-spinning .cq-reel-column { animation:reelSettle .48s ease-out both; }
+        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.11s; }
+        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.22s; }
+        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.33s; }
+        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.44s; }
+        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.55s; }
+        .is-spinning .cq-cell { animation:waterDrop .95s cubic-bezier(.2,.72,.22,1) both; }
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .22s linear infinite;opacity:.8; }
         .cq-reels { position:relative; overflow:hidden; }
-        @keyframes waterfall { 0%{transform:translateY(-115%);filter:blur(5px);opacity:.25} 55%{filter:blur(2px);opacity:1} 78%{transform:translateY(4%);filter:blur(0)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
-        @keyframes waterDrop { 0%{transform:translateY(-160%);opacity:.1;filter:blur(5px)} 65%{opacity:1;filter:blur(1px)} 85%{transform:translateY(5%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
+        @keyframes reelSettle { 0%{filter:blur(3px);opacity:.45} 65%{filter:blur(1px);opacity:1} 100%{filter:blur(0);opacity:1} }
+        @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 58%{opacity:.9;filter:blur(2px)} 78%{transform:translateY(7%);opacity:1;filter:blur(0)} 90%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
         @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
