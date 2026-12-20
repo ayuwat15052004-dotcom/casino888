@@ -293,6 +293,21 @@ export default function AdminPage() {
     } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }
   }
 
+  async function assignMemberPhone(member: Member) {
+    const phone = window.prompt("กำหนดเบอร์โทรศัพท์ให้ " + (member.display_name || member.user_id) + " (เช่น 0812345678)");
+    if (phone === null) return;
+    if (!phone.trim()) { setError("กรุณากรอกเบอร์โทรศัพท์"); return; }
+    if (!window.confirm("ยืนยันกำหนดเบอร์ " + phone.trim() + " ให้สมาชิกคนนี้หรือไม่?")) return;
+    setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/admin/create-member", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: member.user_id, phone: phone.trim() }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || "กำหนดเบอร์โทรไม่สำเร็จ"); return; }
+      setMemberContacts((current) => ({ ...current, [member.user_id]: { id: member.user_id, phone: result.user.phone, display_name: member.display_name } }));
+      setMessage("กำหนดเบอร์โทรให้ " + (member.display_name || member.user_id) + " เรียบร้อยแล้ว สมาชิกใช้เบอร์นี้เข้าสู่ระบบได้");
+    } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+  }
+
   async function createMember() {
     setError("");
     setMessage("");
@@ -543,7 +558,7 @@ export default function AdminPage() {
                         <th style={thStyle}>รายการเติมเดิม</th>
                         <th style={thStyle}>จำนวนเกม</th>
                         <th style={thStyle}>เบอร์โทร</th>
-                        <th style={thStyle}>จัดการรหัสผ่าน</th>
+                        <th style={thStyle}>จัดการบัญชี</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -563,7 +578,7 @@ export default function AdminPage() {
                           <td style={tdStyle}>{member.topup_count}</td>
                           <td style={tdStyle}>{member.spin_count}</td>
                           <td style={tdStyle}>{contactsLoading ? "กำลังโหลด..." : (memberContacts[member.user_id]?.phone || "ไม่มีเบอร์ใน Auth")}</td>
-                          <td style={tdStyle}><button type="button" onClick={() => void resetMemberPassword(member)} style={{ ...button, padding: "7px 10px", background: "#b45309" }}>ตั้งรหัสผ่านใหม่</button></td>
+                          <td style={tdStyle}><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button type="button" onClick={() => void assignMemberPhone(member)} style={{ ...button, padding: "7px 10px", background: "#0369a1" }}>กำหนดเบอร์โทร</button><button type="button" onClick={() => void resetMemberPassword(member)} style={{ ...button, padding: "7px 10px", background: "#b45309" }}>ตั้งรหัสผ่านใหม่</button></div></td>
                         </tr>
                       ))}
                     </tbody>
