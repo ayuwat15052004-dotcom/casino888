@@ -5,7 +5,7 @@ import { createClient } from "../../lib/supabase/server";
 import { redirect } from "next/navigation";
 
 function normalizeThaiPhone(value: string) {
-  const digits = value.replace(/[\\s()-]/g, "");
+  const digits = value.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
   if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
   return digits;
@@ -29,7 +29,7 @@ export async function login(
     credentials = { email: identifier, password };
   } else {
     const phone = normalizeThaiPhone(identifier);
-    if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) {
+    if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) {
       return { error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง" };
     }
 
@@ -59,7 +59,7 @@ export async function login(
 
     let email = user.email;
     if (!email) {
-      const internalEmail = "c8-" + phone.replace(/\\D/g, "") + "@members.casino888.invalid";
+      const internalEmail = "c8-" + phone.replace(/\D/g, "") + "@members.casino888.invalid";
       const { data: updated, error: updateError } = await admin.auth.admin.updateUserById(user.id, {
         email: internalEmail,
         email_confirm: true
