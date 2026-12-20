@@ -70,7 +70,9 @@ export default function CaveQueenPage() {
   const [win, setWin] = useState(0);
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
-  const [round, setRound] = useState(0);\n  const [multiplier, setMultiplier] = useState(1);\n  const [bonusFlash, setBonusFlash] = useState(false);
+  const [round, setRound] = useState(0);
+  const [multiplier, setMultiplier] = useState(1);
+  const [bonusFlash, setBonusFlash] = useState(false);
 
   const scatterCount = useMemo(() => grid.flat().filter((cell) => cell.symbol === "scatter").length, [grid]);
 
@@ -138,7 +140,8 @@ export default function CaveQueenPage() {
               })}
             </div>)}
           </div>
-          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ BONUS UNLOCKED ✦</span><strong>12 FREE SPINS</strong><small>THE TEMPLE HAS AWAKENED</small></div></div>}\n          <div className="cq-winbar">
+          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ BONUS UNLOCKED ✦</span><strong>12 FREE SPINS</strong><small>THE TEMPLE HAS AWAKENED</small></div></div>}
+          <div className="cq-winbar">
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
           </div>
@@ -173,15 +176,26 @@ export default function CaveQueenPage() {
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
         .cq-round { color:#9db8aa; white-space:nowrap; }
         .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #d3a75d; border-radius:12px; background:linear-gradient(135deg,#071c22,#153b3a); box-shadow:inset 0 0 20px #000b,0 4px 12px #0007; }
-         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }\n        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
+         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
+        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
         .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff25;border-radius:4px;pointer-events:none; }
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelColumn .32s linear infinite; }.is-spinning .cq-reel-column:nth-child(2n) { animation-duration:.25s; }\n        @keyframes reelColumn { 0%{transform:translateY(-8px);filter:blur(1px)}50%{transform:translateY(8px);filter:blur(2px)}100%{transform:translateY(-8px);filter:blur(1px)} }
+        .is-spinning .cq-reel-column { animation:reelColumn .32s linear infinite; }.is-spinning .cq-reel-column:nth-child(2n) { animation-duration:.25s; }
+        @keyframes reelColumn { 0%{transform:translateY(-8px);filter:blur(1px)}50%{transform:translateY(8px);filter:blur(2px)}100%{transform:translateY(-8px);filter:blur(1px)} }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
-        .cq-bonus-active { animation: bonusPulse .45s ease-in-out 3; }\n        .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20c9; backdrop-filter:blur(3px); border-radius:14px; animation:bonusFade 1.8s ease both; }\n        .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }\n        .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }\n        .cq-bonus-card strong { display:block; margin:10px 0; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }\n        .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }\n        @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }\n        @keyframes bonusFade { 0%,85%{opacity:1}100%{opacity:0;pointer-events:none} }\n        @keyframes bonusPulse { 50%{box-shadow:0 0 0 5px #f4d078,0 0 38px #f4c45c99} }\n        .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
+        .cq-bonus-active { animation: bonusPulse .45s ease-in-out 3; }
+        .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20c9; backdrop-filter:blur(3px); border-radius:14px; animation:bonusFade 1.8s ease both; }
+        .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }
+        .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }
+        .cq-bonus-card strong { display:block; margin:10px 0; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }
+        .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }
+        @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
+        @keyframes bonusFade { 0%,85%{opacity:1}100%{opacity:0;pointer-events:none} }
+        @keyframes bonusPulse { 50%{box-shadow:0 0 0 5px #f4d078,0 0 38px #f4c45c99} }
+        .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
         .cq-winbar span { font-size:clamp(9px,2.4vw,13px);color:#d8f0d9; }.cq-winbar strong { color:#ffdf87;font:700 clamp(9px,2.5vw,13px) 'Cinzel',serif; }
         .cq-multiplier { width:180px;max-width:70%;margin:12px auto 0;padding:7px 12px;text-align:center;border:2px solid #b98a43;border-radius:0 0 18px 18px;background:linear-gradient(#174943,#0a292e);box-shadow:0 4px 10px #0006; }
         .cq-multiplier small { display:block;color:#b7d4c1;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-multiplier strong { display:block;color:#ffdc7a;font:800 34px/1.1 'Cinzel',serif;text-shadow:0 2px #7a3c13; }
