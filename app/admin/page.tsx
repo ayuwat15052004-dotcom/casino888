@@ -95,10 +95,15 @@ export default function AdminPage() {
   const [raceChances, setRaceChances] = useState<string[]>(Array(8).fill("12.5"));
   const [raceLoading, setRaceLoading] = useState(false);
   const [raceSaving, setRaceSaving] = useState(false);
+  const [newMemberName, setNewMemberName] = useState("");
+  const [newMemberPhone, setNewMemberPhone] = useState("");
+  const [newMemberPassword, setNewMemberPassword] = useState("");
+  const [creatingMember, setCreatingMember] = useState(false);
 
   const menu = [
     "ภาพรวม",
     "บัญชีสมาชิก",
+    "สร้างสมาชิก",
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
@@ -255,6 +260,42 @@ export default function AdminPage() {
     setSettingsSaving(false);
     if (saveError) { setError("บันทึกอัตราออกไม่สำเร็จ: " + saveError.message); return; }
     setMessage("บันทึกอัตราออกกระต่ายทั้ง 8 ตัวเรียบร้อย");
+  }
+
+  async function createMember() {
+    setError("");
+    setMessage("");
+    if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) {
+      setError("กรุณากรอกชื่อ เบอร์โทรศัพท์ และรหัสผ่านให้ครบ");
+      return;
+    }
+    if (newMemberPassword.length < 6) {
+      setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+      return;
+    }
+    if (!window.confirm("ยืนยันสร้างบัญชีสมาชิก " + newMemberName.trim() + " ใช่หรือไม่?")) return;
+    setCreatingMember(true);
+    try {
+      const response = await fetch("/api/admin/create-member", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: newMemberName.trim(), phone: newMemberPhone.trim(), password: newMemberPassword }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || "สร้างสมาชิกไม่สำเร็จ");
+        return;
+      }
+      setMessage("สร้างสมาชิก " + newMemberName.trim() + " สำเร็จ เบอร์โทร: " + result.user.phone);
+      setNewMemberName("");
+      setNewMemberPhone("");
+      setNewMemberPassword("");
+      await loadData();
+    } catch {
+      setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
+    } finally {
+      setCreatingMember(false);
+    }
   }
 
   async function adjustBalance(kind: "credit" | "debit") {
@@ -584,6 +625,23 @@ export default function AdminPage() {
                       ? "ยืนยันจ่ายเครดิตจากกองกลาง"
                       : "ยืนยันหักเครดิตคืนกองกลาง"}
                 </button>
+              </section>
+            )}
+
+            {active === "สร้างสมาชิก" && (
+              <section style={{ ...panel, maxWidth: 520 }}>
+                <h3>สร้างบัญชีสมาชิกใหม่</h3>
+                <p style={{ color: "#94a3b8" }}>แอดมินสร้างบัญชีด้วยเบอร์โทรศัพท์และกำหนดรหัสผ่านให้สมาชิกได้จากหน้านี้ บัญชีใหม่เริ่มต้น 0 เครดิต</p>
+                <label>ชื่อที่แสดง</label>
+                <input maxLength={40} value={newMemberName} onChange={event => setNewMemberName(event.target.value)} placeholder="ชื่อสมาชิก" style={field} />
+                <label>เบอร์โทรศัพท์</label>
+                <input type="tel" inputMode="tel" autoComplete="tel" value={newMemberPhone} onChange={event => setNewMemberPhone(event.target.value)} placeholder="08XXXXXXXX" style={field} />
+                <label>รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+                <input type="password" autoComplete="new-password" value={newMemberPassword} onChange={event => setNewMemberPassword(event.target.value)} placeholder="กำหนดรหัสผ่านให้สมาชิก" style={field} />
+                <button disabled={creatingMember} onClick={createMember} style={{ ...button, width: "100%", background: "#15803d", opacity: creatingMember ? 0.6 : 1 }}>
+                  {creatingMember ? "กำลังสร้างบัญชี..." : "สร้างบัญชีสมาชิก"}
+                </button>
+                <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 12 }}>หมายเหตุ: บัญชีจะยืนยันเบอร์โทรโดยแอดมิน ไม่ต้องส่ง OTP SMS ขณะสร้าง</p>
               </section>
             )}
 
