@@ -107,7 +107,7 @@ export function RabbitGame() {
     void loadStatus();
   }, [loadStatus]);
 
-  const freeSpins = numberValue(status?.spins_remaining);
+  const freeSpins = 0;
   const minBet = numberValue(status?.min_bet, 1);
   const maxBet = numberValue(status?.max_bet, 1000000);
   const balance = numberValue(status?.coins);
@@ -184,7 +184,6 @@ export function RabbitGame() {
           <>
             <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 16 }}>
               <Stat label="เครดิตคงเหลือ" value={balance.toLocaleString()} />
-              <Stat label="ฟรีสปินคงเหลือ" value={freeSpins.toLocaleString()} />
               <Stat label="ตัวคูณปัจจุบัน" value={numberValue(status?.current_multiplier, numberValue(status?.default_multiplier, 1)) + "x"} />
             </section>
 
@@ -210,8 +209,7 @@ export function RabbitGame() {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 12 }}>
                     <div><small style={muted}>ผลตอบแทน</small><strong style={{ display: "block", fontSize: 22, color: numberValue(result.payout) > 0 ? "#86efac" : "#f8fafc" }}>{numberValue(result.payout).toLocaleString()} เครดิต</strong></div>
                     <div><small style={muted}>Scatter</small><strong style={{ display: "block", fontSize: 22 }}>{numberValue(result.scatter_count)} ตัว</strong></div>
-                    <div><small style={muted}>ฟรีสปินที่ได้รับ</small><strong style={{ display: "block", fontSize: 22 }}>{numberValue(result.free_spins_awarded)} รอบ</strong></div>
-                  </div>
+                      </div>
                 </div>
               )}
 
@@ -221,10 +219,9 @@ export function RabbitGame() {
                   <input type="number" min={minBet} max={maxBet} step="1" value={bet} disabled={freeSpins > 0 || spinning} onChange={(event) => setBet(event.target.value)} style={inputStyle} />
                 </label>
                 <button onClick={play} disabled={spinning || !status?.game_enabled || !signedIn} style={{ ...playButton, opacity: spinning || !status?.game_enabled ? 0.6 : 1 }}>
-                  {spinning ? "กำลังหมุน..." : freeSpins > 0 ? "🐰 ใช้ฟรีสปิน" : "🐰 เริ่มเล่น"}
+                  {spinning ? "กำลังหมุน..." : "🐰 เริ่มเล่น"}
                 </button>
               </div>
-              <p style={{ ...muted, marginBottom: 0 }}>4 Scatter ในรอบเดียว รับฟรีสปิน 12 รอบ และหากเกิดซ้ำระหว่างฟรีสปิน จะสะสมเพิ่มอีก 12 รอบ</p>
             </section>
           </>
         )}
