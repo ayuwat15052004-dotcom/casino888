@@ -1,0 +1,179 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter";
+type Cell = { symbol: SymbolName; id: number };
+
+const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "wild", "scatter"];
+const META: Record<SymbolName, { label: string; value: string; tone: string }> = {
+  mask: { label: "หน้ากาก", value: "MASK", tone: "#38b7a5" },
+  idol: { label: "เทวรูป", value: "IDOL", tone: "#e7ae45" },
+  gem: { label: "อัญมณี", value: "GEM", tone: "#55c8df" },
+  crown: { label: "มงกุฎ", value: "CROWN", tone: "#d88bd5" },
+  temple: { label: "วิหาร", value: "TEMPLE", tone: "#c8a16c" },
+  wild: { label: "WILD", value: "WILD", tone: "#f3c85d" },
+  scatter: { label: "SCATTER", value: "BONUS", tone: "#e9a63c" },
+  coin: { label: "เหรียญทอง", value: "GOLD", tone: "#e9bb50" },
+  letter: { label: "อักษรโบราณ", value: "RUNE", tone: "#9a9bc9" },
+};
+
+function pickSymbol(): SymbolName {
+  const r = Math.random();
+  if (r < 0.055) return "scatter";
+  if (r < 0.105) return "wild";
+  return SYMBOLS[Math.floor(Math.random() * 9)];
+}
+
+function Icon({ type }: { type: SymbolName }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  switch (type) {
+    case "mask": return <svg viewBox="0 0 64 64" {...common}><path d="M8 20 20 9l12 7 12-7 12 11-5 25-17 11L17 45 8 20Z" fill="currentColor" opacity=".18"/><path d="m8 20 12-11 12 7 12-7 12 11-5 25-17 11L17 45 8 20Z"/><path d="m13 27 15 4-8 8-7-12Zm38 0-15 4 8 8 7-12ZM25 44l7-4 7 4-7 6-7-6Z"/></svg>;
+    case "idol": return <svg viewBox="0 0 64 64" {...common}><path d="m12 22 7-15 13 10L45 7l7 15-6 9v23H18V31l-6-9Z" fill="currentColor" opacity=".18"/><path d="m12 22 7-15 13 10L45 7l7 15-6 9v23H18V31l-6-9Z"/><path d="M23 31h5m8 0h5M25 42h14m-7-25v34"/></svg>;
+    case "gem": return <svg viewBox="0 0 64 64" {...common}><path d="m17 9 30 0 12 16-27 31L5 25 17 9Z" fill="currentColor" opacity=".22"/><path d="m17 9 30 0 12 16-27 31L5 25 17 9Z"/><path d="m5 25 54 0M17 9l8 16 7 31 7-31 8-16"/></svg>;
+    case "crown": return <svg viewBox="0 0 64 64" {...common}><path d="m8 19 14 13 10-22 10 22 14-13-6 34H14L8 19Z" fill="currentColor" opacity=".2"/><path d="m8 19 14 13 10-22 10 22 14-13-6 34H14L8 19Z"/><path d="M15 43h34M8 19l-2-8m50 8 2-8"/></svg>;
+    case "temple": return <svg viewBox="0 0 64 64" {...common}><path d="M7 25 32 8l25 17v6H7v-6Zm6 10h38v17H13z" fill="currentColor" opacity=".2"/><path d="M7 25 32 8l25 17v6H7v-6Zm6 10h38v17H13zM22 52V38h20v14M32 8v23"/></svg>;
+    case "wild": return <svg viewBox="0 0 64 64" {...common}><path d="M32 5 39 21 56 13 48 30 60 40 42 42 32 59 22 42 4 40 16 30 8 13 25 21 32 5Z" fill="currentColor" opacity=".22"/><path d="M32 5 39 21 56 13 48 30 60 40 42 42 32 59 22 42 4 40 16 30 8 13 25 21 32 5Z"/><path d="m22 32 7 7 14-15"/></svg>;
+    case "scatter": return <svg viewBox="0 0 64 64" {...common}><circle cx="32" cy="32" r="25" fill="currentColor" opacity=".2"/><circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="17"/><path d="m32 17 4 10 11 5-11 5-4 10-4-10-11-5 11-5 4-10Z"/></svg>;
+    case "coin": return <svg viewBox="0 0 64 64" {...common}><circle cx="32" cy="32" r="25" fill="currentColor" opacity=".2"/><circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="18"/><path d="M39 22c-3-4-13-4-15 2-3 8 16 6 16 14-1 7-13 8-19 3m11-25v32"/></svg>;
+    default: return <svg viewBox="0 0 64 64" {...common}><path d="M16 12h32M22 12v40m20-40v40M12 52h40M14 28h36M22 40h20" /><path d="m26 20 6 6 6-6m-12 20 6-6 6 6"/></svg>;
+  }
+}
+
+function makeGrid(): Cell[][] {
+  return Array.from({ length: 5 }, (_, row) => Array.from({ length: 6 }, (_, col) => ({ symbol: pickSymbol(), id: row * 6 + col })));
+}
+
+export default function CaveQueenPage() {
+  const [grid, setGrid] = useState<Cell[][]>(() => makeGrid());
+  const [spinning, setSpinning] = useState(false);
+  const [bet, setBet] = useState(10);
+  const [balance, setBalance] = useState(1000);
+  const [win, setWin] = useState(0);
+  const [freeSpins, setFreeSpins] = useState(0);
+  const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
+  const [round, setRound] = useState(0);
+
+  const scatterCount = useMemo(() => grid.flat().filter((cell) => cell.symbol === "scatter").length, [grid]);
+
+  useEffect(() => {
+    if (!spinning) return;
+    const timer = window.setTimeout(() => {
+      const next = makeGrid();
+      const scatters = next.flat().filter((cell) => cell.symbol === "scatter").length;
+      const wilds = next.flat().filter((cell) => cell.symbol === "wild").length;
+      const icons = next.flat().map((cell) => cell.symbol);
+      const counts = icons.reduce<Record<string, number>>((acc, icon) => ({ ...acc, [icon]: (acc[icon] || 0) + 1 }), {});
+      const best = Math.max(...Object.values(counts));
+      const payout = scatters >= 4 ? bet * 12 : best >= 3 ? bet * Math.max(1, best - 1) : wilds >= 2 ? bet : 0;
+      setGrid(next);
+      setWin(payout);
+      setBalance((current) => current - (freeSpins > 0 ? 0 : bet) + payout);
+      if (scatters >= 4) {
+        setFreeSpins((current) => current + 12);
+        setMessage("BONUS UNLOCKED! พบ SCATTER 4 ตัว รับฟรีสปิน 12 รอบ");
+      } else {
+        setMessage(payout > 0 ? `TREASURE FOUND! รับรางวัลทดลอง ${payout.toLocaleString()} เครดิต` : "ยังไม่พบสมบัติ ลองหมุนใหม่อีกครั้ง");
+      }
+      if (freeSpins > 0) setFreeSpins((current) => Math.max(0, current - 1));
+      setRound((current) => current + 1);
+      setSpinning(false);
+    }, 1050);
+    return () => window.clearTimeout(timer);
+  }, [spinning]);
+
+  function spin() {
+    if (spinning) return;
+    if (freeSpins <= 0 && balance < bet) {
+      setMessage("เครดิตทดลองไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
+      return;
+    }
+    setWin(0);
+    setMessage("กำลังค้นหาสมบัติ...");
+    setSpinning(true);
+  }
+
+  return (
+    <main className="cq-page">
+      <div className="cq-shell">
+        <a className="cq-back" href="/">‹ กลับหน้าหลัก</a>
+        <header className="cq-heading">
+          <div className="cq-eyebrow">THE LOST TEMPLE • ADVENTURE SLOT</div>
+          <h1>CAVE <span>QUEEN</span></h1>
+          <p>คำสาปแห่งวิหารทองคำ</p>
+        </header>
+
+        <section className="cq-machine">
+          <div className="cq-machine-top">
+            <span className="cq-live"><i /> DEMO PLAY</span>
+            <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 6,000 WAYS</div>
+            <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
+          </div>
+          <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
+            {grid.map((column, row) => column.map((cell, col) => {
+              const meta = META[cell.symbol];
+              return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone } as React.CSSProperties}>
+                <div className="cq-cell-inner"><Icon type={cell.symbol} /></div>
+                <span>{meta.value}</span>
+              </div>;
+            }))}
+          </div>
+          <div className="cq-winbar">
+            <span>{message}</span>
+            <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
+          </div>
+          <div className="cq-multiplier"><small>ADVENTURE MULTIPLIER</small><strong>×1</strong></div>
+          <div className="cq-controls">
+            <div className="cq-wallet"><small>DEMO BALANCE</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
+            <div className="cq-bet">
+              <small>BET</small>
+              <div><button onClick={() => setBet((v) => Math.max(1, v - 5))} disabled={spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(100, v + 5))} disabled={spinning || freeSpins > 0}>+</button></div>
+            </div>
+            <button className="cq-spin" onClick={spin} disabled={spinning}>{spinning ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
+            <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong></div>
+          </div>
+          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>DEMO CREDITS ONLY</span></div>
+        </section>
+        <footer className="cq-footer">CAVE QUEEN <span>◆</span> A CASINO888 ORIGINAL CONCEPT</footer>
+      </div>
+      <style jsx>{`
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
+        .cq-page { min-height:100vh; padding:20px 14px 38px; color:#f8e9c7; background:radial-gradient(ellipse at 50% 10%,#1d665f 0,#103b3a 36%,#071b25 78%); font-family:'Kanit',Arial,sans-serif; overflow:hidden; }
+        .cq-shell { max-width:760px; margin:0 auto; }
+        .cq-back { color:#b9d8ca; text-decoration:none; font-size:14px; }
+        .cq-heading { text-align:center; padding:18px 0 20px; }
+        .cq-eyebrow { color:#8ed1bd; font:600 10px 'Cinzel',serif; letter-spacing:3px; }
+        h1 { margin:5px 0 0; font:800 clamp(36px,9vw,62px)/1 'Cinzel',serif; letter-spacing:1px; color:#f8d477; text-shadow:0 3px 0 #744317,0 6px 20px #0009; }
+        h1 span { color:#f4eee0; }
+        .cq-heading p { margin:7px 0 0; color:#d2b67c; letter-spacing:3px; font-size:13px; }
+        .cq-machine { padding:clamp(10px,3vw,20px); border:3px solid #bd873b; border-radius:25px; background:linear-gradient(145deg,#1a514b,#102e35 52%,#0b252d); box-shadow:0 0 0 5px #3c2819,0 18px 50px #0009,inset 0 0 35px #5ac7a51c; }
+        .cq-machine-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 3px 12px; color:#d7c69d; font:600 9px 'Cinzel',serif; letter-spacing:1px; }
+        .cq-live { color:#9ce3bb; white-space:nowrap; }.cq-live i { display:inline-block;width:7px;height:7px;border-radius:50%;background:#7be4a6;box-shadow:0 0 9px #7be4a6;margin-right:5px; }
+        .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
+        .cq-round { color:#9db8aa; white-space:nowrap; }
+        .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #d3a75d; border-radius:12px; background:linear-gradient(135deg,#071c22,#153b3a); box-shadow:inset 0 0 20px #000b,0 4px 12px #0007; }
+        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
+        .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff25;border-radius:4px;pointer-events:none; }
+        .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
+        .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
+        .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
+        .is-spinning .cq-cell { animation:reel .22s linear infinite; }.is-spinning .cq-cell:nth-child(3n) { animation-delay:.06s; }
+        @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
+        @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
+        .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
+        .cq-winbar span { font-size:clamp(9px,2.4vw,13px);color:#d8f0d9; }.cq-winbar strong { color:#ffdf87;font:700 clamp(9px,2.5vw,13px) 'Cinzel',serif; }
+        .cq-multiplier { width:180px;max-width:70%;margin:12px auto 0;padding:7px 12px;text-align:center;border:2px solid #b98a43;border-radius:0 0 18px 18px;background:linear-gradient(#174943,#0a292e);box-shadow:0 4px 10px #0006; }
+        .cq-multiplier small { display:block;color:#b7d4c1;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-multiplier strong { display:block;color:#ffdc7a;font:800 34px/1.1 'Cinzel',serif;text-shadow:0 2px #7a3c13; }
+        .cq-controls { display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;align-items:center;gap:8px;margin-top:16px;padding:12px 8px;border:1px solid #b58a50;border-radius:14px;background:linear-gradient(145deg,#174c4b,#09242e); }
+        .cq-wallet,.cq-free { text-align:center;min-width:0; }.cq-wallet small,.cq-free small,.cq-bet small { display:block;color:#9cc4b3;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-wallet strong { display:block;font-size:clamp(13px,3.4vw,20px);color:#ffe09a;white-space:nowrap; }.cq-wallet em {font:600 9px 'Cinzel',serif;color:#9bc7b3}
+        .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet strong {min-width:18px;font-size:16px}.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
+        .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
+        .cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
+        .cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
+        .cq-footer {padding:22px 0 0;text-align:center;color:#7da99b;font:600 9px 'Cinzel',serif;letter-spacing:2px}.cq-footer span {color:#d4a64d;padding:0 6px}
+        @media(max-width:440px){.cq-page{padding:14px 8px 28px}.cq-machine{padding:8px;border-width:2px}.cq-reels{gap:3px;padding:5px}.cq-controls{gap:3px;padding:10px 4px}.cq-winbar{flex-direction:column;gap:2px}.cq-machine-top{font-size:8px}.cq-ways{letter-spacing:0}}
+      `}</style>
+    </main>
+  );
+}
