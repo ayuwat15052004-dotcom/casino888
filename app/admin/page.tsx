@@ -99,7 +99,7 @@ export default function AdminPage() {
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
-    "ตั้งค่าเกมกระต่าย",
+    "ตั้งค่าเกมสล็อตกระต่าย",
   ];
 
   async function loadData() {
@@ -338,7 +338,7 @@ export default function AdminPage() {
                 setActive(item);
                 setError("");
                 setMessage("");
-                if (item === "ตั้งค่าเกมกระต่าย") void loadSpinSettings();
+                if (item === "ตั้งค่าเกมสล็อตกระต่าย") void loadSpinSettings();
               }}
               style={{
                 ...button,
@@ -350,6 +350,7 @@ export default function AdminPage() {
               {item}
             </button>
           ))}
+          <a href="/admin/race" style={{ ...button, display: "inline-flex", alignItems: "center", textDecoration: "none", background: "#15803d", border: "1px solid #166534" }}>อัตราชนะเกมแข่งกระต่าย 8 ตัว</a>
         </nav>
 
         {error && (
@@ -550,10 +551,10 @@ export default function AdminPage() {
               </section>
             )}
 
-            {active === "ตั้งค่าเกมกระต่าย" && (
+            {active === "ตั้งค่าเกมสล็อตกระต่าย" && (
               <section style={{ ...panel, maxWidth: 520 }}>
-                <h3>ตั้งค่าเกมกระต่าย</h3>
-                <p style={{ color: "#94a3b8" }}>กำหนดตัวคูณรางวัลและเปอร์เซ็นต์การออกของสัญลักษณ์ รวมกันต้องเท่ากับ 100%</p>
+                <h3>ตั้งค่าเกมสล็อตกระต่าย</h3>
+                <p style={{ color: "#94a3b8" }}>ตั้งค่าตัวคูณรางวัลและอัตราออกของสัญลักษณ์ในเกมสล็อต</p>
                 {settingsLoading ? <p>กำลังโหลดค่าตั้งค่าเกม...</p> : (
                   <>
                     <label htmlFor="spin-multiplier">ตัวคูณรางวัล (1x–100x)</label>
