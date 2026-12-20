@@ -212,8 +212,9 @@ export default function AdminPage() {
     const total = values.reduce((a, b) => a + b, 0) + scatter;
     if (Math.abs(total - 100) > 0.001) { setError("เปอร์เซ็นต์กระต่ายทั้ง 8 ตัวรวมกับ Scatter ต้องเท่ากับ 100% (ตอนนี้ " + total.toFixed(3) + "%)"); return; }
     setSettingsSaving(true);
-    const args: Record<string, number> = { p_scatter_chance: scatter };
+    const args: Record<string, number> = {};
     values.forEach((v, i) => { args["p_rabbit_" + (i + 1) + "_chance"] = v; });
+    args.p_scatter_chance = scatter;
     const { error: saveError } = await supabase.rpc("c8_admin_set_rabbit_chances", args);
     setSettingsSaving(false);
     if (saveError) { setError("บันทึกอัตราออกไม่สำเร็จ: " + saveError.message); return; }
