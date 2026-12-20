@@ -52,7 +52,7 @@ export default function CaveQueenPage() {
   const [win, setWin] = useState(0);
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
-  const [round, setRound] = useState(0);\n  const [multiplier, setMultiplier] = useState(1);
+  const [round, setRound] = useState(0);\n  const [multiplier, setMultiplier] = useState(1);\n  const [bonusFlash, setBonusFlash] = useState(false);
 
   const scatterCount = useMemo(() => grid.flat().filter((cell) => cell.symbol === "scatter").length, [grid]);
 
@@ -103,7 +103,7 @@ export default function CaveQueenPage() {
           <p>คำสาปแห่งวิหารทองคำ</p>
         </header>
 
-        <section className="cq-machine">
+        <section className={`cq-machine ${bonusFlash ? "cq-bonus-active" : ""}`}>
           <div className="cq-machine-top">
             <span className="cq-live"><i /> DEMO PLAY</span>
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
@@ -118,7 +118,7 @@ export default function CaveQueenPage() {
               </div>;
             }))}
           </div>
-          <div className="cq-winbar">
+          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ BONUS UNLOCKED ✦</span><strong>12 FREE SPINS</strong><small>THE TEMPLE HAS AWAKENED</small></div></div>}\n          <div className="cq-winbar">
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
           </div>
@@ -147,7 +147,7 @@ export default function CaveQueenPage() {
         h1 { margin:5px 0 0; font:800 clamp(36px,9vw,62px)/1 'Cinzel',serif; letter-spacing:1px; color:#f8d477; text-shadow:0 3px 0 #744317,0 6px 20px #0009; }
         h1 span { color:#f4eee0; }
         .cq-heading p { margin:7px 0 0; color:#d2b67c; letter-spacing:3px; font-size:13px; }
-        .cq-machine { padding:clamp(10px,3vw,20px); border:3px solid #bd873b; border-radius:25px; background:linear-gradient(145deg,#1a514b,#102e35 52%,#0b252d); box-shadow:0 0 0 5px #3c2819,0 18px 50px #0009,inset 0 0 35px #5ac7a51c; }
+        .cq-machine { position:relative; overflow:hidden; padding:clamp(10px,3vw,20px); border:3px solid #bd873b; border-radius:25px; background:linear-gradient(145deg,#1a514b,#102e35 52%,#0b252d); box-shadow:0 0 0 5px #3c2819,0 18px 50px #0009,inset 0 0 35px #5ac7a51c; }
         .cq-machine-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 3px 12px; color:#d7c69d; font:600 9px 'Cinzel',serif; letter-spacing:1px; }
         .cq-live { color:#9ce3bb; white-space:nowrap; }.cq-live i { display:inline-block;width:7px;height:7px;border-radius:50%;background:#7be4a6;box-shadow:0 0 9px #7be4a6;margin-right:5px; }
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
@@ -161,7 +161,7 @@ export default function CaveQueenPage() {
         .is-spinning .cq-reel-column { animation:reelColumn .32s linear infinite; }.is-spinning .cq-reel-column:nth-child(2n) { animation-duration:.25s; }\n        @keyframes reelColumn { 0%{transform:translateY(-8px);filter:blur(1px)}50%{transform:translateY(8px);filter:blur(2px)}100%{transform:translateY(-8px);filter:blur(1px)} }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
-        .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
+        .cq-bonus-active { animation: bonusPulse .45s ease-in-out 3; }\n        .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20c9; backdrop-filter:blur(3px); border-radius:14px; animation:bonusFade 1.8s ease both; }\n        .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }\n        .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }\n        .cq-bonus-card strong { display:block; margin:10px 0; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }\n        .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }\n        @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }\n        @keyframes bonusFade { 0%,85%{opacity:1}100%{opacity:0;pointer-events:none} }\n        @keyframes bonusPulse { 50%{box-shadow:0 0 0 5px #f4d078,0 0 38px #f4c45c99} }\n        .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
         .cq-winbar span { font-size:clamp(9px,2.4vw,13px);color:#d8f0d9; }.cq-winbar strong { color:#ffdf87;font:700 clamp(9px,2.5vw,13px) 'Cinzel',serif; }
         .cq-multiplier { width:180px;max-width:70%;margin:12px auto 0;padding:7px 12px;text-align:center;border:2px solid #b98a43;border-radius:0 0 18px 18px;background:linear-gradient(#174943,#0a292e);box-shadow:0 4px 10px #0006; }
         .cq-multiplier small { display:block;color:#b7d4c1;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-multiplier strong { display:block;color:#ffdc7a;font:800 34px/1.1 'Cinzel',serif;text-shadow:0 2px #7a3c13; }
