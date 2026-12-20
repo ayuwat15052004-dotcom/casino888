@@ -28,6 +28,7 @@ export async function login(
   const { error } = await supabase.auth.signInWithPassword(credentials);
 
   if (error) {
+    console.error("CASINO888 login failed", { code: error.code, status: error.status, message: error.message });
     return { error: "เบอร์โทรศัพท์/อีเมล หรือรหัสผ่านไม่ถูกต้อง" };
   }
 
