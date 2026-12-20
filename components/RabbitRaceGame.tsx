@@ -93,7 +93,6 @@ export function RabbitRaceGame() {
     return () => window.clearInterval(refreshId);
   }, [load]);
 
-  const odds = Array.isArray(round?.odds_snapshot) ? round.odds_snapshot : [];
   const currentSettings = settings;
   const bet = Number(amount);
   const validBet =
@@ -190,8 +189,6 @@ export function RabbitRaceGame() {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 18 }}>
                     {Array.from({ length: 8 }, (_, index) => {
                       const id = index + 1;
-                      const item = odds.find((entry) => Number(entry.rabbit_id) === id);
-                      const chance = Number(item?.win_chance ?? 0);
                       const selected = selectedRabbit === id;
                       return (
                         <button key={id} type="button" onClick={() => setSelectedRabbit(id)} disabled={round.status !== "open"} style={{
