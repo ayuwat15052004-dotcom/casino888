@@ -52,7 +52,7 @@ export async function login(
       return { error: "ค้นหาบัญชีสมาชิกไม่สำเร็จ กรุณาลองใหม่" };
     }
 
-    const user = users.users.find((item) => item.phone && normalizeThaiPhone(item.phone) === phone);
+    const user = (users.users as Array<{ id: string; phone?: string | null; email?: string | null }>).find((item) => item.phone && normalizeThaiPhone(item.phone) === phone);
     if (!user) {
       return { error: "ไม่พบบัญชีที่ผูกกับเบอร์โทรศัพท์นี้ กรุณาติดต่อแอดมิน" };
     }
