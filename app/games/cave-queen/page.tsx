@@ -87,12 +87,12 @@ export default function CaveQueenPage() {
       setGrid(next);
       setWin(payout);
       setBalance((current) => current - (usedFreeSpin ? 0 : bet) + payout);
-      setFreeSpins((current) => Math.max(0, current - (usedFreeSpin ? 1 : 0)) + (triggeredBonus ? 12 : 0));
+      setFreeSpins((current) => triggeredBonus && !usedFreeSpin ? 12 : Math.max(0, current - (usedFreeSpin ? 1 : 0)));
       setMultiplier(payout > 0 ? payout / bet : 1);
       if (triggeredBonus) {
         setBonusFlash(true);
         window.setTimeout(() => setBonusFlash(false), 1900);
-        setMessage(`BONUS UNLOCKED! พบ SCATTER ${scatters} ตัว รับเพิ่ม 12 ฟรีสปิน`);
+        setMessage(usedFreeSpin ? "พบ SCATTER ระหว่างฟรีสปิน แต่ไม่เพิ่มจำนวนรอบฟรี" : "BONUS UNLOCKED! พบ SCATTER 4 ตัวขึ้นไป เริ่มฟรีสปิน 12 รอบ");
       } else {
         setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()} เครดิตทดลอง` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
       }
