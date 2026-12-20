@@ -33,6 +33,10 @@ type Treasury = {
   updated_at: string;
 };
 
+type SpinSettings = {
+  payout_multiplier: number;
+};
+
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
@@ -81,6 +85,9 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [spinMultiplier, setSpinMultiplier] = useState("2");
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
 
   const menu = [
     "ภาพรวม",
@@ -88,6 +95,7 @@ export default function AdminPage() {
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
+    "ตั้งค่าเกมกระต่าย",
   ];
 
   async function loadData() {
@@ -150,6 +158,45 @@ export default function AdminPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  async function loadSpinSettings() {
+    setSettingsLoading(true);
+    setError("");
+    const { data, error: settingsError } = await supabase.rpc("c8_admin_get_spin_settings");
+    setSettingsLoading(false);
+    if (settingsError) {
+      setError("โหลดค่าตั้งค่าเกมไม่สำเร็จ: " + settingsError.message + " (ต้องติดตั้ง SQL ตั้งค่าเกมก่อน)");
+      return;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row && typeof row === "object" && "payout_multiplier" in row) {
+      setSpinMultiplier(String((row as SpinSettings).payout_multiplier));
+    }
+  }
+
+  async function saveSpinMultiplier() {
+    setError("");
+    setMessage("");
+    const value = Number(spinMultiplier);
+    if (!Number.isFinite(value) || value < 1 || value > 100) {
+      setError("ตัวคูณต้องอยู่ระหว่าง 1x ถึง 100x");
+      return;
+    }
+    setSettingsSaving(true);
+    const { data, error: saveError } = await supabase.rpc("c8_admin_set_spin_multiplier", {
+      p_multiplier: value,
+    });
+    setSettingsSaving(false);
+    if (saveError) {
+      setError("บันทึกตัวคูณไม่สำเร็จ: " + saveError.message);
+      return;
+    }
+    const saved = Array.isArray(data) ? data[0] : data;
+    if (saved && typeof saved === "object" && "payout_multiplier" in saved) {
+      setSpinMultiplier(String((saved as SpinSettings).payout_multiplier));
+    }
+    setMessage("บันทึกตัวคูณเกมกระต่ายเรียบร้อย");
+  }
 
   async function adjustBalance(kind: "credit" | "debit") {
     setError("");
@@ -268,6 +315,7 @@ export default function AdminPage() {
                 setActive(item);
                 setError("");
                 setMessage("");
+                if (item === "ตั้งค่าเกมกระต่าย") void loadSpinSettings();
               }}
               style={{
                 ...button,
@@ -476,6 +524,42 @@ export default function AdminPage() {
                       ? "ยืนยันจ่ายเครดิตจากกองกลาง"
                       : "ยืนยันหักเครดิตคืนกองกลาง"}
                 </button>
+              </section>
+            )}
+
+            {active === "ตั้งค่าเกมกระต่าย" && (
+              <section style={{ ...panel, maxWidth: 520 }}>
+                <h3>ตั้งค่าตัวคูณเกมกระต่าย</h3>
+                <p style={{ color: "#94a3b8" }}>
+                  ใช้ตัวคูณร่วมกันกับสัญลักษณ์กระต่ายทั้ง 8 ตัว และมีผลกับการคำนวณรางวัลฟรีสปิน
+                </p>
+                {settingsLoading ? (
+                  <p>กำลังโหลดค่าตั้งค่าเกม...</p>
+                ) : (
+                  <>
+                    <label htmlFor="spin-multiplier">ตัวคูณรางวัล (1x–100x)</label>
+                    <input
+                      id="spin-multiplier"
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="0.01"
+                      value={spinMultiplier}
+                      onChange={(event) => setSpinMultiplier(event.target.value)}
+                      style={field}
+                    />
+                    <button
+                      disabled={settingsSaving}
+                      onClick={saveSpinMultiplier}
+                      style={{ ...button, width: "100%", opacity: settingsSaving ? 0.6 : 1 }}
+                    >
+                      {settingsSaving ? "กำลังบันทึก..." : "บันทึกตัวคูณ"}
+                    </button>
+                  </>
+                )}
+                  <button onClick={loadSpinSettings} disabled={settingsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>
+                    โหลดค่าปัจจุบันอีกครั้ง
+                  </button>
               </section>
             )}
 
