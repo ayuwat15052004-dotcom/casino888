@@ -37,6 +37,7 @@ export function RabbitRaceGame() {
   const [balance, setBalance] = useState(0);
   const [selectedRabbit, setSelectedRabbit] = useState(1);
   const [amount, setAmount] = useState("10");
+  const [amountReady, setAmountReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -86,6 +87,16 @@ export function RabbitRaceGame() {
     setAmount((old) => old || String(min));
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+    const savedAmount = window.localStorage.getItem("c8_rabbit_race_last_bet");
+    if (savedAmount && /^\\d+$/.test(savedAmount)) setAmount(savedAmount);
+    setAmountReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (amountReady) window.localStorage.setItem("c8_rabbit_race_last_bet", amount);
+  }, [amount, amountReady]);
 
   useEffect(() => {
     void load();
