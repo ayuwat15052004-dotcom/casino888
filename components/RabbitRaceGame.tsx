@@ -66,8 +66,21 @@ export function RabbitRaceGame() {
     if (settingsResult.error) setError("โหลดการตั้งค่าเกมไม่สำเร็จ: " + settingsResult.error.message);
     else setSettings(settingsResult.data as RaceSettings | null);
 
-    if (roundResult.error) setError("โหลดรอบแข่งไม่สำเร็จ: " + roundResult.error.message);
-    else setRound(roundResult.data as RaceRound | null);
+    if (roundResult.error) {
+      setError("โหลดรอบแข่งไม่สำเร็จ: " + roundResult.error.message);
+    } else if (roundResult.data) {
+      setRound(roundResult.data as RaceRound);
+    } else {
+      const { data: finishedRound, error: finishedError } = await supabase
+        .from("c8_race_rounds")
+        .select("id,round_number,status,odds_snapshot,winner_rabbit_id")
+        .eq("status", "finished")
+        .order("round_number", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (finishedError) setError("โหลดผลการแข่งขันไม่สำเร็จ: " + finishedError.message);
+      else setRound(finishedRound as RaceRound | null);
+    }
 
     const min = Number(settingsResult.data?.min_bet ?? 1);
     setAmount((old) => old || String(min));
@@ -76,6 +89,8 @@ export function RabbitRaceGame() {
 
   useEffect(() => {
     void load();
+    const refreshId = window.setInterval(() => void load(), 1500);
+    return () => window.clearInterval(refreshId);
   }, [load]);
 
   const odds = Array.isArray(round?.odds_snapshot) ? round.odds_snapshot : [];
@@ -169,7 +184,7 @@ export function RabbitRaceGame() {
                   <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
                     <h2 style={{ margin: 0 }}>รอบที่ {Number(round.round_number).toLocaleString()}</h2>
                     <strong style={{ color: round.status === "open" ? "#86efac" : "#fbbf24" }}>
-                      {round.status === "open" ? "● เปิดรับเดิมพัน" : "● กำลังแข่งขัน"}
+                      {round.status === "open" ? "● เปิดรับเดิมพัน" : round.status === "running" ? "● กำลังแข่งขัน" : "● จบการแข่งขันแล้ว"}
                     </strong>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 18 }}>
@@ -197,6 +212,22 @@ export function RabbitRaceGame() {
                   </div>
                 </section>
 
+                {round.status === "finished" ? (
+                  <section style={{ ...panel, marginBottom: 16, textAlign: "center", border: "1px solid #ca8a04" }}>
+                    <div style={{ fontSize: 42 }}>🏆 🐰</div>
+                    <h2 style={{ color: "#fbbf24", marginBottom: 8 }}>ผลการแข่งขันรอบที่ {Number(round.round_number).toLocaleString()}</h2>
+                    {round.winner_rabbit_id ? (
+                      <p style={{ fontSize: 24, fontWeight: 800, color: "#86efac" }}>ผู้ชนะ: กระต่ายหมายเลข {round.winner_rabbit_id} {rabbitFaces[round.winner_rabbit_id - 1]}</p>
+                    ) : <p style={{ color: "#cbd5e1" }}>ยังไม่มีข้อมูลผู้ชนะ</p>}
+                    <p style={{ color: "#94a3b8", marginBottom: 0 }}>รอระบบเปิดรอบถัดไปอัตโนมัติ</p>
+                  </section>
+                ) : round.status === "running" ? (
+                  <section style={{ ...panel, marginBottom: 16, textAlign: "center" }}>
+                    <div style={{ fontSize: 48 }}>🏁　🐇　🐰　🐇　🏁</div>
+                    <h2 style={{ color: "#fbbf24" }}>กำลังแข่งขัน!</h2>
+                    <p style={{ color: "#cbd5e1" }}>ระบบกำลังตัดสินผลการแข่งขัน รอประกาศผู้ชนะอัตโนมัติ</p>
+                  </section>
+                ) : (
                 <section style={panel}>
                   <h2 style={{ marginTop: 0 }}>วางเดิมพัน</h2>
                   <p style={{ color: "#94a3b8" }}>เลือกหมายเลขกระต่ายด้านบน แล้วระบุจำนวนเครดิตที่ต้องการเดิมพัน</p>
@@ -209,6 +240,7 @@ export function RabbitRaceGame() {
                   </button>
                   <p style={{ color: "#94a3b8", fontSize: 13, marginBottom: 0 }}>หากทายถูก รับเครดิตรวม 3 เท่าของยอดเดิมพัน หากทายผิดจะเสียยอดเดิมพัน</p>
                 </section>
+                )}
               </>
             )}
           </>
