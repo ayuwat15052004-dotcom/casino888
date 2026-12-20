@@ -106,7 +106,7 @@ export default function CaveQueenPage() {
       } else if (triggeredBonus && usedFreeSpin) {
         setMessage("พบ SCATTER ระหว่างฟรีสปิน แต่ไม่เพิ่มจำนวนรอบฟรี");
       } else {
-        setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()} เครดิตทดลอง` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
+        setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()}` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
       }
       setRound((current) => current + 1);
       setSpinning(false);
@@ -160,13 +160,13 @@ export default function CaveQueenPage() {
             </div>)}
           </div>
           {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ SCATTER ✦</span><strong>SCATTER!</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
-          <div className="cq-round-win"><span>รอบนี้ชนะ</span><strong>+{win.toLocaleString()} <small>เครดิตทดลอง</small></strong></div>
+          <div className="cq-round-win"><span>รอบนี้ชนะ</span><strong>+{win.toLocaleString()}</strong></div>
           <div className="cq-winbar">
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
           </div>
           <div className="cq-multiplier"><small>ADVENTURE MULTIPLIER</small><strong>×{multiplier}</strong></div>
-          {showFreeSpinResult && <div className="cq-total-overlay"><div className="cq-total-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมจากฟรีสปิน 12 รอบ</small><strong>{freeSpinResult.toLocaleString()}</strong><b>เครดิตทดลอง</b><button onClick={() => setShowFreeSpinResult(false)}>รับทราบ</button></div></div>}
+          {showFreeSpinResult && <div className="cq-total-overlay"><div className="cq-total-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวม</small><strong>{freeSpinResult.toLocaleString()}</strong><button onClick={() => setShowFreeSpinResult(false)}>รับทราบ</button></div></div>}
           <div className="cq-controls">
             <div className="cq-wallet"><small>DEMO BALANCE</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
             <div className="cq-bet">
