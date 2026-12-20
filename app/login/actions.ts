@@ -4,7 +4,7 @@ import { createClient } from "../../lib/supabase/server";
 import { redirect } from "next/navigation";
 
 function normalizeThaiPhone(value: string) {
-  const digits = value.replace(/[\\s()-]/g, "");
+  const digits = value.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
   if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
   return digits;
