@@ -73,6 +73,9 @@ export default function CaveQueenPage() {
   const [round, setRound] = useState(0);
   const [multiplier, setMultiplier] = useState(1);
   const [bonusFlash, setBonusFlash] = useState(false);
+  const [freeSpinTotal, setFreeSpinTotal] = useState(0);
+  const [showFreeSpinResult, setShowFreeSpinResult] = useState(false);
+  const [freeSpinResult, setFreeSpinResult] = useState(0);
 
   useEffect(() => {
     if (!spinning) return;
@@ -84,10 +87,19 @@ export default function CaveQueenPage() {
       const triggeredBonus = scatters >= 4;
       setGrid(next);
       setWin(payout);
+      if (usedFreeSpin) {
+        const totalAfterSpin = freeSpinTotal + payout;
+        setFreeSpinTotal(totalAfterSpin);
+        if (freeSpins === 1) {
+          setFreeSpinResult(totalAfterSpin);
+          setShowFreeSpinResult(true);
+        }
+      }
       setBalance((current) => current - (usedFreeSpin ? 0 : bet) + payout);
       setFreeSpins((current) => triggeredBonus && !usedFreeSpin ? 12 : Math.max(0, current - (usedFreeSpin ? 1 : 0)));
       setMultiplier(payout > 0 ? payout / bet : 1);
       if (triggeredBonus && !usedFreeSpin) {
+        setFreeSpinTotal(0);
         setBonusFlash(true);
         window.setTimeout(() => setBonusFlash(false), 1900);
         setMessage("SCATTER 4 ตัวขึ้นไป! ปลดล็อกฟรีสปิน 12 รอบ");
@@ -100,7 +112,7 @@ export default function CaveQueenPage() {
       setSpinning(false);
     }, 1350);
     return () => window.clearTimeout(timer);
-  }, [spinning, bet, freeSpins]);
+  }, [spinning, bet, freeSpins, freeSpinTotal]);
 
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
@@ -148,11 +160,13 @@ export default function CaveQueenPage() {
             </div>)}
           </div>
           {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ SCATTER ✦</span><strong>SCATTER!</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
+          <div className="cq-round-win"><span>รอบนี้ชนะ</span><strong>+{win.toLocaleString()} <small>เครดิตทดลอง</small></strong></div>
           <div className="cq-winbar">
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
           </div>
           <div className="cq-multiplier"><small>ADVENTURE MULTIPLIER</small><strong>×{multiplier}</strong></div>
+          {showFreeSpinResult && <div className="cq-total-overlay"><div className="cq-total-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมจากฟรีสปิน 12 รอบ</small><strong>{freeSpinResult.toLocaleString()}</strong><b>เครดิตทดลอง</b><button onClick={() => setShowFreeSpinResult(false)}>รับทราบ</button></div></div>}
           <div className="cq-controls">
             <div className="cq-wallet"><small>DEMO BALANCE</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
             <div className="cq-bet">
@@ -217,7 +231,16 @@ export default function CaveQueenPage() {
         @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
         @keyframes bonusFade { 0%,85%{opacity:1}100%{opacity:0;pointer-events:none} }
         @keyframes bonusPulse { 50%{box-shadow:0 0 0 5px #f4d078,0 0 38px #f4c45c99} }
-        .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
+        .cq-round-win { margin:9px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;color:#b9d8ca;font-size:11px; }
+        .cq-round-win strong { color:#ffe09a;font:700 15px 'Cinzel',serif;white-space:nowrap; }.cq-round-win small {font:500 9px 'Kanit',sans-serif;color:#a9c6b5}
+        .cq-total-overlay { position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:18px;background:#031419df;backdrop-filter:blur(5px); }
+        .cq-total-card { width:min(94%,420px);padding:28px 16px;text-align:center;border:2px solid #f5d16d;border-radius:20px;background:radial-gradient(ellipse at top,#326e57,#102d32 72%);box-shadow:0 0 45px #f5c45c66,inset 0 0 25px #fff1;animation:bonusPop .45s cubic-bezier(.2,1.5,.5,1); }
+        .cq-total-card span {display:block;color:#ffe7a4;font:700 11px Cinzel,serif;letter-spacing:2px}
+        .cq-total-card small {display:block;margin:16px 0 4px;color:#c5e2d0;font-size:13px}
+        .cq-total-card strong {display:block;color:#ffdf78;font:800 clamp(42px,12vw,68px)/1.15 Cinzel,serif;text-shadow:0 4px #744017,0 0 22px #ffcf57;overflow-wrap:anywhere}
+        .cq-total-card b {display:block;color:#fff0c2;font:600 13px Kanit,sans-serif}
+        .cq-total-card button {margin-top:20px;padding:9px 28px;border:1px solid #ffe49b;border-radius:24px;background:linear-gradient(#f4d77f,#bd792d);color:#35200c;font:700 14px Kanit,sans-serif;cursor:pointer}
+        .cq-winbar { margin-top:5px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
         .cq-winbar span { font-size:clamp(9px,2.4vw,13px);color:#d8f0d9; }.cq-winbar strong { color:#ffdf87;font:700 clamp(9px,2.5vw,13px) 'Cinzel',serif; }
         .cq-multiplier { width:180px;max-width:70%;margin:12px auto 0;padding:7px 12px;text-align:center;border:2px solid #b98a43;border-radius:0 0 18px 18px;background:linear-gradient(#174943,#0a292e);box-shadow:0 4px 10px #0006; }
         .cq-multiplier small { display:block;color:#b7d4c1;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-multiplier strong { display:block;color:#ffdc7a;font:800 34px/1.1 'Cinzel',serif;text-shadow:0 2px #7a3c13; }
