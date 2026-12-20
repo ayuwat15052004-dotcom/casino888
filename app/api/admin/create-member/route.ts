@@ -54,10 +54,20 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const userId = String(body.userId || "");
     const password = String(body.password || "");
+    const phoneInput = String(body.phone || "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(userId)) return NextResponse.json({ error: "รหัสสมาชิกไม่ถูกต้อง" }, { status: 400 });
-    if (password.length < 6 || password.length > 72) return NextResponse.json({ error: "รหัสผ่านต้องมี 6–72 ตัวอักษร" }, { status: 400 });
-    const { data, error } = await auth.client!.auth.admin.updateUserById(userId, { password });
-    if (error) return NextResponse.json({ error: "ตั้งรหัสผ่านใหม่ไม่สำเร็จ: " + error.message }, { status: 400 });
+    if (!phoneInput && !password) return NextResponse.json({ error: "กรุณาระบุเบอร์โทรศัพท์หรือรหัสผ่านใหม่" }, { status: 400 });
+    if (password && (password.length < 6 || password.length > 72)) return NextResponse.json({ error: "รหัสผ่านต้องมี 6–72 ตัวอักษร" }, { status: 400 });
+    const updates: { phone?: string; phone_confirm?: boolean; password?: string } = {};
+    if (phoneInput) {
+      const phone = normalizeThaiPhone(phoneInput);
+      if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return NextResponse.json({ error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง" }, { status: 400 });
+      updates.phone = phone;
+      updates.phone_confirm = true;
+    }
+    if (password) updates.password = password;
+    const { data, error } = await auth.client!.auth.admin.updateUserById(userId, updates);
+    if (error) return NextResponse.json({ error: "บันทึกข้อมูลสมาชิกไม่สำเร็จ: " + error.message }, { status: 400 });
     return NextResponse.json({ success: true, user: { id: data.user.id, phone: data.user.phone || null } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "เกิดข้อผิดพลาดภายในระบบ" }, { status: 500 });
