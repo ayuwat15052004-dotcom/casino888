@@ -117,7 +117,7 @@ export default function CaveQueenPage() {
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
     if (spinning || freeSpins <= 0) return;
-    const timer = window.setTimeout(() => setSpinning(true), 1950);
+    const timer = window.setTimeout(() => { setWin(0); setMessage("กำลังค้นหาสมบัติ..."); setSpinning(true); }, 1950);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins]);
 
