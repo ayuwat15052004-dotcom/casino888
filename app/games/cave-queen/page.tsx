@@ -98,7 +98,7 @@ export default function CaveQueenPage() {
       }
       setRound((current) => current + 1);
       setSpinning(false);
-    }, 1050);
+    }, 1350);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins]);
 
