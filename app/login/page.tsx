@@ -70,7 +70,7 @@ export default function LoginPage() {
         </h1>
 
         <p style={{ color: "#94a3b8", textAlign: "center" }}>
-          เข้าสู่ระบบผู้ดูแล
+          เข้าสู่ระบบสมาชิก
         </p>
 
         <form action={formAction}>
@@ -116,6 +116,10 @@ export default function LoginPage() {
             {pending ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
           </button>
         </form>
+
+        <p style={{ textAlign: "center", color: "#94a3b8", marginTop: 18 }}>
+          ยังไม่มีบัญชี? <a href="/register" style={{ color: "#38bdf8" }}>สมัครสมาชิก</a>
+        </p>
 
         <button
           type="button"
