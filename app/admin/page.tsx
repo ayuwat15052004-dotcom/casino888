@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
-type Member = {
+type MemberContact = { id: string; phone: string | null; display_name: string | null; };\n\ntype Member = {
   user_id: string;
   display_name: string | null;
   coins: number;
@@ -98,7 +98,7 @@ export default function AdminPage() {
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberPhone, setNewMemberPhone] = useState("");
   const [newMemberPassword, setNewMemberPassword] = useState("");
-  const [creatingMember, setCreatingMember] = useState(false);
+  const [creatingMember, setCreatingMember] = useState(false);\n  const [memberContacts, setMemberContacts] = useState<Record<string, MemberContact>>({});\n  const [contactsLoading, setContactsLoading] = useState(false);
 
   const menu = [
     "ภาพรวม",
@@ -262,7 +262,7 @@ export default function AdminPage() {
     setMessage("บันทึกอัตราออกกระต่ายทั้ง 8 ตัวเรียบร้อย");
   }
 
-  async function createMember() {
+  async function loadMemberContacts() {\n    setContactsLoading(true);\n    try {\n      const response = await fetch("/api/admin/create-member");\n      const result = await response.json();\n      if (!response.ok) { setError(result.error || "โหลดเบอร์โทรสมาชิกไม่สำเร็จ"); return; }\n      const mapped: Record<string, MemberContact> = {};\n      for (const user of result.users || []) mapped[user.id] = user;\n      setMemberContacts(mapped);\n    } catch { setError("เชื่อมต่อระบบเพื่อโหลดเบอร์โทรไม่สำเร็จ"); }\n    finally { setContactsLoading(false); }\n  }\n\n  async function resetMemberPassword(member: Member) {\n    const password = window.prompt("กำหนดรหัสผ่านใหม่ให้ " + (member.display_name || member.user_id) + " (อย่างน้อย 6 ตัวอักษร)");\n    if (password === null) return;\n    if (password.length < 6 || password.length > 72) { setError("รหัสผ่านใหม่ต้องมี 6–72 ตัวอักษร"); return; }\n    if (!window.confirm("ยืนยันตั้งรหัสผ่านใหม่ให้สมาชิกคนนี้หรือไม่?")) return;\n    setError(""); setMessage("");\n    try {\n      const response = await fetch("/api/admin/create-member", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: member.user_id, password }) });\n      const result = await response.json();\n      if (!response.ok) { setError(result.error || "ตั้งรหัสผ่านใหม่ไม่สำเร็จ"); return; }\n      setMessage("ตั้งรหัสผ่านใหม่ให้ " + (member.display_name || member.user_id) + " เรียบร้อยแล้ว");\n    } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }\n  }\n\n  async function createMember() {
     setError("");
     setMessage("");
     if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) {
@@ -415,7 +415,7 @@ export default function AdminPage() {
                 setActive(item);
                 setError("");
                 setMessage("");
-                if (item === "ตั้งค่าเกมสล็อตกระต่าย") void loadSpinSettings();
+                if (item === "บัญชีสมาชิก") void loadMemberContacts();\n                if (item === "ตั้งค่าเกมสล็อตกระต่าย") void loadSpinSettings();
                 if (item === "ตั้งค่าเกมแข่งกระต่าย") void loadRaceOdds();
               }}
               style={{
@@ -509,7 +509,7 @@ export default function AdminPage() {
                         <th style={thStyle}>ชื่อบัญชี</th>
                         <th style={thStyle}>ยอดเครดิต</th>
                         <th style={thStyle}>รายการเติมเดิม</th>
-                        <th style={thStyle}>จำนวนเกม</th>
+                        <th style={thStyle}>จำนวนเกม</th>\n                        <th style={thStyle}>เบอร์โทร</th>\n                        <th style={thStyle}>จัดการรหัสผ่าน</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -527,13 +527,13 @@ export default function AdminPage() {
                             {Number(member.coins).toLocaleString()}
                           </td>
                           <td style={tdStyle}>{member.topup_count}</td>
-                          <td style={tdStyle}>{member.spin_count}</td>
+                          <td style={tdStyle}>{member.spin_count}</td>\n                          <td style={tdStyle}>{contactsLoading ? "กำลังโหลด..." : (memberContacts[member.user_id]?.phone || "ไม่มีเบอร์ใน Auth")}</td>\n                          <td style={tdStyle}><button type="button" onClick={() => void resetMemberPassword(member)} style={{ ...button, padding: "7px 10px", background: "#b45309" }}>ตั้งรหัสผ่านใหม่</button></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {members.length === 0 && <p>ยังไม่มีสมาชิก</p>}
+                {members.length === 0 && <p>ยังไม่มีสมาชิก</p>}\n                <button type="button" onClick={() => void loadMemberContacts()} disabled={contactsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>{contactsLoading ? "กำลังโหลดเบอร์โทร..." : "รีเฟรชเบอร์โทรสมาชิก"}</button>
               </section>
             )}
 
