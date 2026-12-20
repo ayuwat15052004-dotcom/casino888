@@ -41,7 +41,7 @@ function Icon({ type }: { type: SymbolName }) {
 }
 
 function makeGrid(): Cell[][] {
-  return Array.from({ length: 5 }, (_, row) => Array.from({ length: 6 }, (_, col) => ({ symbol: pickSymbol(), id: row * 6 + col })));
+  return Array.from({ length: 6 }, (_, reel) => Array.from({ length: 5 }, (_, row) => ({ symbol: pickSymbol(), id: reel * 5 + row })));
 }
 
 export default function CaveQueenPage() {
@@ -52,7 +52,7 @@ export default function CaveQueenPage() {
   const [win, setWin] = useState(0);
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
-  const [round, setRound] = useState(0);
+  const [round, setRound] = useState(0);\n  const [multiplier, setMultiplier] = useState(1);
 
   const scatterCount = useMemo(() => grid.flat().filter((cell) => cell.symbol === "scatter").length, [grid]);
 
@@ -80,7 +80,7 @@ export default function CaveQueenPage() {
       setSpinning(false);
     }, 1050);
     return () => window.clearTimeout(timer);
-  }, [spinning]);
+  }, [spinning, bet, freeSpins]);
 
   function spin() {
     if (spinning) return;
@@ -106,7 +106,7 @@ export default function CaveQueenPage() {
         <section className="cq-machine">
           <div className="cq-machine-top">
             <span className="cq-live"><i /> DEMO PLAY</span>
-            <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 6,000 WAYS</div>
+            <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
           </div>
           <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
@@ -122,7 +122,7 @@ export default function CaveQueenPage() {
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
           </div>
-          <div className="cq-multiplier"><small>ADVENTURE MULTIPLIER</small><strong>×1</strong></div>
+          <div className="cq-multiplier"><small>ADVENTURE MULTIPLIER</small><strong>×{multiplier}</strong></div>
           <div className="cq-controls">
             <div className="cq-wallet"><small>DEMO BALANCE</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
             <div className="cq-bet">
@@ -153,12 +153,12 @@ export default function CaveQueenPage() {
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
         .cq-round { color:#9db8aa; white-space:nowrap; }
         .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #d3a75d; border-radius:12px; background:linear-gradient(135deg,#071c22,#153b3a); box-shadow:inset 0 0 20px #000b,0 4px 12px #0007; }
-        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
+        .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }\n        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
         .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff25;border-radius:4px;pointer-events:none; }
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-cell { animation:reel .22s linear infinite; }.is-spinning .cq-cell:nth-child(3n) { animation-delay:.06s; }
+        .is-spinning .cq-reel-column { animation:reelColumn .32s linear infinite; }.is-spinning .cq-reel-column:nth-child(2n) { animation-duration:.25s; }\n        @keyframes reelColumn { 0%{transform:translateY(-8px);filter:blur(1px)}50%{transform:translateY(8px);filter:blur(2px)}100%{transform:translateY(-8px);filter:blur(1px)} }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
         .cq-winbar { margin-top:12px; min-height:48px; padding:8px 12px; display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #d0a75e;border-radius:8px;background:linear-gradient(90deg,#155c59,#267e72,#155c59);box-shadow:inset 0 0 12px #0005;text-align:center; }
