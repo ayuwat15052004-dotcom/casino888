@@ -20,9 +20,27 @@ const META: Record<SymbolName, { label: string; value: string; tone: string }> =
 
 function pickSymbol(): SymbolName {
   const r = Math.random();
-  if (r < 0.055) return "scatter";
+  if (r < 0.045) return "scatter";
   if (r < 0.105) return "wild";
   return SYMBOLS[Math.floor(Math.random() * 9)];
+}
+
+function calculateDemoPayout(grid: Cell[][], bet: number): number {
+  const paytable: Record<number, number> = { 3: 2, 4: 5, 5: 10, 6: 20 };
+  let bestMultiplier = 0;
+  for (let row = 0; row < 5; row++) {
+    const first = grid[0][row].symbol;
+    const target = first === "wild" ? grid.find((column) => column[row].symbol !== "wild" && column[row].symbol !== "scatter")?.[row].symbol : first;
+    if (!target || target === "scatter") continue;
+    let length = 0;
+    for (let reel = 0; reel < 6; reel++) {
+      const symbol = grid[reel][row].symbol;
+      if (symbol === target || symbol === "wild") length++;
+      else break;
+    }
+    bestMultiplier = Math.max(bestMultiplier, paytable[length] || 0);
+  }
+  return bet * bestMultiplier;
 }
 
 function Icon({ type }: { type: SymbolName }) {
@@ -58,24 +76,24 @@ export default function CaveQueenPage() {
 
   useEffect(() => {
     if (!spinning) return;
+    const usedFreeSpin = freeSpins > 0;
     const timer = window.setTimeout(() => {
       const next = makeGrid();
       const scatters = next.flat().filter((cell) => cell.symbol === "scatter").length;
-      const wilds = next.flat().filter((cell) => cell.symbol === "wild").length;
-      const icons = next.flat().map((cell) => cell.symbol);
-      const counts = icons.reduce<Record<string, number>>((acc, icon) => ({ ...acc, [icon]: (acc[icon] || 0) + 1 }), {});
-      const best = Math.max(...Object.values(counts));
-      const payout = scatters >= 4 ? bet * 12 : best >= 3 ? bet * Math.max(1, best - 1) : wilds >= 2 ? bet : 0;
+      const payout = calculateDemoPayout(next, bet);
+      const triggeredBonus = scatters >= 4;
       setGrid(next);
       setWin(payout);
-      setBalance((current) => current - (freeSpins > 0 ? 0 : bet) + payout);
-      if (scatters >= 4) {
-        setFreeSpins((current) => current + 12);
-        setMessage("BONUS UNLOCKED! พบ SCATTER 4 ตัว รับฟรีสปิน 12 รอบ");
+      setBalance((current) => current - (usedFreeSpin ? 0 : bet) + payout);
+      setFreeSpins((current) => Math.max(0, current - (usedFreeSpin ? 1 : 0)) + (triggeredBonus ? 12 : 0));
+      setMultiplier(payout > 0 ? payout / bet : 1);
+      if (triggeredBonus) {
+        setBonusFlash(true);
+        window.setTimeout(() => setBonusFlash(false), 1900);
+        setMessage(`BONUS UNLOCKED! พบ SCATTER ${scatters} ตัว รับเพิ่ม 12 ฟรีสปิน`);
       } else {
-        setMessage(payout > 0 ? `TREASURE FOUND! รับรางวัลทดลอง ${payout.toLocaleString()} เครดิต` : "ยังไม่พบสมบัติ ลองหมุนใหม่อีกครั้ง");
+        setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()} เครดิตทดลอง` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
       }
-      if (freeSpins > 0) setFreeSpins((current) => Math.max(0, current - 1));
       setRound((current) => current + 1);
       setSpinning(false);
     }, 1050);
@@ -110,13 +128,15 @@ export default function CaveQueenPage() {
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
           </div>
           <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
-            {grid.map((column, row) => column.map((cell, col) => {
-              const meta = META[cell.symbol];
-              return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone } as React.CSSProperties}>
-                <div className="cq-cell-inner"><Icon type={cell.symbol} /></div>
-                <span>{meta.value}</span>
-              </div>;
-            }))}
+            {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
+              {column.map((cell) => {
+                const meta = META[cell.symbol];
+                return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone } as React.CSSProperties}>
+                  <div className="cq-cell-inner"><Icon type={cell.symbol} /></div>
+                  <span>{meta.value}</span>
+                </div>;
+              })}
+            </div>)}
           </div>
           {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ BONUS UNLOCKED ✦</span><strong>12 FREE SPINS</strong><small>THE TEMPLE HAS AWAKENED</small></div></div>}\n          <div className="cq-winbar">
             <span>{message}</span>
@@ -132,7 +152,7 @@ export default function CaveQueenPage() {
             <button className="cq-spin" onClick={spin} disabled={spinning}>{spinning ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong></div>
           </div>
-          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>DEMO CREDITS ONLY</span></div>
+          <div className="cq-rules"><span><b>SCATTER</b> 4+ = +12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>DEMO CREDITS ONLY</span></div>
         </section>
         <footer className="cq-footer">CAVE QUEEN <span>◆</span> A CASINO888 ORIGINAL CONCEPT</footer>
       </div>
@@ -153,7 +173,7 @@ export default function CaveQueenPage() {
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
         .cq-round { color:#9db8aa; white-space:nowrap; }
         .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #d3a75d; border-radius:12px; background:linear-gradient(135deg,#071c22,#153b3a); box-shadow:inset 0 0 20px #000b,0 4px 12px #0007; }
-        .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }\n        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
+         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }\n        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
         .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff25;border-radius:4px;pointer-events:none; }
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
@@ -171,6 +191,7 @@ export default function CaveQueenPage() {
         .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
         .cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
         .cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
+        .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
         .cq-footer {padding:22px 0 0;text-align:center;color:#7da99b;font:600 9px 'Cinzel',serif;letter-spacing:2px}.cq-footer span {color:#d4a64d;padding:0 6px}
         @media(max-width:440px){.cq-page{padding:14px 8px 28px}.cq-machine{padding:8px;border-width:2px}.cq-reels{gap:3px;padding:5px}.cq-controls{gap:3px;padding:10px 4px}.cq-winbar{flex-direction:column;gap:2px}.cq-machine-top{font-size:8px}.cq-ways{letter-spacing:0}}
       `}</style>
