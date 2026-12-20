@@ -92,6 +92,9 @@ export default function AdminPage() {
   const [scatterChance, setScatterChance] = useState("25");
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [raceChances, setRaceChances] = useState<string[]>(Array(8).fill("12.5"));
+  const [raceLoading, setRaceLoading] = useState(false);
+  const [raceSaving, setRaceSaving] = useState(false);
 
   const menu = [
     "ภาพรวม",
@@ -100,6 +103,7 @@ export default function AdminPage() {
     "หักเครดิต",
     "ประวัติรายการ",
     "ตั้งค่าเกมสล็อตกระต่าย",
+    "ตั้งค่าเกมแข่งกระต่าย",
   ];
 
   async function loadData() {
@@ -162,6 +166,38 @@ export default function AdminPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  async function loadRaceOdds() {
+    setRaceLoading(true);
+    setError("");
+    const { data, error: oddsError } = await supabase.from("c8_race_rabbit_odds").select("rabbit_id,win_chance").order("rabbit_id");
+    setRaceLoading(false);
+    if (oddsError) {
+      setError("โหลดอัตราชนะเกมแข่งไม่สำเร็จ: " + oddsError.message);
+      return;
+    }
+    if (data?.length === 8) setRaceChances(data.map((row: { rabbit_id: number; win_chance: number }) => String(row.win_chance)));
+    else setError("ไม่พบข้อมูลอัตราชนะครบทั้ง 8 ตัวในฐานข้อมูล");
+  }
+
+  async function saveRaceOdds() {
+    const values = raceChances.map(Number);
+    if (values.some((v) => !Number.isFinite(v) || v < 0 || v > 100)) {
+      setError("อัตราชนะทุกตัวต้องอยู่ระหว่าง 0 ถึง 100%");
+      return;
+    }
+    const total = values.reduce((sum, v) => sum + v, 0);
+    if (Math.abs(total - 100) > 0.001) {
+      setError("อัตราชนะกระต่ายทั้ง 8 ตัวต้องรวมกันเท่ากับ 100% (ตอนนี้ " + total.toFixed(3) + "%)");
+      return;
+    }
+    setRaceSaving(true); setError(""); setMessage("");
+    const p_odds = values.map((win_chance, index) => ({ rabbit_id: index + 1, win_chance }));
+    const { error: saveError } = await supabase.rpc("c8_race_admin_set_odds", { p_odds });
+    setRaceSaving(false);
+    if (saveError) setError("บันทึกอัตราชนะไม่สำเร็จ: " + saveError.message);
+    else setMessage("บันทึกอัตราชนะเกมแข่งกระต่ายทั้ง 8 ตัวเรียบร้อย");
+  }
 
   async function loadSpinSettings() {
     setSettingsLoading(true);
@@ -339,6 +375,7 @@ export default function AdminPage() {
                 setError("");
                 setMessage("");
                 if (item === "ตั้งค่าเกมสล็อตกระต่าย") void loadSpinSettings();
+                if (item === "ตั้งค่าเกมแข่งกระต่าย") void loadRaceOdds();
               }}
               style={{
                 ...button,
@@ -350,7 +387,6 @@ export default function AdminPage() {
               {item}
             </button>
           ))}
-          <a href="/admin/race" style={{ ...button, display: "inline-flex", alignItems: "center", textDecoration: "none", background: "#15803d", border: "1px solid #166534" }}>อัตราชนะเกมแข่งกระต่าย 8 ตัว</a>
         </nav>
 
         {error && (
@@ -575,6 +611,26 @@ export default function AdminPage() {
                   </>
                 )}
                 <button onClick={loadSpinSettings} disabled={settingsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>โหลดค่าปัจจุบันอีกครั้ง</button>
+              </section>
+            )}
+
+            {active === "ตั้งค่าเกมแข่งกระต่าย" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>กำหนดอัตราชนะเกมแข่งกระต่าย 8 ตัว</h3>
+                <p style={{ color: "#94a3b8" }}>ปรับโอกาสชนะของกระต่ายแต่ละตัวได้โดยตรงจากฐานข้อมูล อัตรารวมทั้ง 8 ตัวต้องเท่ากับ 100% (ไม่มี Scatter)</p>
+                {raceLoading ? <p>กำลังโหลดอัตราชนะ...</p> : (
+                  <>
+                    {raceChances.map((value, index) => (
+                      <div key={index}>
+                        <label>🐰 กระต่ายตัวที่ {index + 1} (%)</label>
+                        <input type="number" min="0" max="100" step="0.01" value={value} onChange={(event) => setRaceChances((old) => old.map((v, i) => i === index ? event.target.value : v))} style={field} />
+                      </div>
+                    ))}
+                    <p style={{ color: Math.abs(raceChances.reduce((sum, value) => sum + (Number(value) || 0), 0) - 100) < 0.001 ? "#86efac" : "#fbbf24" }}>รวมปัจจุบัน: {raceChances.reduce((sum, value) => sum + (Number(value) || 0), 0).toFixed(3)}%</p>
+                    <button disabled={raceSaving || raceLoading} onClick={saveRaceOdds} style={{ ...button, width: "100%", background: "#15803d" }}>{raceSaving ? "กำลังบันทึก..." : "บันทึกอัตราชนะเกมแข่ง"}</button>
+                  </>
+                )}
+                <button onClick={loadRaceOdds} disabled={raceLoading || raceSaving} style={{ ...button, marginTop: 12, background: "#334155" }}>โหลดอัตราชนะปัจจุบันอีกครั้ง</button>
               </section>
             )}
 
