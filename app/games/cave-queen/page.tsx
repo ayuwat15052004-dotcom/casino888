@@ -102,8 +102,15 @@ export default function CaveQueenPage() {
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins]);
 
+  // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
+  useEffect(() => {
+    if (spinning || freeSpins <= 0) return;
+    const timer = window.setTimeout(() => setSpinning(true), 850);
+    return () => window.clearTimeout(timer);
+  }, [spinning, freeSpins]);
+
   function spin() {
-    if (spinning) return;
+    if (spinning || freeSpins > 0) return;
     if (freeSpins <= 0 && balance < bet) {
       setMessage("เครดิตทดลองไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
       return;
@@ -152,8 +159,8 @@ export default function CaveQueenPage() {
               <small>BET</small>
               <div><button onClick={() => setBet((v) => Math.max(1, v - 5))} disabled={spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(100, v + 5))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
-            <button className="cq-spin" onClick={spin} disabled={spinning}>{spinning ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
-            <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong></div>
+            <button className="cq-spin" onClick={spin} disabled={spinning || freeSpins > 0}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
+            <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
           <div className="cq-rules"><span><b>SCATTER</b> 4+ = +12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>DEMO CREDITS ONLY</span></div>
         </section>
@@ -203,7 +210,7 @@ export default function CaveQueenPage() {
         .cq-wallet,.cq-free { text-align:center;min-width:0; }.cq-wallet small,.cq-free small,.cq-bet small { display:block;color:#9cc4b3;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-wallet strong { display:block;font-size:clamp(13px,3.4vw,20px);color:#ffe09a;white-space:nowrap; }.cq-wallet em {font:600 9px 'Cinzel',serif;color:#9bc7b3}
         .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet strong {min-width:18px;font-size:16px}.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
         .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
-        .cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
+        .cq-autoplay {display:block;color:#8ee0bb;font:600 7px Cinzel,serif;letter-spacing:1px;animation:glow 1s ease-in-out infinite alternate}.cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
         .cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
         .cq-footer {padding:22px 0 0;text-align:center;color:#7da99b;font:600 9px 'Cinzel',serif;letter-spacing:2px}.cq-footer span {color:#d4a64d;padding:0 6px}
