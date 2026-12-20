@@ -16,9 +16,14 @@ export default function Home() {
             <button key={item} onClick={() => setActive(item)} style={{ padding: 11, borderRadius: 9, background: active === item ? "#0284c7" : "#172033", color: "white", border: "1px solid #334155" }}>{item}</button>
           ))}
         </nav>
-        <a href="/games/rabbit" style={{ display: "inline-block", marginBottom: 22, padding: "13px 18px", borderRadius: 10, background: "#92400e", color: "#fff", textDecoration: "none", fontWeight: 700 }}>🐰 เข้าเล่นเกมกระต่าย 8 ตัว</a>\n        <h2>{active}</h2>
+        <section style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
+          <a href="/games/rabbit" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "#92400e", color: "#fff", textDecoration: "none", fontWeight: 700 }}>🐰 เกมกระต่ายสล็อต</a>
+          <a href="/games/race" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "#0369a1", color: "#fff", textDecoration: "none", fontWeight: 700 }}>🏁 แข่งกระต่าย 8 ตัว</a>
+          <a href="/admin/race" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "#334155", color: "#fff", textDecoration: "none", fontWeight: 700 }}>⚙️ จัดการแข่งกระต่าย</a>
+        </section>
+        <h2>{active}</h2>
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
-          {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map((item, i) => (
+          {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map(item => (
             <div key={item} style={{ background: "#172033", padding: 22, borderRadius: 14 }}>
               <p style={{ color: "#94a3b8" }}>{item}</p>
               <h2>฿0.00</h2>

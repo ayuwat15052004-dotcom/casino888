@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  const url = (
+    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+  )?.trim().replace(/\/+$/, "");
+  const key = (
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  )?.trim();
 
   if (!url || !key) {
     return NextResponse.json({
       success: false,
       stage: "configuration",
-      message: "ไม่พบ SUPABASE_URL หรือ SUPABASE_PUBLISHABLE_KEY"
+      message: "ไม่พบ Supabase URL หรือ Publishable Key ใน Environment นี้"
     }, { status: 500 });
   }
 
@@ -31,9 +36,7 @@ export async function GET() {
   try {
     const response = await fetch(`${url}/auth/v1/health`, {
       method: "GET",
-      headers: {
-        apikey: key
-      },
+      headers: { apikey: key },
       cache: "no-store"
     });
 
@@ -52,7 +55,6 @@ export async function GET() {
       status: response.status,
       message: "Supabase API connection successful"
     });
-
   } catch (error) {
     return NextResponse.json({
       success: false,
