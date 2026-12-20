@@ -9,7 +9,7 @@ export default function Home() {
   const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ประวัติรายการ"];
 
   return (
-    <main style={{ minHeight: "100vh", background: "#0b1120", color: "#f8fafc", padding: 18, fontFamily: "Arial, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "#0b1120", color: "#f8fafc", padding: 18, fontFamily: "Arial, sans-serif" }}>
       <header style={{ maxWidth: 1200, margin: "auto" }}>
         <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
         <p style={{ color: "#94a3b8" }}>ศูนย์รวมเกมกระต่ายและระบบสมาชิก</p>
@@ -40,6 +40,6 @@ export default function Home() {
           </div>
         </section>
       </header>
-    </main>
+    </div>
   );
 }
