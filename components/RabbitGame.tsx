@@ -46,8 +46,22 @@ function normalizeStatus(data: unknown): GameStatus | null {
 }
 
 function normalizeResult(data: unknown): SpinResult {
-  if (data && typeof data === "object") return data as SpinResult;
-  return {};
+  if (!data || typeof data !== "object") return {};
+  const row = data as Record<string, unknown>;
+  const spin = row.spin && typeof row.spin === "object"
+    ? row.spin as Record<string, unknown>
+    : {};
+  return {
+    ...spin,
+    ...row,
+    reels: row.reels ?? spin.reels,
+    payout: row.payout ?? spin.payout,
+    scatter_count: row.scatter_count ?? spin.scatter_count,
+    free_spins_awarded: row.free_spins_awarded ?? spin.free_spins_awarded,
+    is_free_spin: row.is_free_spin ?? spin.is_free_spin,
+    multiplier: row.multiplier ?? spin.multiplier,
+    message: row.message ?? spin.message,
+  } as SpinResult;
 }
 
 function normalizeReels(value: unknown): number[] {
