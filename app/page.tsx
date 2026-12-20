@@ -1,39 +1,43 @@
 "use client";
 
 import { useState } from "react";
+import { RabbitGame } from "../components/RabbitGame";
+import { RabbitRaceGame } from "../components/RabbitRaceGame";
 
 export default function Home() {
   const [active, setActive] = useState("ภาพรวม");
   const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ประวัติรายการ"];
 
   return (
-    <main style={{ minHeight: "100vh", background: "#0b1120", color: "#f8fafc", padding: 24, fontFamily: "Arial, sans-serif" }}>
-      <header style={{ maxWidth: 1100, margin: "auto" }}>
+    <main style={{ minHeight: "100vh", background: "#0b1120", color: "#f8fafc", padding: 18, fontFamily: "Arial, sans-serif" }}>
+      <header style={{ maxWidth: 1200, margin: "auto" }}>
         <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
-        <p style={{ color: "#94a3b8" }}>ระบบจัดการบัญชีส่วนบุคคล</p>
-        <nav style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "28px 0" }}>
+        <p style={{ color: "#94a3b8" }}>ศูนย์รวมเกมกระต่ายและระบบสมาชิก</p>
+        <nav style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "20px 0" }}>
           {menu.map(item => (
             <button key={item} onClick={() => setActive(item)} style={{ padding: 11, borderRadius: 9, background: active === item ? "#0284c7" : "#172033", color: "white", border: "1px solid #334155" }}>{item}</button>
           ))}
         </nav>
-        <section style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
-          <a href="/games/rabbit" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "#92400e", color: "#fff", textDecoration: "none", fontWeight: 700 }}>🐰 เกมกระต่ายสล็อต</a>
-          <a href="/games/race" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "#0369a1", color: "#fff", textDecoration: "none", fontWeight: 700 }}>🏁 แข่งกระต่าย 8 ตัว</a>
-          <a href="/admin/race" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "#334155", color: "#fff", textDecoration: "none", fontWeight: 700 }}>⚙️ จัดการแข่งกระต่าย</a>
-        </section>
-        <h2>{active}</h2>
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
+        <h2 style={{ marginTop: 8 }}>{active}</h2>
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16, marginBottom: 20 }}>
           {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map(item => (
-            <div key={item} style={{ background: "#172033", padding: 22, borderRadius: 14 }}>
-              <p style={{ color: "#94a3b8" }}>{item}</p>
+            <div key={item} style={{ background: "#172033", padding: 18, borderRadius: 14, border: "1px solid #334155" }}>
+              <p style={{ color: "#94a3b8", margin: 0 }}>{item}</p>
               <h2>฿0.00</h2>
             </div>
           ))}
         </section>
-        <section style={{ background: "#172033", padding: 22, borderRadius: 14, marginTop: 20 }}>
-          <h3>ยินดีต้อนรับสู่ CASINO888</h3>
-          <p style={{ color: "#94a3b8" }}>จัดการบัญชี ติดตามรายรับรายจ่าย และตรวจสอบยอดเงินของคุณได้ในที่เดียว</p>
-          <p style={{ color: "#fbbf24" }}>ระบบกำลังอยู่ระหว่างการตั้งค่าเชื่อมต่อฐานข้อมูล</p>
+        <section style={{ background: "#172033", padding: 18, borderRadius: 14, marginBottom: 20 }}>
+          <h3>เลือกเล่นเกมได้ทันที</h3>
+          <p style={{ color: "#94a3b8", marginBottom: 0 }}>เกมทั้งสองอยู่ในหน้าเดียวกัน ไม่ต้องกดเปลี่ยนหน้า</p>
+        </section>
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,440px),1fr))", gap: 18, alignItems: "start" }}>
+          <div style={{ minWidth: 0, border: "1px solid #334155", borderRadius: 16, overflow: "hidden" }}>
+            <RabbitGame />
+          </div>
+          <div style={{ minWidth: 0, border: "1px solid #334155", borderRadius: 16, overflow: "hidden" }}>
+            <RabbitRaceGame />
+          </div>
         </section>
       </header>
     </main>
