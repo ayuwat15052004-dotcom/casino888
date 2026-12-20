@@ -616,6 +616,11 @@ export default function AdminPage() {
 
             {active === "ตั้งค่าเกมแข่งกระต่าย" && (
               <section style={{ ...panel, maxWidth: 650 }}>
+                <div style={{ marginBottom: 18, padding: 14, borderRadius: 10, background: "#0b1120", border: "1px solid #0ea5e9" }}>
+                  <h3 style={{ marginTop: 0 }}>จัดการรอบการแข่งขัน</h3>
+                  <p style={{ color: "#94a3b8" }}>สร้างรอบใหม่ เปิดรับเดิมพัน เริ่มการแข่งขัน และปิดรอบเพื่อจ่ายรางวัล</p>
+                  <a href="/admin/race" style={{ ...button, display: "inline-block", textDecoration: "none", background: "#15803d", fontWeight: 700 }}>ไปหน้าจัดการรอบ / เปิดรับเดิมพัน →</a>
+                </div>
                 <h3>กำหนดอัตราชนะเกมแข่งกระต่าย 8 ตัว</h3>
                 <p style={{ color: "#94a3b8" }}>ปรับโอกาสชนะของกระต่ายแต่ละตัวได้โดยตรงจากฐานข้อมูล อัตรารวมทั้ง 8 ตัวต้องเท่ากับ 100% (ไม่มี Scatter)</p>
                 {raceLoading ? <p>กำลังโหลดอัตราชนะ...</p> : (
