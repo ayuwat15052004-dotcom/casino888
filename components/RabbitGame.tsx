@@ -100,8 +100,7 @@ export function RabbitGame() {
     const next = normalizeStatus(data);
     setStatus(next);
     const savedBet = window.localStorage.getItem("c8_rabbit_slot_last_bet");
-    if (savedBet && /^\\d+$/.test(savedBet)) setBet(savedBet);
-    else if (next?.base_bet !== undefined) setBet(String(next.base_bet));
+    if (savedBet && /^\d+$/.test(savedBet)) setBet(savedBet);
     setLoading(false);
   }, []);
 
@@ -131,6 +130,7 @@ export function RabbitGame() {
       return;
     }
 
+    if (/^\d+$/.test(bet)) window.localStorage.setItem("c8_rabbit_slot_last_bet", bet);
     setSpinning(true);
     setError("");
     setNotice("");
@@ -218,7 +218,7 @@ export function RabbitGame() {
               <div style={{ display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}>
                 <label style={{ flex: "1 1 180px", color: "#cbd5e1" }}>
                   เดิมพันต่อรอบ ({minBet.toLocaleString()}–{maxBet.toLocaleString()})
-                  <input type="number" min={minBet} max={maxBet} step="1" value={bet} disabled={freeSpins > 0 || spinning} onChange={(event) => { const value = event.target.value; setBet(value); if (/^\\d+$/.test(value)) window.localStorage.setItem("c8_rabbit_slot_last_bet", value); }} style={inputStyle} />
+                  <input type="number" min={minBet} max={maxBet} step="1" value={bet} disabled={freeSpins > 0 || spinning} onChange={(event) => { const value = event.target.value; setBet(value); if (/^\d+$/.test(value)) window.localStorage.setItem("c8_rabbit_slot_last_bet", value); }} style={inputStyle} />
                 </label>
                 <button onClick={play} disabled={spinning || !status?.game_enabled || !signedIn} style={{ ...playButton, opacity: spinning || !status?.game_enabled ? 0.6 : 1 }}>
                   {spinning ? "กำลังหมุน..." : "🐰 เริ่มเล่น"}
