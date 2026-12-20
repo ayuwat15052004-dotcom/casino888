@@ -57,21 +57,17 @@ export async function login(
       return { error: "ไม่พบบัญชีที่ผูกกับเบอร์โทรศัพท์นี้ กรุณาติดต่อแอดมิน" };
     }
 
-    let email = user.email;
-    if (!email) {
-      const internalEmail = "c8-" + phone.replace(/\D/g, "") + "@members.casino888.invalid";
-      const { data: updated, error: updateError } = await admin.auth.admin.updateUserById(user.id, {
-        email: internalEmail,
-        email_confirm: true
-      });
-      if (updateError || !updated.user.email) {
-        console.error("CASINO888 internal login identity setup failed", { message: updateError?.message });
-        return { error: "ตั้งค่าบัญชีเข้าสู่ระบบไม่สำเร็จ กรุณาติดต่อแอดมิน" };
-      }
-      email = updated.user.email;
+    const internalEmail = "c8-" + phone.replace(/\D/g, "") + "@members.casino888.invalid";
+    const { data: updated, error: updateError } = await admin.auth.admin.updateUserById(user.id, {
+      ...(user.email ? {} : { email: internalEmail }),
+      email_confirm: true
+    });
+    if (updateError || !updated.user.email) {
+      console.error("CASINO888 phone login identity setup failed", { message: updateError?.message });
+      return { error: "ตั้งค่าบัญชีเข้าสู่ระบบไม่สำเร็จ กรุณาติดต่อแอดมิน" };
     }
 
-    credentials = { email, password };
+    credentials = { email: updated.user.email, password };
   }
 
   const { error } = await supabase.auth.signInWithPassword(credentials);
