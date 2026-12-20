@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter";
 type Cell = { symbol: SymbolName; id: number };
@@ -74,8 +74,6 @@ export default function CaveQueenPage() {
   const [multiplier, setMultiplier] = useState(1);
   const [bonusFlash, setBonusFlash] = useState(false);
 
-  const scatterCount = useMemo(() => grid.flat().filter((cell) => cell.symbol === "scatter").length, [grid]);
-
   useEffect(() => {
     if (!spinning) return;
     const usedFreeSpin = freeSpins > 0;
@@ -105,7 +103,7 @@ export default function CaveQueenPage() {
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
     if (spinning || freeSpins <= 0) return;
-    const timer = window.setTimeout(() => setSpinning(true), 850);
+    const timer = window.setTimeout(() => setSpinning(true), 1950);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins]);
 
@@ -162,7 +160,7 @@ export default function CaveQueenPage() {
             <button className="cq-spin" onClick={spin} disabled={spinning || freeSpins > 0}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
-          <div className="cq-rules"><span><b>SCATTER</b> 4+ = +12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>DEMO CREDITS ONLY</span></div>
+          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>DEMO CREDITS ONLY</span></div>
         </section>
         <footer className="cq-footer">CAVE QUEEN <span>◆</span> A CASINO888 ORIGINAL CONCEPT</footer>
       </div>
