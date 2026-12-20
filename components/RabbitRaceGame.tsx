@@ -205,7 +205,7 @@ export function RabbitRaceGame() {
                             {selected && <span style={{ color: "#7dd3fc", fontSize: 12 }}>เลือกแล้ว</span>}
                           </div>
                           <strong style={{ display: "block", marginTop: 8 }}>กระต่ายหมายเลข {id}</strong>
-                          <span style={{ display: "block", color: "#fbbf24", marginTop: 5 }}>โอกาสชนะ {chance.toFixed(2)}%</span>
+
                         </button>
                       );
                     })}
