@@ -87,10 +87,12 @@ export default function CaveQueenPage() {
       setBalance((current) => current - (usedFreeSpin ? 0 : bet) + payout);
       setFreeSpins((current) => triggeredBonus && !usedFreeSpin ? 12 : Math.max(0, current - (usedFreeSpin ? 1 : 0)));
       setMultiplier(payout > 0 ? payout / bet : 1);
-      if (triggeredBonus) {
+      if (triggeredBonus && !usedFreeSpin) {
         setBonusFlash(true);
         window.setTimeout(() => setBonusFlash(false), 1900);
-        setMessage(usedFreeSpin ? "พบ SCATTER ระหว่างฟรีสปิน แต่ไม่เพิ่มจำนวนรอบฟรี" : "BONUS UNLOCKED! พบ SCATTER 4 ตัวขึ้นไป เริ่มฟรีสปิน 12 รอบ");
+        setMessage("SCATTER 4 ตัวขึ้นไป! ปลดล็อกฟรีสปิน 12 รอบ");
+      } else if (triggeredBonus && usedFreeSpin) {
+        setMessage("พบ SCATTER ระหว่างฟรีสปิน แต่ไม่เพิ่มจำนวนรอบฟรี");
       } else {
         setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()} เครดิตทดลอง` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
       }
@@ -145,7 +147,7 @@ export default function CaveQueenPage() {
               })}
             </div>)}
           </div>
-          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ BONUS UNLOCKED ✦</span><strong>12 FREE SPINS</strong><small>THE TEMPLE HAS AWAKENED</small></div></div>}
+          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ SCATTER ✦</span><strong>SCATTER!</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
           <div className="cq-winbar">
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
@@ -187,15 +189,30 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelColumn .32s linear infinite; }.is-spinning .cq-reel-column:nth-child(2n) { animation-duration:.25s; }
-        @keyframes reelColumn { 0%{transform:translateY(-8px);filter:blur(1px)}50%{transform:translateY(8px);filter:blur(2px)}100%{transform:translateY(-8px);filter:blur(1px)} }
+        .is-spinning .cq-reel-column { animation:waterfall .82s cubic-bezier(.18,.68,.25,1) both; }
+        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.07s; }
+        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.14s; }
+        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.21s; }
+        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.28s; }
+        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.35s; }
+        .is-spinning .cq-cell { animation:waterDrop .72s cubic-bezier(.16,.72,.25,1) both; }
+        .is-spinning .cq-cell:nth-child(2) { animation-delay:.05s; }
+        .is-spinning .cq-cell:nth-child(3) { animation-delay:.1s; }
+        .is-spinning .cq-cell:nth-child(4) { animation-delay:.15s; }
+        .is-spinning .cq-cell:nth-child(5) { animation-delay:.2s; }
+        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .22s linear infinite;opacity:.8; }
+        .cq-reels { position:relative; overflow:hidden; }
+        @keyframes waterfall { 0%{transform:translateY(-115%);filter:blur(5px);opacity:.25} 55%{filter:blur(2px);opacity:1} 78%{transform:translateY(4%);filter:blur(0)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
+        @keyframes waterDrop { 0%{transform:translateY(-160%);opacity:.1;filter:blur(5px)} 65%{opacity:1;filter:blur(1px)} 85%{transform:translateY(5%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
+        @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
         .cq-bonus-active { animation: bonusPulse .45s ease-in-out 3; }
         .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20c9; backdrop-filter:blur(3px); border-radius:14px; animation:bonusFade 1.8s ease both; }
         .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }
         .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }
-        .cq-bonus-card strong { display:block; margin:10px 0; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }
+        .cq-bonus-card strong { display:block; margin:8px 0 3px; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }
+        .cq-bonus-card b { display:block;margin:0 0 10px;color:#ffdc7a;font:700 17px Cinzel,serif;letter-spacing:2px;text-shadow:0 0 12px #ffcf57; }
         .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }
         @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
         @keyframes bonusFade { 0%,85%{opacity:1}100%{opacity:0;pointer-events:none} }
