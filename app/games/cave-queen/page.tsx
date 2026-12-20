@@ -122,7 +122,7 @@ export default function CaveQueenPage() {
   }, [spinning, freeSpins]);
 
   function spin() {
-    if (spinning || freeSpins > 0) return;
+    if (spinning || freeSpins > 0 || showFreeSpinResult) return;
     if (freeSpins <= 0 && balance < bet) {
       setMessage("เครดิตทดลองไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
       return;
@@ -173,7 +173,7 @@ export default function CaveQueenPage() {
               <small>BET</small>
               <div><button onClick={() => setBet((v) => Math.max(1, v - 5))} disabled={spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(100, v + 5))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
-            <button className="cq-spin" onClick={spin} disabled={spinning || freeSpins > 0}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
+            <button className="cq-spin" onClick={spin} disabled={spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
           <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>DEMO CREDITS ONLY</span></div>
