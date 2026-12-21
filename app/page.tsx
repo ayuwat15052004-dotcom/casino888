@@ -72,7 +72,7 @@ export default function Home() {
           <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#b7791f,#68401c)", color: "#fff4ce", textDecoration: "none", fontWeight: 700, border: "1px solid #e3b85b" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
         </section>
         <h2>{active}</h2>
-        {balance === null && <p><a href="/member-login" style={{ color: "#38bdf8", textDecoration: "underline" }}>เข้าสู่ระบบสมาชิกด้วยเบอร์โทรศัพท์</a></p>}
+        {balance === null && <p><a href="/login" style={{ color: "#38bdf8", textDecoration: "underline" }}>เข้าสู่ระบบด้วยอีเมล (บัญชี @มิน)</a></p>}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
           {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map(item => (
             <div key={item} style={{ background: "#172033", padding: 22, borderRadius: 14 }}>
@@ -84,7 +84,7 @@ export default function Home() {
         <section style={{ background: "#172033", padding: 22, borderRadius: 14, marginTop: 20 }}>
           <h3>ยินดีต้อนรับสู่ CASINO888</h3>
           <p style={{ color: "#94a3b8" }}>จัดการบัญชี ติดตามรายรับรายจ่าย และตรวจสอบยอดเงินของคุณได้ในที่เดียว</p>
-          <p style={{ color: "#fbbf24" }}>ระบบกำลังอยู่ระหว่างการตั้งค่าเชื่อมต่อฐานข้อมูล</p>
+          <p style={{ color: "#fbbf24" }}>เข้าสู่ระบบด้วยอีเมลบัญชี @มิน บนโดเมนเดียวกับหน้านี้ เพื่อโหลดข้อมูลยอดเงินที่ผูกกับบัญชี</p>
         </section>
       </header>
     </main>
