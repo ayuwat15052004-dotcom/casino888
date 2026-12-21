@@ -82,6 +82,7 @@ export default function MemberLoginPage() {
             {pending ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบสมาชิก"}
           </button>
         </form>
+        <p style={{ textAlign: "center", marginTop: 18, marginBottom: 12 }}>ยังไม่มีบัญชีสมาชิก? <a href="/member-signup" style={{ color: "#38bdf8", fontWeight: 700 }}>สมัครสมาชิกใหม่</a></p>
         <p style={{ textAlign: "center", marginTop: 18 }}><a href="/" style={{ color: "#38bdf8" }}>กลับหน้าหลัก</a></p>
       </section>
     </main>
