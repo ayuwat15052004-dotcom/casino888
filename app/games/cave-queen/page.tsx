@@ -80,7 +80,7 @@ export default function CaveQueenPage() {
   const [freeSpinTotal, setFreeSpinTotal] = useState(0);
   const [showFreeSpinResult, setShowFreeSpinResult] = useState(false);
   const [freeSpinResult, setFreeSpinResult] = useState(0);
-  const [publishedRules, setPublishedRules] = useState({ scatter: 4.5, wild: 6, m3: 2, m4: 5, m5: 10, m6: 20 });
+  const [publishedRules, setPublishedRules] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
 
   useEffect(() => {
     let active = true;
@@ -103,6 +103,7 @@ export default function CaveQueenPage() {
       if (rules) setPublishedRules({
         scatter: Number(rules.scatter_probability) * 100,
         wild: Number(rules.wild_probability) * 100,
+        win: Number(rules.win_probability ?? 10) * 100,
         m3: Number(rules.mult_3), m4: Number(rules.mult_4),
         m5: Number(rules.mult_5), m6: Number(rules.mult_6),
       });
@@ -230,7 +231,7 @@ export default function CaveQueenPage() {
             <button className="cq-spin" onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
-          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = {publishedRules.m3}×/{publishedRules.m4}×/{publishedRules.m5}×/{publishedRules.m6}×</span><span>SCATTER {publishedRules.scatter}% • WILD {publishedRules.wild}% ต่อช่อง</span><span>MEMBER CREDITS</span></div>
+          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = {publishedRules.m3}×/{publishedRules.m4}×/{publishedRules.m5}×/{publishedRules.m6}×</span><span>SCATTER {publishedRules.scatter}% • WILD {publishedRules.wild}% ต่อช่อง</span><span>โอกาสออกชุดจ่ายรางวัล {publishedRules.win}% ต่อรอบ</span><span>MEMBER CREDITS</span></div>
         </section>
         <footer className="cq-footer">CAVE QUEEN <span>◆</span> A CASINO888 ORIGINAL CONCEPT</footer>
       </div>
