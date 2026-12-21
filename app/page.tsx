@@ -138,8 +138,13 @@ export default function Home() {
             );
           })}
         </nav>
-        <section style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
-          <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#b7791f,#68401c)", color: "#fff4ce", textDecoration: "none", fontWeight: 700, border: "1px solid #e3b85b" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
+        <section style={{ marginBottom: 22 }}>
+          <div style={{ display: "inline-block", padding: "12px 22px", marginBottom: 12, borderRadius: 14, background: "linear-gradient(100deg,#fef08a,#f9a8d4,#c4b5fd,#93c5fd)", border: "2px solid #fff7ed", boxShadow: "0 0 22px #f9a8d488", color: "#3b0764", fontSize: 22, fontWeight: 900, letterSpacing: 0.4, textShadow: "0 1px 0 #ffffff" }}>
+            🎮 เกมส์ของเฮียบุ๊ค
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#facc15,#fb7185,#a78bfa)", color: "#30104b", textDecoration: "none", fontWeight: 900, border: "1px solid #fef3c7", boxShadow: "0 6px 18px #0006" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
+          </div>
         </section>
         <h2>{active}</h2>
         {balance === null && <p><a href="/member-login" style={{ color: "#38bdf8", textDecoration: "underline" }}>เข้าสู่ระบบสมาชิก (อีเมลหรือเบอร์โทรศัพท์)</a></p>}
