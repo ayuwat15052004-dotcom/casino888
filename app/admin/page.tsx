@@ -411,7 +411,7 @@ export default function AdminPage() {
       <div style={{ maxWidth: 1100, margin: "auto" }}>
         <header>
           <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
-          <p style={{ color: "#94a3b8" }}>ระบบผู้ดูแลระบบ</p>
+          <p style={{ color: "#ffffff", background: "#000000", display: "inline-block", padding: "8px 14px", borderRadius: 8, border: "1px solid #333333" }}>ระบบผู้ดูแลระบบ</p>
         </header>
 
         <nav
