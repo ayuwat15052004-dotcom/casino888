@@ -104,7 +104,7 @@ export default function AdminPage() {
   const [dragonConfigLoading, setDragonConfigLoading] = useState(false);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
-  const [hiloConfig, setHiloConfig] = useState({ enabled: true, min: 10, max: 1000 });
+  const [hiloConfig, setHiloConfig] = useState({ enabled: true, min: 10, max: 1000, winRate: 25 });
   const [hiloLoading, setHiloLoading] = useState(false);
 
 
@@ -278,17 +278,17 @@ export default function AdminPage() {
     const { data, error: rpcError } = await supabase.rpc("c8_admin_get_hilo_config");
     setHiloLoading(false);
     if (rpcError || !data) { setError("โหลดค่าไฮโลไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบ SQL migration"); return; }
-    setHiloConfig({ enabled: Boolean(data.enabled), min: Number(data.min_bet), max: Number(data.max_bet) });
+    setHiloConfig({ enabled: Boolean(data.enabled), min: Number(data.min_bet), max: Number(data.max_bet), winRate: Number(data.win_probability ?? 0.25) * 100 });
   }
 
   async function saveHiloConfig() {
     setError(""); setMessage("");
-    if (!Number.isInteger(hiloConfig.min) || !Number.isInteger(hiloConfig.max) || hiloConfig.min < 1 || hiloConfig.max < hiloConfig.min || hiloConfig.max > 100000) { setError("กำหนดช่วงแต้มทดลองไม่ถูกต้อง (1–100,000)"); return; }
+    if (!Number.isInteger(hiloConfig.min) || !Number.isInteger(hiloConfig.max) || hiloConfig.min < 1 || hiloConfig.max < hiloConfig.min || hiloConfig.max > 100000 || !Number.isFinite(hiloConfig.winRate) || hiloConfig.winRate < 0 || hiloConfig.winRate > 100) { setError("กำหนดช่วงแต้มเกมหรืออัตราชนะไม่ถูกต้อง"); return; }
     setSaving(true);
-    const { error: rpcError } = await supabase.rpc("c8_admin_set_hilo_config", { p_enabled: hiloConfig.enabled, p_min_bet: hiloConfig.min, p_max_bet: hiloConfig.max });
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_hilo_config", { p_enabled: hiloConfig.enabled, p_min_bet: hiloConfig.min, p_max_bet: hiloConfig.max, p_win_probability: hiloConfig.winRate / 100 });
     setSaving(false);
     if (rpcError) { setError("บันทึกค่าไฮโลไม่สำเร็จ: " + rpcError.message); return; }
-    setMessage("บันทึกการตั้งค่าไฮโลแต้มทดลองแล้ว");
+    setMessage("บันทึกการตั้งค่าไฮโลแล้ว");
     await loadHiloConfig();
   }
   async function loadMemberContacts() {
@@ -767,16 +767,19 @@ export default function AdminPage() {
             {active === "ตั้งค่าเกมไฮโล" && (
               <section style={{ ...panel, maxWidth: 650 }}>
                 <h3>ROYAL HILO – IMPERIAL DICE</h3>
-                <p style={{ color: "#94a3b8" }}>ตั้งค่าการเปิดโต๊ะและช่วงเดิมพันของแต้มทดลองแยกจากเครดิตบัญชีหลัก แต้มส่วนนี้ไม่มีมูลค่าเงินสดและถอนไม่ได้</p>
+                <p style={{ color: "#94a3b8" }}>ตั้งค่าการเปิดโต๊ะ ช่วงเดิมพัน และอัตราชนะของแต้มเกม ซึ่งแยกจากเครดิตบัญชีหลัก ไม่มีมูลค่าเงินสดและถอนไม่ได้</p>
                 {hiloLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
                   <label>สถานะโต๊ะไฮโล</label>
                   <select value={hiloConfig.enabled ? "on" : "off"} onChange={e => setHiloConfig(v => ({ ...v, enabled: e.target.value === "on" }))} style={field}>
                     <option value="on">เปิดให้เล่น</option><option value="off">ปิดปรับปรุง</option>
                   </select>
-                  <label>เดิมพันขั้นต่ำ (แต้มทดลอง)</label>
+                  <label>เดิมพันขั้นต่ำ (แต้มเกม)</label>
                   <input type="number" min="1" max="100000" step="1" value={hiloConfig.min} onChange={e => setHiloConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
-                  <label>เดิมพันสูงสุด (แต้มทดลอง)</label>
+                  <label>เดิมพันสูงสุด (แต้มเกม)</label>
                   <input type="number" min="1" max="100000" step="1" value={hiloConfig.max} onChange={e => setHiloConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
+                  <label>อัตราชนะ (%)</label>
+                  <input type="number" min="0" max="100" step="0.1" value={hiloConfig.winRate} onChange={e => setHiloConfig(v => ({ ...v, winRate: Number(e.target.value) }))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ปรับได้ 0–100% มีผลกับรอบใหม่ และแสดงเป็นโหมดแต้มเกม</p>
                   <button type="button" disabled={saving || hiloLoading} onClick={() => void saveHiloConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าไฮโล"}</button>
                 </>}
               </section>
