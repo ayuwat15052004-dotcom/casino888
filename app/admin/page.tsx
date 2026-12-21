@@ -208,6 +208,8 @@ export default function AdminPage() {
   async function createMember() {
     setError(""); setMessage("");
     if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) { setError("กรุณากรอกชื่อ เบอร์โทรศัพท์ และรหัสผ่านให้ครบ"); return; }
+    const compactPhone = newMemberPhone.replace(/[\\s()-]/g, "");
+    if (!(/^(0[0-9]{9}|66[0-9]{9}|\\+66[0-9]{9})$/.test(compactPhone))) { setError("เบอร์โทรศัพท์ไทยต้องมี 10 หลัก เช่น 0655538382 (เบอร์ที่กรอกมี " + compactPhone.replace(/\\D/g, "").length + " หลัก)"); return; }
     if (newMemberPassword.length < 6 || newMemberPassword.length > 72) { setError("รหัสผ่านต้องมี 6–72 ตัวอักษร"); return; }
     if (!window.confirm("ยืนยันสร้างบัญชีสมาชิก " + newMemberName.trim() + " ใช่หรือไม่?")) return;
     setCreatingMember(true);
@@ -482,7 +484,8 @@ export default function AdminPage() {
                 <label>ชื่อที่แสดง</label>
                 <input maxLength={40} value={newMemberName} onChange={event => setNewMemberName(event.target.value)} placeholder="ชื่อสมาชิก" style={field} />
                 <label>เบอร์โทรศัพท์</label>
-                <input type="tel" inputMode="tel" autoComplete="tel" value={newMemberPhone} onChange={event => setNewMemberPhone(event.target.value)} placeholder="08XXXXXXXX" style={field} />
+                <input type="tel" inputMode="tel" autoComplete="tel" value={newMemberPhone} onChange={event => setNewMemberPhone(event.target.value)} placeholder="0655538382" style={field} />
+                <p style={{ color: "#94a3b8", fontSize: 12, marginTop: -10 }}>กรอกเบอร์มือถือไทย 10 หลัก ไม่ต้องใส่รหัสประเทศ เช่น 0655538382</p>
                 <label>รหัสผ่าน (6–72 ตัวอักษร)</label>
                 <input type="password" autoComplete="new-password" value={newMemberPassword} onChange={event => setNewMemberPassword(event.target.value)} placeholder="กำหนดรหัสผ่านให้สมาชิก" style={field} />
                 <button disabled={creatingMember} onClick={createMember} style={{ ...button, width: "100%", background: "#15803d", opacity: creatingMember ? 0.6 : 1 }}>{creatingMember ? "กำลังสร้างบัญชี..." : "สร้างบัญชีสมาชิก"}</button>
