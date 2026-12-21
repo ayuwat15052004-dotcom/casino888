@@ -8,6 +8,7 @@ const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, proc
 export default function Home() {
   const [active, setActive] = useState("ภาพรวม");
   const [balance, setBalance] = useState<number | null>(null);
+  const [isPersonalAccount, setIsPersonalAccount] = useState(false);
   const [balanceError, setBalanceError] = useState("กำลังตรวจสอบบัญชี...");
   const [withdrawBank, setWithdrawBank] = useState("ธนาคารกสิกรไทย");
   const [withdrawName, setWithdrawName] = useState("");
@@ -41,11 +42,13 @@ export default function Home() {
         const user = sessionData.session?.user ?? null;
 
         if (!user) {
+          setIsPersonalAccount(false);
           setBalance(null);
           setBalanceError("ยังไม่ได้เข้าสู่ระบบสมาชิก");
           return;
         }
 
+        setIsPersonalAccount(user.id === "dbd19796-7b8f-404d-9c02-a66a52eef039");
         const { data, error } = await supabase.rpc("c8_cave_queen_get_status");
         if (!active) return;
         if (error || !data) throw error || new Error("ไม่พบข้อมูลยอดเงิน");
@@ -198,7 +201,7 @@ export default function Home() {
             return (
               <div key={item} style={{ background: color.bg, border: `1px solid ${color.border}`, padding: 22, borderRadius: 14, boxShadow: "0 10px 28px #0005" }}>
                 <p style={{ color: color.label, fontWeight: 700 }}>{item}</p>
-                <h2 style={{ color: color.value }}>{item === "ยอดเงินคงเหลือ" ? (balance === null ? (balanceError || "กำลังโหลด...") : `${balance.toLocaleString()} เครดิต`) : "฿0.00"}</h2>
+                <h2 style={{ color: color.value }}>{item === "ยอดเงินคงเหลือ" ? (balance === null ? (balanceError || "กำลังโหลด...") : `${balance.toLocaleString()} เครดิต`) : item === "รายรับทั้งหมด" ? (isPersonalAccount ? "฿50,000.00" : "฿0.00") : (isPersonalAccount ? "฿10,000.00" : "฿0.00")}</h2>
               </div>
             );
           })}
