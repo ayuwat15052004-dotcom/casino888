@@ -100,6 +100,8 @@ export default function AdminPage() {
   const [contactsLoading, setContactsLoading] = useState(false);
   const [gameConfig, setGameConfig] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
   const [gameConfigLoading, setGameConfigLoading] = useState(false);
+  const [dragonWinRate, setDragonWinRate] = useState(10);
+  const [dragonConfigLoading, setDragonConfigLoading] = useState(false);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
 
@@ -113,6 +115,7 @@ export default function AdminPage() {
     "ประวัติรายการ",
     "คำขอถอนเงิน",
     "ปรับอัตราแพ้ชนะ สาวถ้ำ",
+    "ปรับอัตราแพ้ชนะ มังกร",
   ];
 
   async function loadData() {
@@ -238,6 +241,33 @@ export default function AdminPage() {
     if (rpcError) { setError("บันทึกค่าตั้งค่าไม่สำเร็จ: " + rpcError.message); return; }
     setMessage("บันทึกค่าปรับอัตราแพ้ชนะ สาวถ้ำแล้ว มีผลกับรอบถัดไป");
     await loadGameConfig();
+  }
+
+  async function loadDragonConfig() {
+    setDragonConfigLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_dragon_mahjong_config");
+    setDragonConfigLoading(false);
+    if (rpcError || !data) {
+      setError("โหลดอัตราชนะมังกรไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบว่าได้รัน SQL migration แล้ว");
+      return;
+    }
+    setDragonWinRate(Number(data.win_probability ?? 0.10) * 100);
+  }
+
+  async function saveDragonConfig() {
+    setError(""); setMessage("");
+    if (!Number.isFinite(dragonWinRate) || dragonWinRate < 0 || dragonWinRate > 100) {
+      setError("อัตราชนะต้องอยู่ระหว่าง 0–100%");
+      return;
+    }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_dragon_mahjong_config", {
+      p_win_probability: dragonWinRate / 100,
+    });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกอัตราชนะมังกรไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกอัตราแพ้ชนะเกมมังกรแล้ว มีผลกับรอบถัดไป");
+    await loadDragonConfig();
   }
 
   async function loadMemberContacts() {
@@ -431,20 +461,21 @@ export default function AdminPage() {
                 setMessage("");
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
                 if (item === "ปรับอัตราแพ้ชนะ สาวถ้ำ") void loadGameConfig();
+                if (item === "ปรับอัตราแพ้ชนะ มังกร") void loadDragonConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
                 ...button,
                 background:
-                  item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "#d4a017"
+                  item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#d4a017"
                     : item === "บัญชีสมาชิก" || item === "หักเครดิต" ? "#b91c1c"
                     : item === "สร้างสมาชิก" || item === "เพิ่มเครดิต" ? "#15803d"
                     : item === "ประวัติรายการ" ? "#1d4ed8"
                     : item === "คำขอถอนเงิน" ? "#92400e"
                     : active === item ? "#0284c7" : "#172033",
-                color: item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "#111827" : "#ffffff",
+                color: item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#111827" : "#ffffff",
                 border:
-                  item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "1px solid #facc15"
+                  item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "1px solid #facc15"
                     : item === "บัญชีสมาชิก" || item === "หักเครดิต" ? "1px solid #ef4444"
                     : item === "สร้างสมาชิก" || item === "เพิ่มเครดิต" ? "1px solid #22c55e"
                     : item === "ประวัติรายการ" ? "1px solid #3b82f6"
@@ -706,6 +737,19 @@ export default function AdminPage() {
                   ))}
                   <button type="button" disabled={saving} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกค่าตั้งค่าเกม"}</button>
                   <p style={{ color: "#94a3b8", fontSize: 12 }}>อัตราชุดจ่ายรางวัลที่ตั้งไว้จะถูกใช้กับทุกบัญชี และแสดงในหน้าเกมของสมาชิก</p>
+                </>}
+              </section>
+            )}
+
+            {active === "ปรับอัตราแพ้ชนะ มังกร" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ตั้งค่าเกม DRAGON MAHJONG 1024</h3>
+                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสได้ผลรอบที่มีรางวัล ใช้กับสมาชิกทุกบัญชี รวมฟรีสปิน และแสดงอัตรานี้ในหน้าเกม ค่าจะมีผลกับรอบใหม่หลังบันทึก</p>
+                {dragonConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>โอกาสออกผลรอบที่จ่ายรางวัล (%)</label>
+                  <input type="number" min="0" max="100" step="0.1" value={dragonWinRate} onChange={e => setDragonWinRate(Number(e.target.value))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่าเริ่มต้น 10% · ปรับได้ตั้งแต่ 0% ถึง 100%</p>
+                  <button type="button" disabled={saving} onClick={() => void saveDragonConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราแพ้ชนะเกมมังกร"}</button>
                 </>}
               </section>
             )}
