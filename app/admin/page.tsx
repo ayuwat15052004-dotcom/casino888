@@ -112,7 +112,7 @@ export default function AdminPage() {
     "หักเครดิต",
     "ประวัติรายการ",
     "คำขอถอนเงิน",
-    "ตั้งค่าเกมสาวถ้ำ",
+    "ปรับอัตราแพ้ชนะ สาวถ้ำ",
   ];
 
   async function loadData() {
@@ -236,7 +236,7 @@ export default function AdminPage() {
     });
     setSaving(false);
     if (rpcError) { setError("บันทึกค่าตั้งค่าไม่สำเร็จ: " + rpcError.message); return; }
-    setMessage("บันทึกค่าตั้งค่าเกมสาวถ้ำแล้ว มีผลกับรอบถัดไป");
+    setMessage("บันทึกค่าปรับอัตราแพ้ชนะ สาวถ้ำแล้ว มีผลกับรอบถัดไป");
     await loadGameConfig();
   }
 
@@ -429,14 +429,17 @@ export default function AdminPage() {
                 setError("");
                 setMessage("");
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
-                if (item === "ตั้งค่าเกมสาวถ้ำ") void loadGameConfig();
+                if (item === "ปรับอัตราแพ้ชนะ สาวถ้ำ") void loadGameConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
                 ...button,
                 background:
-                  active === item ? "#0284c7" : "#172033",
-                border: "1px solid #334155",
+                  item === "ปรับอัตราแพ้ชนะ สาวถ้ำ"
+                    ? "#d4a017"
+                    : active === item ? "#0284c7" : "#172033",
+                color: item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "#111827" : "#ffffff",
+                border: item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "1px solid #facc15" : "1px solid #334155",
               }}
             >
               {item}
@@ -663,7 +666,7 @@ export default function AdminPage() {
               </section>
             )}
 
-            {active === "ตั้งค่าเกมสาวถ้ำ" && (
+            {active === "ปรับอัตราแพ้ชนะ สาวถ้ำ" && (
               <section style={{ ...panel, maxWidth: 650 }}>
                 <h3>ตั้งค่าเกม CAVE QUEEN – สาวถ้ำมหาสมบัติ</h3>
                 <p style={{ color: "#94a3b8" }}>กำหนดโอกาสออกสัญลักษณ์และตัวคูณรางวัลที่ใช้กับทุกบัญชี ค่าจะถูกตรวจสอบฝั่งฐานข้อมูลและบันทึกประวัติการเปลี่ยนแปลง</p>
