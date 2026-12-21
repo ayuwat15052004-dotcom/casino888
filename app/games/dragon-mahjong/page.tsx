@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
+
+const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+const SYMBOLS = ["🀄", "🀙", "🀐", "🀅", "🀆", "🐉", "🪙"] as const;
+type Tile = { symbol: string; id: number };
+const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({ symbol: SYMBOLS[Math.floor(Math.random() * 5)], id: c * 4 + r })));
+
+export default function DragonMahjongPage() {
+  const [grid, setGrid] = useState<Tile[][]>(() => randomGrid());
+  const [balance, setBalance] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [bet, setBet] = useState("10");
+  const [speed, setSpeed] = useState(1);
+  const [spinning, setSpinning] = useState(false);
+  const [freeSpins, setFreeSpins] = useState(0);
+  const [multiplier, setMultiplier] = useState(1);
+  const [win, setWin] = useState(0);
+  const [freeTotal, setFreeTotal] = useState(0);
+  const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มเกม");
+  const [dragon, setDragon] = useState(false);
+  const [resultOpen, setResultOpen] = useState(false);
+  const [round, setRound] = useState(0);
+  const requestRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!live) return;
+      if (!auth.user) { setMessage("กรุณาเข้าสู่ระบบสมาชิกก่อนเล่น"); return; }
+      const { data, error } = await supabase.rpc("c8_dragon_mahjong_get_status");
+      if (!live) return;
+      if (error || !data) { setMessage("โหลดบัญชีไม่สำเร็จ: " + (error?.message || "ไม่พบข้อมูล")); return; }
+      setBalance(Number(data.coins || 0));
+      setFreeSpins(Number(data.spins_remaining || 0));
+      setMultiplier(Number(data.multiplier || 1));
+      if (Number(data.base_bet) > 0) setBet(String(data.base_bet));
+      setReady(true);
+    })();
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!spinning) return;
+    const free = freeSpins > 0;
+    const duration = Math.max(450, 2300 / speed);
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error } = await supabase.rpc("c8_dragon_mahjong_play", {
+          p_bet: Number(bet),
+          p_request_id: requestRef.current ?? (requestRef.current = crypto.randomUUID()),
+        });
+        if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลได้");
+        if (!Array.isArray(data.reels) || data.reels.length !== 20) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
+        requestRef.current = null;
+        const names = ["🀄", "🀙", "🀐", "🀅", "🀆", "🐉", "🪙"];
+        const next = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({
+          symbol: names[Number(data.reels[c * 4 + r]) - 1] || "🀄", id: c * 4 + r,
+        })));
+        const payout = Number(data.payout || 0);
+        const remaining = Number(data.spins_remaining || 0);
+        setGrid(next); setWin(payout); setBalance(Number(data.coins_after || 0));
+        setFreeSpins(remaining); setMultiplier(Number(data.multiplier || 1));
+        if (free) setFreeTotal(v => v + payout);
+        if (Number(data.free_spins_awarded || 0) > 0) {
+          setFreeTotal(0); setDragon(true);
+          window.setTimeout(() => setDragon(false), 2600);
+          setMessage("มังกรทองปรากฏ! รับฟรีสปิน 12 รอบ");
+        } else setMessage(payout > 0 ? "ยินดีด้วย! พบชุดสัญลักษณ์ที่ชนะ" : "ยังไม่ถูกรางวัล ลองหมุนอีกครั้ง");
+        setRound(v => v + 1);
+        if (free && remaining === 0) setResultOpen(true);
+      } catch (e) {
+        setMessage("เกิดข้อผิดพลาด: " + (e instanceof Error ? e.message : "กรุณาลองใหม่"));
+      } finally { setSpinning(false); }
+    }, duration);
+    return () => window.clearTimeout(timer);
+  }, [spinning, speed, bet, freeSpins]);
+
+  useEffect(() => {
+    if (spinning || freeSpins <= 0 || resultOpen) return;
+    const timer = window.setTimeout(() => { setMessage("มังกรกำลังนำทางสู่รางวัล..."); setSpinning(true); }, 1250);
+    return () => window.clearTimeout(timer);
+  }, [spinning, freeSpins, resultOpen]);
+
+  function startSpin() {
+    const amount = Number(bet);
+    if (!ready || spinning || freeSpins > 0 || resultOpen) return;
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 500) { setMessage("กรอกเบทตั้งแต่ 1 ถึง 500 เครดิต"); return; }
+    if (balance < amount) { setMessage("เครดิตคงเหลือไม่เพียงพอ"); return; }
+    setWin(0); setMessage("วงล้อกำลังหมุน..."); setSpinning(true);
+  }
+
+  return <main className="dm-page">
+    <div className="dm-wrap">
+      <a className="dm-back" href="/">‹ กลับหน้าสมาชิก</a>
+      <header className="dm-head"><div className="dm-kicker">GOLDEN DRAGON • 1024 WAYS</div><h1>DRAGON <span>MAHJONG</span></h1><p>มหาสมบัติมังกรทอง</p></header>
+      <section className="dm-machine">
+        <div className="dm-top"><span>🐉 1024 WAYS</span><b>5 REELS · 4 ROWS</b><span>ROUND {String(round + 1).padStart(4, "0")}</span></div>
+        <div className={`dm-mult ${freeSpins > 0 ? "active" : ""}`}><span>FREE SPIN MULTIPLIER</span><strong>×{multiplier}</strong><small>{freeSpins > 0 ? `เหลือฟรีสปิน ${freeSpins} รอบ · เพิ่มตัวคูณอัตโนมัติ` : "ตัวคูณจะเพิ่มอัตโนมัติเมื่อเข้าฟรีสปิน"}</small></div>
+        <div className={`dm-board ${spinning ? "spinning" : ""}`}>
+          {grid.map((col, c) => <div className="dm-col" key={c}>{col.map((tile, r) => <div className={`dm-tile tile-${tile.symbol === "🐉" ? "dragon" : tile.symbol === "🪙" ? "coin" : "normal"}`} key={tile.id} style={{ animationDelay: `${c * .09 + r * .04}s` }}><span>{tile.symbol}</span></div>)}</div>)}
+        </div>
+        <div className="dm-win"><span>{message}</span><strong>{win.toLocaleString()} เครดิต</strong></div>
+        <div className="dm-stats"><div><small>ยอดเงินคงเหลือ</small><b>{balance.toLocaleString()} <i>เครดิต</i></b></div><div><small>ชนะรอบนี้</small><b>{win.toLocaleString()}</b></div><div><small>ฟรีสปิน</small><b>{freeSpins}</b></div></div>
+        <div className="dm-controls">
+          <div className="dm-bet"><label htmlFor="bet">BET / เครดิต</label><input id="bet" type="number" min="1" max="500" step="1" inputMode="numeric" value={bet} disabled={spinning || freeSpins > 0} onChange={e => setBet(e.target.value)} /></div>
+          <button className="dm-spin" onClick={startSpin} disabled={!ready || spinning || freeSpins > 0 || resultOpen}>{spinning ? "กำลังหมุน…" : freeSpins > 0 ? "ฟรีสปินอัตโนมัติ" : "⟳ หมุน"}</button>
+        </div>
+        <div className="dm-speed"><label htmlFor="speed">ความเร็วหมุน <b>{speed.toFixed(1)}×</b></label><input id="speed" type="range" min="0.5" max="3" step="0.1" value={speed} onChange={e => setSpeed(Number(e.target.value))} /><div><span>ช้า</span><span>เร็ว</span></div></div>
+        <div className="dm-rules"><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–500 เครดิต</span></div>
+        {dragon && <div className="dm-dragon"><div className="dragon-art">🐉</div><strong>GOLDEN DRAGON</strong><b>12 FREE SPINS</b><small>มังกรทองนำโชค</small></div>}
+        {resultOpen && <div className="dm-result"><div className="dm-result-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมฟรีสปิน</small><strong>{freeTotal.toLocaleString()}</strong><button onClick={() => { setResultOpen(false); setFreeTotal(0); }}>รับทราบ</button></div></div>}
+      </section>
+      <footer>DRAGON MAHJONG 1024 <span>◆</span> CASINO888</footer>
+    </div>
+    <style jsx>{`
+      @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap');
+      *{box-sizing:border-box}.dm-page{min-height:100vh;padding:18px 10px 36px;color:#fff1c8;background:radial-gradient(ellipse at 50% 8%,#693c20,#301a20 45%,#100e19 100%);font-family:Kanit,Arial,sans-serif}.dm-wrap{max-width:620px;margin:auto}.dm-back{color:#e8c98b;text-decoration:none;font-size:14px}.dm-head{text-align:center;padding:16px 0 18px}.dm-kicker{font:700 10px Cinzel,serif;letter-spacing:3px;color:#e8bd62}.dm-head h1{margin:5px 0;font:800 clamp(32px,8vw,54px)/1 Cinzel,serif;color:#ffe18b;text-shadow:0 3px #783a18,0 0 18px #ffcf6580}.dm-head h1 span{color:#fff4d8}.dm-head p{margin:7px 0;color:#e5b976;letter-spacing:3px}.dm-machine{position:relative;overflow:hidden;padding:12px;border:3px solid #d7a84e;border-radius:22px;background:linear-gradient(145deg,#6a321c,#341e23 50%,#1a2423);box-shadow:0 0 0 4px #402319,0 18px 45px #000b,inset 0 0 25px #ffd16a22}.dm-top{display:flex;justify-content:space-between;gap:6px;align-items:center;color:#ffe3a1;font:700 9px Cinzel,serif;padding:1px 3px 10px}.dm-top b{color:#fff1cc}.dm-mult{text-align:center;padding:8px 4px 9px;border-radius:10px;background:linear-gradient(90deg,#4a241b,#9a4a20,#4a241b);border:1px solid #d5a14b;margin-bottom:10px}.dm-mult span,.dm-mult small{display:block;font:700 8px Cinzel,serif;letter-spacing:1.3px;color:#f4d69a}.dm-mult strong{display:block;font:800 34px/1.1 Cinzel,serif;color:#ffe178;text-shadow:0 2px #75320d}.dm-mult small{font:500 10px Kanit,sans-serif;letter-spacing:0}.dm-mult.active{box-shadow:0 0 18px #ffce55a8;animation:pulse 1s infinite alternate}.dm-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px;border:2px solid #d5a34e;border-radius:12px;background:linear-gradient(135deg,#143e2b,#276337,#143b2b);box-shadow:inset 0 0 18px #000b}.dm-col{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:5px;min-width:0}.dm-tile{aspect-ratio:1/1.05;display:grid;place-items:center;border-radius:8px;border:1px solid #c9c9ad;background:linear-gradient(145deg,#fffef0,#d9dfc6 75%,#a7b79b);box-shadow:inset 0 2px 3px #fff,0 3px 3px #0008;color:#a32e26;overflow:hidden}.dm-tile span{font-size:clamp(25px,7vw,42px);line-height:1;filter:drop-shadow(0 2px 1px #76684b)}.tile-dragon{background:linear-gradient(145deg,#fff0a0,#e9a72d);border-color:#ffe57e}.tile-coin{background:linear-gradient(145deg,#fff4bc,#d9ad4c)}.spinning .dm-tile{animation:tileFall .75s cubic-bezier(.18,.72,.3,1) both}.spinning .dm-col:nth-child(2){animation-delay:.1s}.spinning .dm-col:nth-child(3){animation-delay:.2s}.spinning .dm-col:nth-child(4){animation-delay:.3s}.spinning .dm-col:nth-child(5){animation-delay:.4s}@keyframes tileFall{0%{transform:translateY(-180%);filter:blur(5px);opacity:.2}65%{transform:translateY(7%);filter:blur(1px);opacity:1}85%{transform:translateY(-3%)}100%{transform:translateY(0);filter:none;opacity:1}}@keyframes pulse{to{box-shadow:0 0 28px #ffcf77}}.dm-win{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 2px;padding:10px 12px;border:1px solid #d6a84f;border-radius:9px;background:linear-gradient(90deg,#651e19,#a8321f,#651e19);font-size:11px}.dm-win span{color:#ffe8b1}.dm-win strong{color:#ffdf77;white-space:nowrap}.dm-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.dm-stats div{text-align:center;padding:9px 3px;border-radius:8px;background:#160f18aa;border:1px solid #9d703d}.dm-stats small{display:block;color:#d6b77c;font-size:9px}.dm-stats b{display:block;color:#ffe18c;font-size:clamp(12px,3.2vw,17px);overflow-wrap:anywhere}.dm-stats i{font:500 8px Kanit,sans-serif;color:#e3c99a}.dm-controls{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;align-items:end;margin-top:13px}.dm-bet label{display:block;color:#f0d49a;font-size:11px;margin-bottom:5px}.dm-bet input{width:100%;height:48px;border:1px solid #d5a34e;border-radius:9px;padding:0 12px;background:#21171b;color:#ffe7a7;font:700 20px Kanit,sans-serif}.dm-spin{height:54px;border:2px solid #ffe28b;border-radius:30px;background:radial-gradient(circle at 35% 20%,#ffe99b,#d78a25 62%,#773b17);color:#40200b;font:800 18px Kanit,sans-serif;box-shadow:0 5px #5d2b12,0 8px 14px #0008;cursor:pointer}.dm-spin:disabled{opacity:.65}.dm-speed{margin-top:15px;padding:10px 12px;border-radius:10px;background:#190f18aa;border:1px solid #9d703d}.dm-speed label{display:flex;justify-content:space-between;color:#f1d59a;font-size:11px}.dm-speed label b{color:#ffe078}.dm-speed input{width:100%;accent-color:#e5ad45;margin:9px 0 0}.dm-speed div{display:flex;justify-content:space-between;color:#bda27a;font-size:9px}.dm-rules{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;padding:12px 0 2px;color:#e0c18a;font-size:10px}.dm-dragon{position:absolute;z-index:5;inset:70px 8px 85px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1a100bd9;backdrop-filter:blur(3px);border-radius:15px;animation:dragonPass 2.6s ease both}.dragon-art{font-size:clamp(90px,24vw,150px);filter:drop-shadow(0 0 22px #ffb52b);animation:dragonFly 2.6s ease both}.dm-dragon strong{font:800 clamp(22px,6vw,34px) Cinzel,serif;color:#ffe17e;text-shadow:0 3px #8e3611}.dm-dragon b{margin-top:5px;color:#fff0ba;font:800 19px Cinzel,serif}.dm-dragon small{color:#f4c879}@keyframes dragonFly{0%{transform:translate(-130vw,40px) scale(.55) rotate(-15deg);opacity:0}30%{opacity:1}65%{transform:translate(0,-10px) scale(1.1)}100%{transform:translate(130vw,-30px) scale(.65);opacity:0}}@keyframes dragonPass{0%,100%{opacity:0}15%,80%{opacity:1}}.dm-result{position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:15px;background:#100b0de8;backdrop-filter:blur(5px)}.dm-result-card{width:95%;padding:28px 12px;text-align:center;border:2px solid #f7d66d;border-radius:18px;background:linear-gradient(145deg,#71371b,#2d3022);box-shadow:0 0 35px #f5c45c77}.dm-result-card span{display:block;color:#ffe7a4;font:700 10px Cinzel,serif;letter-spacing:2px}.dm-result-card small{display:block;margin:14px 0 3px;color:#f3d6a0}.dm-result-card strong{display:block;color:#ffdf78;font:800 clamp(40px,12vw,64px) Cinzel,serif;overflow-wrap:anywhere}.dm-result-card button{margin-top:18px;padding:9px 28px;border:1px solid #ffe49b;border-radius:24px;background:linear-gradient(#f4d77f,#bd792d);color:#35200c;font:700 14px Kanit,sans-serif}footer{text-align:center;padding:18px;color:#bd9d6a;font:700 9px Cinzel,serif;letter-spacing:2px}footer span{color:#f5cf68;padding:0 6px}@media(max-width:390px){.dm-machine{padding:8px}.dm-board{gap:3px;padding:5px}.dm-col{gap:3px}.dm-tile span{font-size:clamp(23px,7vw,31px)}.dm-win{flex-direction:column;gap:2px}.dm-top{font-size:8px}}
+    `}</style>
+  </main>;
+}
