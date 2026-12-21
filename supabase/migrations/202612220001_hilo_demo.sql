@@ -107,4 +107,5 @@ begin
 end $$;
 revoke all on function public.c8_hilo_get_status(), public.c8_hilo_play(integer,text), public.c8_hilo_list_history(), public.c8_admin_get_hilo_config(), public.c8_admin_set_hilo_config(boolean,integer,integer,numeric) from public, anon;
 grant execute on function public.c8_hilo_get_status(), public.c8_hilo_play(integer,text), public.c8_hilo_list_history() to authenticated;
-grant execute on function public.c8_admin_get_hilo_config(), public.c8_admin_set_hilo_config(boolean,integer,integer) to authenticated;
+grant execute on function public.c8_admin_get_hilo_config() to authenticated;
+grant execute on function public.c8_admin_set_hilo_config(boolean,integer,integer,numeric) to authenticated;
