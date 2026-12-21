@@ -150,7 +150,14 @@ begin
     for v_idx in 13..20 loop
       if v_reels[v_idx]=7 then v_reels[v_idx]:=1; end if;
     end loop;
-    if v_scatter>=4 then v_reels[13]:=7; else v_reels[13]:=1; end if;
+    if v_scatter>=4 then
+      v_reels[13]:=7;
+      v_reels[14]:=7;
+      v_reels[15]:=7;
+      v_reels[16]:=7;
+    else
+      v_reels[13]:=1;
+    end if;
   end if;
 
   v_scatter:=0;
