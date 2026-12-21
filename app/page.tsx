@@ -201,7 +201,7 @@ export default function Home() {
             return (
               <div key={item} style={{ background: color.bg, border: `1px solid ${color.border}`, padding: 22, borderRadius: 14, boxShadow: "0 10px 28px #0005" }}>
                 <p style={{ color: color.label, fontWeight: 700 }}>{item}</p>
-                <h2 style={{ color: color.value }}>{item === "ยอดเงินคงเหลือ" ? (balance === null ? (balanceError || "กำลังโหลด...") : `${balance.toLocaleString()} เครดิต`) : item === "รายรับทั้งหมด" ? (isPersonalAccount ? "฿50,000.00" : "฿0.00") : (isPersonalAccount ? "฿10,000.00" : "฿0.00")}</h2>
+                <h2 style={{ color: color.value }}>{item === "ยอดเงินคงเหลือ" ? (balance === null ? (balanceError || "กำลังโหลด...") : `${balance.toLocaleString()} เครดิต`) : item === "รายรับทั้งหมด" ? (isPersonalAccount ? "฿55,670.00" : "฿0.00") : (isPersonalAccount ? "฿12,321.00" : "฿0.00")}</h2>
               </div>
             );
           })}
