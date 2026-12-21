@@ -47,7 +47,7 @@ export default function MemberLoginPage() {
     const { error: loginError } = await supabase.auth.signInWithPassword(credentials);
     setPending(false);
     if (loginError) {
-      setError("อีเมล/เบอร์โทรศัพท์หรือรหัสผ่านไม่ถูกต้อง");
+      setError("ระบบล็อกอินแจ้งว่า: " + loginError.message + (loginError.code ? " [" + loginError.code + "]" : ""));
       return;
     }
     router.replace("/");
