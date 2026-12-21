@@ -13,10 +13,15 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     let loading = false;
+    let refreshPending = false;
 
     async function loadBalance() {
-      if (loading) return;
+      if (loading) {
+        refreshPending = true;
+        return;
+      }
       loading = true;
+      refreshPending = false;
       setBalanceError("กำลังตรวจสอบบัญชี...");
       try {
         // Read the persisted browser session first; getUser alone can briefly
@@ -42,18 +47,26 @@ export default function Home() {
         setBalanceError("โหลดยอดเงินไม่สำเร็จ: " + (error instanceof Error ? error.message : "กรุณาลองใหม่"));
       } finally {
         loading = false;
+        // If the page became visible/focused while a request was in flight,
+        // run one more read so the member home cannot keep an older balance.
+        if (active && refreshPending) void loadBalance();
       }
     }
 
     const { data: authListener } = supabase.auth.onAuthStateChange(() => {
       void loadBalance();
     });
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadBalance();
+    };
     void loadBalance();
     window.addEventListener("focus", loadBalance);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       active = false;
       authListener.subscription.unsubscribe();
       window.removeEventListener("focus", loadBalance);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, []);
   const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ประวัติรายการ"];
