@@ -86,9 +86,9 @@ begin
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb)
   into v_rows from (
     select w.id,w.user_id,w.bank_name,w.account_name,w.account_number,w.amount,
-      w.status,w.admin_note,w.created_at,w.decided_at,p.display_name
+      w.status,w.admin_note,w.created_at,w.decided_at,a.name as display_name
     from public.c8_withdrawal_requests w
-    left join public.c8_profiles p on p.user_id=w.user_id
+    left join public.c8_accounts a on a.id=w.account_id
     order by w.created_at desc limit 200
   ) x;
   return v_rows;
