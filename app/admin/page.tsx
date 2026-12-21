@@ -104,6 +104,8 @@ export default function AdminPage() {
   const [dragonConfigLoading, setDragonConfigLoading] = useState(false);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
+  const [hiloConfig, setHiloConfig] = useState({ enabled: true, min: 10, max: 1000 });
+  const [hiloLoading, setHiloLoading] = useState(false);
 
 
   const menu = [
@@ -116,6 +118,7 @@ export default function AdminPage() {
     "คำขอถอนเงิน",
     "ปรับอัตราแพ้ชนะ สาวถ้ำ",
     "ปรับอัตราแพ้ชนะ มังกร",
+    "ตั้งค่าเกมไฮโล",
   ];
 
   async function loadData() {
@@ -270,6 +273,24 @@ export default function AdminPage() {
     await loadDragonConfig();
   }
 
+  async function loadHiloConfig() {
+    setHiloLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_hilo_config");
+    setHiloLoading(false);
+    if (rpcError || !data) { setError("โหลดค่าไฮโลไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบ SQL migration"); return; }
+    setHiloConfig({ enabled: Boolean(data.enabled), min: Number(data.min_bet), max: Number(data.max_bet) });
+  }
+
+  async function saveHiloConfig() {
+    setError(""); setMessage("");
+    if (!Number.isInteger(hiloConfig.min) || !Number.isInteger(hiloConfig.max) || hiloConfig.min < 1 || hiloConfig.max < hiloConfig.min || hiloConfig.max > 100000) { setError("กำหนดช่วงแต้มทดลองไม่ถูกต้อง (1–100,000)"); return; }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_hilo_config", { p_enabled: hiloConfig.enabled, p_min_bet: hiloConfig.min, p_max_bet: hiloConfig.max });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกค่าไฮโลไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกการตั้งค่าไฮโลแต้มทดลองแล้ว");
+    await loadHiloConfig();
+  }
   async function loadMemberContacts() {
     setContactsLoading(true);
     try {
@@ -462,6 +483,7 @@ export default function AdminPage() {
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
                 if (item === "ปรับอัตราแพ้ชนะ สาวถ้ำ") void loadGameConfig();
                 if (item === "ปรับอัตราแพ้ชนะ มังกร") void loadDragonConfig();
+                if (item === "ตั้งค่าเกมไฮโล") void loadHiloConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
@@ -742,6 +764,23 @@ export default function AdminPage() {
               </section>
             )}
 
+            {active === "ตั้งค่าเกมไฮโล" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ROYAL HILO – IMPERIAL DICE</h3>
+                <p style={{ color: "#94a3b8" }}>ตั้งค่าการเปิดโต๊ะและช่วงเดิมพันของแต้มทดลองแยกจากเครดิตบัญชีหลัก แต้มส่วนนี้ไม่มีมูลค่าเงินสดและถอนไม่ได้</p>
+                {hiloLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>สถานะโต๊ะไฮโล</label>
+                  <select value={hiloConfig.enabled ? "on" : "off"} onChange={e => setHiloConfig(v => ({ ...v, enabled: e.target.value === "on" }))} style={field}>
+                    <option value="on">เปิดให้เล่น</option><option value="off">ปิดปรับปรุง</option>
+                  </select>
+                  <label>เดิมพันขั้นต่ำ (แต้มทดลอง)</label>
+                  <input type="number" min="1" max="100000" step="1" value={hiloConfig.min} onChange={e => setHiloConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
+                  <label>เดิมพันสูงสุด (แต้มทดลอง)</label>
+                  <input type="number" min="1" max="100000" step="1" value={hiloConfig.max} onChange={e => setHiloConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
+                  <button type="button" disabled={saving || hiloLoading} onClick={() => void saveHiloConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าไฮโล"}</button>
+                </>}
+              </section>
+            )}
             {active === "คำขอถอนเงิน" && (
               <section style={panel}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
