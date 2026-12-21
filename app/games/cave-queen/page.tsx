@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
+
+const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 
 type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter";
 type Cell = { symbol: SymbolName; id: number };
@@ -66,7 +69,8 @@ export default function CaveQueenPage() {
   const [grid, setGrid] = useState<Cell[][]>(() => makeGrid());
   const [spinning, setSpinning] = useState(false);
   const [bet, setBet] = useState(10);
-  const [balance, setBalance] = useState(1000);
+  const [balance, setBalance] = useState(0);
+  const [accountReady, setAccountReady] = useState(false);
   const [win, setWin] = useState(0);
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
@@ -78,38 +82,80 @@ export default function CaveQueenPage() {
   const [freeSpinResult, setFreeSpinResult] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    async function loadAccount() {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
+      if (authError || !authData.user) {
+        setMessage("กรุณาเข้าสู่ระบบก่อนเข้าเล่นเกม");
+        setAccountReady(false);
+        return;
+      }
+      const { data, error } = await supabase.rpc("c8_cave_queen_get_status");
+      if (!active) return;
+      if (error || !data) {
+        setMessage("โหลดเครดิตสมาชิกไม่สำเร็จ: " + (error?.message || "ไม่พบข้อมูล"));
+        setAccountReady(false);
+        return;
+      }
+      setBalance(Number(data.coins || 0));
+      setFreeSpins(Number(data.spins_remaining || 0));
+      if (Number(data.base_bet || 0) > 0) setBet(Number(data.base_bet));
+      setAccountReady(true);
+    }
+    void loadAccount();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (!spinning) return;
     const usedFreeSpin = freeSpins > 0;
-    const timer = window.setTimeout(() => {
-      const next = makeGrid();
-      const scatters = next.flat().filter((cell) => cell.symbol === "scatter").length;
-      const payout = calculateDemoPayout(next, bet);
-      const triggeredBonus = scatters >= 4;
-      setGrid(next);
-      setWin(payout);
-      if (usedFreeSpin) {
-        const totalAfterSpin = freeSpinTotal + payout;
-        setFreeSpinTotal(totalAfterSpin);
-        if (freeSpins === 1) {
-          setFreeSpinResult(totalAfterSpin);
-          setShowFreeSpinResult(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error } = await supabase.rpc("c8_cave_queen_play", {
+          p_bet: bet,
+          p_request_id: crypto.randomUUID(),
+        });
+        if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลเกมได้");
+        const result = data as { reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number };
+        const symbolNames: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "wild", "scatter", "coin", "letter"];
+        if (!Array.isArray(result.reels) || result.reels.length !== 30) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
+        const next = Array.from({ length: 6 }, (_, reel) =>
+          Array.from({ length: 5 }, (_, row) => ({
+            symbol: symbolNames[Number(result.reels![reel * 5 + row]) - 1],
+            id: reel * 5 + row,
+          }))
+        );
+        if (next.some((column) => column.some((cell) => !cell.symbol))) throw new Error("ข้อมูลสัญลักษณ์ไม่ถูกต้อง");
+        const payout = Number(result.payout || 0);
+        const nextFreeSpins = Number(result.spins_remaining || 0);
+        setGrid(next);
+        setWin(payout);
+        setBalance(Number(result.coins_after || 0));
+        setFreeSpins(nextFreeSpins);
+        setMultiplier(Number(result.multiplier || 1));
+        if (usedFreeSpin) {
+          const totalAfterSpin = freeSpinTotal + payout;
+          setFreeSpinTotal(totalAfterSpin);
+          if (nextFreeSpins === 0) {
+            setFreeSpinResult(totalAfterSpin);
+            setShowFreeSpinResult(true);
+          }
         }
+        if (Number(result.free_spins_awarded || 0) > 0) {
+          setFreeSpinTotal(0);
+          setBonusFlash(true);
+          window.setTimeout(() => setBonusFlash(false), 1900);
+          setMessage("SCATTER 4 ตัวขึ้นไป! ปลดล็อกฟรีสปิน 12 รอบ");
+        } else {
+          setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()}` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
+        }
+        setRound((current) => current + 1);
+      } catch (error) {
+        setMessage("บันทึกผลเกมไม่สำเร็จ: " + (error instanceof Error ? error.message : "กรุณาลองใหม่"));
+      } finally {
+        setSpinning(false);
       }
-      setBalance((current) => current - (usedFreeSpin ? 0 : bet) + payout);
-      setFreeSpins((current) => triggeredBonus && !usedFreeSpin ? 12 : Math.max(0, current - (usedFreeSpin ? 1 : 0)));
-      setMultiplier(payout > 0 ? payout / bet : 1);
-      if (triggeredBonus && !usedFreeSpin) {
-        setFreeSpinTotal(0);
-        setBonusFlash(true);
-        window.setTimeout(() => setBonusFlash(false), 1900);
-        setMessage("SCATTER 4 ตัวขึ้นไป! ปลดล็อกฟรีสปิน 12 รอบ");
-      } else if (triggeredBonus && usedFreeSpin) {
-        setMessage("พบ SCATTER ระหว่างฟรีสปิน แต่ไม่เพิ่มจำนวนรอบฟรี");
-      } else {
-        setMessage(payout > 0 ? `TREASURE FOUND! ชนะ ${payout.toLocaleString()}` : "ยังไม่พบชุดสัญลักษณ์ที่จ่ายรางวัล ลองใหม่อีกครั้ง");
-      }
-      setRound((current) => current + 1);
-      setSpinning(false);
     }, 1800);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal]);
@@ -122,9 +168,9 @@ export default function CaveQueenPage() {
   }, [spinning, freeSpins]);
 
   function spin() {
-    if (spinning || freeSpins > 0 || showFreeSpinResult) return;
+    if (!accountReady || spinning || freeSpins > 0 || showFreeSpinResult) return;
     if (freeSpins <= 0 && balance < bet) {
-      setMessage("เครดิตทดลองไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
+      setMessage("เครดิตคงเหลือไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
       return;
     }
     setWin(0);
@@ -144,7 +190,7 @@ export default function CaveQueenPage() {
 
         <section className={`cq-machine ${bonusFlash ? "cq-bonus-active" : ""}`}>
           <div className="cq-machine-top">
-            <span className="cq-live"><i /> DEMO PLAY</span>
+            <span className="cq-live"><i /> LIVE PLAY</span>
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
           </div>
@@ -168,15 +214,15 @@ export default function CaveQueenPage() {
           <div className="cq-multiplier"><small>ADVENTURE MULTIPLIER</small><strong>×{multiplier}</strong></div>
           {showFreeSpinResult && <div className="cq-total-overlay"><div className="cq-total-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวม</small><strong>{freeSpinResult.toLocaleString()}</strong><button onClick={() => setShowFreeSpinResult(false)}>รับทราบ</button></div></div>}
           <div className="cq-controls">
-            <div className="cq-wallet"><small>DEMO BALANCE</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
+            <div className="cq-wallet"><small>ยอดเงินคงเหลือ</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
             <div className="cq-bet">
               <small>BET</small>
-              <div><button onClick={() => setBet((v) => Math.max(1, v - 1))} disabled={spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(500, v + 1))} disabled={spinning || freeSpins > 0}>+</button></div>
+              <div><button onClick={() => setBet((v) => Math.max(1, v - 1))} disabled={!accountReady || spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(500, v + 1))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
-            <button className="cq-spin" onClick={spin} disabled={spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
+            <button className="cq-spin" onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
-          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>DEMO CREDITS ONLY</span></div>
+          <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = 2×/5×/10×/20×</span><span>MEMBER CREDITS</span></div>
         </section>
         <footer className="cq-footer">CAVE QUEEN <span>◆</span> A CASINO888 ORIGINAL CONCEPT</footer>
       </div>
