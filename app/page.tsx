@@ -147,6 +147,16 @@ export default function Home() {
             <a href="/games/dragon-mahjong" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#fef08a,#f59e0b,#b91c1c)", color: "#3b1609", textDecoration: "none", fontWeight: 900, border: "1px solid #fde68a", boxShadow: "0 6px 18px #0006" }}>🐉 DRAGON MAHJONG 1024 – มังกรทอง</a>
           </div>
         </section>
+        <a
+          href="https://line.me/ti/p/FFdUTEd3wb"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="ติดต่อแอดมิน @มิน ผ่าน LINE"
+          style={{ position: "fixed", right: 18, bottom: 20, zIndex: 50, display: "flex", alignItems: "center", gap: 9, padding: "13px 18px", borderRadius: 999, background: "linear-gradient(135deg,#06c755,#079447)", color: "#fff", textDecoration: "none", fontWeight: 900, border: "2px solid #b7f7ca", boxShadow: "0 8px 24px #0008" }}
+        >
+          <span style={{ fontSize: 22 }}>LINE</span>
+          <span>ติดต่อแอดมิน @มิน</span>
+        </a>
         <h2>{active}</h2>
         {balance === null && <p><a href="/member-login" style={{ color: "#38bdf8", textDecoration: "underline" }}>เข้าสู่ระบบสมาชิก (อีเมลหรือเบอร์โทรศัพท์)</a></p>}
         {active === "ถอนเงิน" && (
