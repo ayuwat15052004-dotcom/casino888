@@ -437,9 +437,14 @@ export default function AdminPage() {
                 background:
                   item === "ปรับอัตราแพ้ชนะ สาวถ้ำ"
                     ? "#d4a017"
-                    : active === item ? "#0284c7" : "#172033",
+                    : item === "บัญชีสมาชิก"
+                      ? "#b91c1c"
+                      : active === item ? "#0284c7" : "#172033",
                 color: item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "#111827" : "#ffffff",
-                border: item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" ? "1px solid #facc15" : "1px solid #334155",
+                border:
+                  item === "ปรับอัตราแพ้ชนะ สาวถ้ำ"
+                    ? "1px solid #facc15"
+                    : item === "บัญชีสมาชิก" ? "1px solid #ef4444" : "1px solid #334155",
               }}
             >
               {item}
