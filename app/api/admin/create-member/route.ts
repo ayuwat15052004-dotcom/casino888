@@ -17,7 +17,7 @@ async function getAdminClient() {
 }
 
 function normalizeThaiPhone(value: string) {
-  const digits = value.replace(/[\\s()-]/g, "");
+  const digits = value.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
   if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
   return digits.startsWith("+") ? digits : "+" + digits;
@@ -49,7 +49,7 @@ export async function PATCH(request: Request) {
     const updates: { phone?: string; phone_confirm?: boolean; password?: string } = {};
     if (phoneInput) {
       const phone = normalizeThaiPhone(phoneInput);
-      if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) return NextResponse.json({ error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง" }, { status: 400 });
+      if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return NextResponse.json({ error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง" }, { status: 400 });
       updates.phone = phone;
       updates.phone_confirm = true;
     }
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     const password = String(body.password || "");
     const phone = normalizeThaiPhone(phoneInput);
     if (!displayName || displayName.length > 40) return NextResponse.json({ error: "กรุณากรอกชื่อสมาชิกไม่เกิน 40 ตัวอักษร" }, { status: 400 });
-    if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) return NextResponse.json({ error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง" }, { status: 400 });
+    if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return NextResponse.json({ error: "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง" }, { status: 400 });
     if (password.length < 6 || password.length > 72) return NextResponse.json({ error: "รหัสผ่านต้องมี 6–72 ตัวอักษร" }, { status: 400 });
     const { data, error } = await auth.client!.auth.admin.createUser({ phone, password, phone_confirm: true, user_metadata: { display_name: displayName } });
     if (error) return NextResponse.json({ error: "สร้างสมาชิกไม่สำเร็จ: " + error.message }, { status: 400 });
