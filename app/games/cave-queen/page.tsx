@@ -171,7 +171,7 @@ export default function CaveQueenPage() {
             <div className="cq-wallet"><small>DEMO BALANCE</small><strong>{balance.toLocaleString()} <em>CR</em></strong></div>
             <div className="cq-bet">
               <small>BET</small>
-              <div><button onClick={() => setBet((v) => Math.max(1, v - 5))} disabled={spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(100, v + 5))} disabled={spinning || freeSpins > 0}>+</button></div>
+              <div><button onClick={() => setBet((v) => Math.max(1, v - 1))} disabled={spinning || freeSpins > 0}>−</button><strong>{bet}</strong><button onClick={() => setBet((v) => Math.min(500, v + 1))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
             <button className="cq-spin" onClick={spin} disabled={spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
