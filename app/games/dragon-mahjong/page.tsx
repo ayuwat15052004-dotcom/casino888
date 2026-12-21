@@ -10,7 +10,7 @@ const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.fro
 
 export default function DragonMahjongPage() {
   const [grid, setGrid] = useState<Tile[][]>(() => randomGrid());
-  const [balance, setBalance] = useState(0);
+  const [balance, setBalance] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [bet, setBet] = useState("10");
   const [speed, setSpeed] = useState(1);
@@ -89,7 +89,7 @@ export default function DragonMahjongPage() {
     const amount = Number(bet);
     if (!ready || spinning || freeSpins > 0 || resultOpen) return;
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 500) { setMessage("กรอกเบทตั้งแต่ 1 ถึง 500 เครดิต"); return; }
-    if (balance < amount) { setMessage("เครดิตคงเหลือไม่เพียงพอ"); return; }
+    if ((balance ?? 0) < amount) { setMessage("เครดิตคงเหลือไม่เพียงพอ"); return; }
     setWin(0); setMessage("วงล้อกำลังหมุน..."); setSpinning(true);
   }
 
@@ -104,7 +104,7 @@ export default function DragonMahjongPage() {
           {grid.map((col, c) => <div className="dm-col" key={c}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])}`} key={tile.id} style={{ animationDelay: `${c * .09 + r * .04}s` }}><span>{tile.symbol}</span></div>)}</div>)}
         </div>
         <div className="dm-win"><span>{message}</span><strong>{win.toLocaleString()} เครดิต</strong></div>
-        <div className="dm-stats"><div><small>ยอดเงินคงเหลือ</small><b>{balance.toLocaleString()} <i>เครดิต</i></b></div><div><small>ชนะรอบนี้</small><b>{win.toLocaleString()}</b></div><div><small>ฟรีสปิน</small><b>{freeSpins}</b></div></div>
+        <div className="dm-stats"><div><small>ยอดเงินคงเหลือ</small><b>{balance === null ? "—" : balance.toLocaleString()} <i>เครดิต</i></b></div><div><small>ชนะรอบนี้</small><b>{win.toLocaleString()}</b></div><div><small>ฟรีสปิน</small><b>{freeSpins}</b></div></div>
         <div className="dm-controls">
           <div className="dm-bet"><label htmlFor="bet">BET / เครดิต</label><input id="bet" type="number" min="1" max="500" step="1" inputMode="numeric" value={bet} disabled={spinning || freeSpins > 0} onChange={e => setBet(e.target.value)} /></div>
           <button className="dm-spin" onClick={startSpin} disabled={!ready || spinning || freeSpins > 0 || resultOpen}>{spinning ? "กำลังหมุน…" : freeSpins > 0 ? "ฟรีสปินอัตโนมัติ" : "⟳ หมุน"}</button>
