@@ -169,7 +169,7 @@ export default function CaveQueenPage() {
       } finally {
         setSpinning(false);
       }
-    }, 1800);
+    }, 650);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal]);
 
@@ -243,7 +243,7 @@ export default function CaveQueenPage() {
       <style jsx>{`
         @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap');
         * { box-sizing: border-box; }
-        .cq-page { min-height:100vh; padding:20px 14px 38px; color:#f8e9c7; background:radial-gradient(ellipse at 50% 10%,#1d665f 0,#103b3a 36%,#071b25 78%); font-family:'Kanit',Arial,sans-serif; overflow:hidden; }
+        .cq-page { min-height:100vh; padding:20px 14px 38px; color:#f8e9c7; background:radial-gradient(ellipse at 50% 8%,#398b72 0,#174c49 27%,#0b2732 66%,#030e18 100%); font-family:'Kanit',Arial,sans-serif; overflow:hidden; }
         .cq-shell { max-width:760px; margin:0 auto; }
         .cq-back { color:#b9d8ca; text-decoration:none; font-size:14px; }
         .cq-heading { text-align:center; padding:18px 0 20px; }
@@ -251,15 +251,15 @@ export default function CaveQueenPage() {
         h1 { margin:5px 0 0; font:800 clamp(36px,9vw,62px)/1 'Cinzel',serif; letter-spacing:1px; color:#f8d477; text-shadow:0 3px 0 #744317,0 6px 20px #0009; }
         h1 span { color:#f4eee0; }
         .cq-heading p { margin:7px 0 0; color:#d2b67c; letter-spacing:3px; font-size:13px; }
-        .cq-machine { position:relative; overflow:hidden; padding:clamp(10px,3vw,20px); border:3px solid #bd873b; border-radius:25px; background:linear-gradient(145deg,#1a514b,#102e35 52%,#0b252d); box-shadow:0 0 0 5px #3c2819,0 18px 50px #0009,inset 0 0 35px #5ac7a51c; }
+        .cq-machine { position:relative; overflow:hidden; padding:clamp(10px,3vw,20px); border:3px solid #bd873b; border-radius:25px; background:linear-gradient(145deg,#1a514b,#102e35 52%,#0b252d); box-shadow:0 0 0 5px #3c2819,0 18px 50px #0009,0 0 42px #39d7b52b,inset 0 0 35px #5ac7a51c,inset 0 2px 0 #fff3; }
         .cq-machine-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 3px 12px; color:#d7c69d; font:600 9px 'Cinzel',serif; letter-spacing:1px; }
         .cq-live { color:#9ce3bb; white-space:nowrap; }.cq-live i { display:inline-block;width:7px;height:7px;border-radius:50%;background:#7be4a6;box-shadow:0 0 9px #7be4a6;margin-right:5px; }
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
         .cq-round { color:#9db8aa; white-space:nowrap; }
         .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #d3a75d; border-radius:12px; background:linear-gradient(135deg,#071c22,#153b3a); box-shadow:inset 0 0 20px #000b,0 4px 12px #0007; }
          .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
-        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 12%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 1px #ffffff40,inset 0 -7px 12px #0005,0 2px 3px #0008; }
-        .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff25;border-radius:4px;pointer-events:none; }
+        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:9px; background:radial-gradient(ellipse at 32% 18%,color-mix(in srgb,var(--symbol-tone),#fff 30%),transparent 48%),linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 15%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 2px 2px #ffffff65,inset 0 -9px 15px #0007,0 3px 5px #0009,0 0 9px color-mix(in srgb,var(--symbol-tone),transparent 70%); }
+        .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff35;border-radius:6px;pointer-events:none;box-shadow:inset 0 0 10px #fff2; }\n        .cq-cell:after { content:'';position:absolute;top:-45%;left:-70%;width:45%;height:190%;transform:rotate(28deg);background:linear-gradient(90deg,transparent,#ffffff24,transparent);pointer-events:none; }\n        .cq-cell:hover:after {left:130%;transition:left .45s ease;}\n        .cq-cell-inner { position:relative;z-index:1;filter:drop-shadow(0 4px 3px #000b) drop-shadow(0 0 5px color-mix(in srgb,var(--symbol-tone),transparent 55%)); }\n        .cq-cell span { position:relative;z-index:1; }
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
@@ -269,7 +269,7 @@ export default function CaveQueenPage() {
         .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.33s; }
         .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.44s; }
         .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.55s; }
-        .is-spinning .cq-cell { animation:waterDrop .95s cubic-bezier(.2,.72,.22,1) both; }
+        .is-spinning .cq-cell { animation:waterDrop .48s cubic-bezier(.2,.72,.22,1) both; }
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .22s linear infinite;opacity:.8; }
         .cq-reels { position:relative; overflow:hidden; }
         @keyframes reelSettle { 0%{filter:blur(3px);opacity:.45} 65%{filter:blur(1px);opacity:1} 100%{filter:blur(0);opacity:1} }
@@ -303,7 +303,7 @@ export default function CaveQueenPage() {
         .cq-controls { display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;align-items:center;gap:8px;margin-top:16px;padding:12px 8px;border:1px solid #b58a50;border-radius:14px;background:linear-gradient(145deg,#174c4b,#09242e); }
         .cq-wallet,.cq-free { text-align:center;min-width:0; }.cq-wallet small,.cq-free small,.cq-bet small { display:block;color:#9cc4b3;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-wallet strong { display:block;font-size:clamp(13px,3.4vw,20px);color:#ffe09a;white-space:nowrap; }.cq-wallet em {font:600 9px 'Cinzel',serif;color:#9bc7b3}
         .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet-input { width:74px; min-width:0; padding:3px 2px; border:1px solid #b58a50; border-radius:6px; background:#0b292d; color:#ffe09a; font:700 15px "Kanit",sans-serif; text-align:center; outline:none; } .cq-bet-input:disabled { opacity:.6; }.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
-        .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
+        .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
         .cq-autoplay {display:block;color:#8ee0bb;font:600 7px Cinzel,serif;letter-spacing:1px;animation:glow 1s ease-in-out infinite alternate}.cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
         .cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
