@@ -11,6 +11,7 @@ const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.fro
 export default function DragonMahjongPage() {
   const [grid, setGrid] = useState<Tile[][]>(() => randomGrid());
   const [balance, setBalance] = useState<number | null>(null);
+  const [winProbability, setWinProbability] = useState(0.10);
   const [ready, setReady] = useState(false);
   const [bet, setBet] = useState("10");
   const [speed, setSpeed] = useState(1);
@@ -35,6 +36,7 @@ export default function DragonMahjongPage() {
       if (!live) return;
       if (error || !data) { setMessage("โหลดบัญชีไม่สำเร็จ: " + (error?.message || "ไม่พบข้อมูล")); return; }
       setBalance(Number(data.coins || 0));
+      setWinProbability(Number(data.win_probability ?? 0.10));
       setFreeSpins(Number(data.spins_remaining || 0));
       setMultiplier(Number(data.multiplier || 1));
       if (Number(data.base_bet) > 0) setBet(String(data.base_bet));
@@ -110,7 +112,7 @@ export default function DragonMahjongPage() {
           <button className="dm-spin" onClick={startSpin} disabled={!ready || spinning || freeSpins > 0 || resultOpen}>{spinning ? "กำลังหมุน…" : freeSpins > 0 ? "ฟรีสปินอัตโนมัติ" : "⟳ หมุน"}</button>
         </div>
         <div className="dm-speed"><label htmlFor="speed">ความเร็วหมุน <b>{speed.toFixed(1)}×</b></label><input id="speed" type="range" min="0.5" max="3" step="0.1" value={speed} onChange={e => setSpeed(Number(e.target.value))} /><div><span>ช้า</span><span>เร็ว</span></div></div>
-        <div className="dm-rules"><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–500 เครดิต</span></div>
+        <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–500 เครดิต</span></div>
         {dragon && <div className="dm-dragon"><div className="dragon-art">🐉</div><strong>GOLDEN DRAGON</strong><b>12 FREE SPINS</b><small>มังกรทองนำโชค</small></div>}
         {resultOpen && <div className="dm-result"><div className="dm-result-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมฟรีสปิน</small><strong>{freeTotal.toLocaleString()}</strong><button onClick={() => { setResultOpen(false); setFreeTotal(0); }}>รับทราบ</button></div></div>}
       </section>
