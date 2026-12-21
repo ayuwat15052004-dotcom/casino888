@@ -9,14 +9,6 @@ const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
-function normalizePhone(value: string) {
-  const digits = value.replace(/[\s()-]/g, "");
-  if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
-  if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
-  if (/^\+66[0-9]{9}$/.test(digits)) return digits;
-  return digits.startsWith("+") ? digits : "+" + digits;
-}
-
 export default function MemberLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
@@ -33,25 +25,37 @@ export default function MemberLoginPage() {
       return;
     }
 
-    const isEmail = value.includes("@");
-    const credentials = isEmail
-      ? { email: value.toLowerCase(), password }
-      : { phone: normalizePhone(value), password };
-
-    if (!isEmail && !/^\+[1-9][0-9]{7,14}$/.test(credentials.phone)) {
-      setError("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง เช่น 0812345678");
-      return;
-    }
-
     setPending(true);
-    const { error: loginError } = await supabase.auth.signInWithPassword(credentials);
-    setPending(false);
-    if (loginError) {
-      setError("ระบบล็อกอินแจ้งว่า: " + loginError.message + (loginError.code ? " [" + loginError.code + "]" : ""));
-      return;
+    try {
+      if (value.includes("@")) {
+        const { error: loginError } = await supabase.auth.signInWithPassword({
+          email: value.toLowerCase(),
+          password,
+        });
+        if (loginError) {
+          setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+          setPending(false);
+          return;
+        }
+      } else {
+        const response = await fetch("/api/member-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: value, password }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          setError(result.error || "เบอร์โทรศัพท์หรือรหัสผ่านไม่ถูกต้อง");
+          setPending(false);
+          return;
+        }
+      }
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อระบบเข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+      setPending(false);
     }
-    router.replace("/");
-    router.refresh();
   }
 
   return (
