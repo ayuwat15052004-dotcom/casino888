@@ -90,7 +90,7 @@ export default function DragonMahjongPage() {
   function startSpin() {
     const amount = Number(bet);
     if (!ready || spinning || freeSpins > 0 || resultOpen) return;
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 500) { setMessage("กรอกเบทตั้งแต่ 1 ถึง 500 เครดิต"); return; }
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 5000) { setMessage("กรอกเบทตั้งแต่ 1 ถึง 5,000 เครดิต"); return; }
     if ((balance ?? 0) < amount) { setMessage("เครดิตคงเหลือไม่เพียงพอ"); return; }
     setWin(0); setMessage("วงล้อกำลังหมุน..."); setSpinning(true);
   }
@@ -108,11 +108,11 @@ export default function DragonMahjongPage() {
         <div className="dm-win"><span>{message}</span><strong>{win.toLocaleString()} เครดิต</strong></div>
         <div className="dm-stats"><div><small>ยอดเงินคงเหลือ</small><b>{balance === null ? "—" : balance.toLocaleString()} <i>เครดิต</i></b></div><div><small>ชนะรอบนี้</small><b>{win.toLocaleString()}</b></div><div><small>ฟรีสปิน</small><b>{freeSpins}</b></div></div>
         <div className="dm-controls">
-          <div className="dm-bet"><label htmlFor="bet">BET / เครดิต</label><input id="bet" type="number" min="1" max="500" step="1" inputMode="numeric" value={bet} disabled={spinning || freeSpins > 0} onChange={e => setBet(e.target.value)} /></div>
+          <div className="dm-bet"><label htmlFor="bet">BET / เครดิต</label><input id="bet" type="number" min="1" max="5000" step="1" inputMode="numeric" value={bet} disabled={spinning || freeSpins > 0} onChange={e => setBet(e.target.value)} /></div>
           <button className="dm-spin" onClick={startSpin} disabled={!ready || spinning || freeSpins > 0 || resultOpen}>{spinning ? "กำลังหมุน…" : freeSpins > 0 ? "ฟรีสปินอัตโนมัติ" : "⟳ หมุน"}</button>
         </div>
         <div className="dm-speed"><label htmlFor="speed">ความเร็วหมุน <b>{speed.toFixed(1)}×</b></label><input id="speed" type="range" min="0.5" max="3" step="0.1" value={speed} onChange={e => setSpeed(Number(e.target.value))} /><div><span>ช้า</span><span>เร็ว</span></div></div>
-        <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–500 เครดิต</span></div>
+        <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–5,000 เครดิต</span></div>
         {dragon && <div className="dm-dragon"><div className="dragon-art">🐉</div><strong>GOLDEN DRAGON</strong><b>12 FREE SPINS</b><small>มังกรทองนำโชค</small></div>}
         {resultOpen && <div className="dm-result"><div className="dm-result-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมฟรีสปิน</small><strong>{freeTotal.toLocaleString()}</strong><button onClick={() => { setResultOpen(false); setFreeTotal(0); }}>รับทราบ</button></div></div>}
       </section>
