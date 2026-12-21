@@ -23,18 +23,12 @@ export default function Home() {
         // return no user while the SSR cookie session is being hydrated.
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
         if (!active) return;
-        let user = sessionData.session?.user ?? null;
-
-        if (!user || sessionError) {
-          const { data: authData, error: authError } = await supabase.auth.getUser();
-          if (!active) return;
-          if (authError) throw authError;
-          user = authData.user;
-        }
+        if (sessionError) throw sessionError;
+        const user = sessionData.session?.user ?? null;
 
         if (!user) {
           setBalance(null);
-          setBalanceError("ไม่พบเซสชันเข้าสู่ระบบ กรุณาออกแล้วเข้าใหม่");
+          setBalanceError("ยังไม่ได้เข้าสู่ระบบสมาชิก");
           return;
         }
 
@@ -78,6 +72,7 @@ export default function Home() {
           <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#b7791f,#68401c)", color: "#fff4ce", textDecoration: "none", fontWeight: 700, border: "1px solid #e3b85b" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
         </section>
         <h2>{active}</h2>
+        {balance === null && <p><a href="/member-login" style={{ color: "#38bdf8", textDecoration: "underline" }}>เข้าสู่ระบบสมาชิกด้วยเบอร์โทรศัพท์</a></p>}
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
           {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map(item => (
             <div key={item} style={{ background: "#172033", padding: 22, borderRadius: 14 }}>
