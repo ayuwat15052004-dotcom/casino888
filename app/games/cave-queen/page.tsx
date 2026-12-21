@@ -142,7 +142,7 @@ export default function CaveQueenPage() {
         setWin(payout);
         setBalance(Number(result.coins_after || 0));
         setFreeSpins(nextFreeSpins);
-        setMultiplier(Number(result.multiplier || 1));
+        setMultiplier(Number(result.multiplier ?? 0));
         if (usedFreeSpin) {
           const totalAfterSpin = freeSpinTotal + payout;
           setFreeSpinTotal(totalAfterSpin);
