@@ -14,6 +14,18 @@ insert into public.c8_cave_queen_config(id) values (1) on conflict(id) do nothin
 alter table public.c8_cave_queen_config enable row level security;
 revoke all on public.c8_cave_queen_config from anon, authenticated;
 
+
+create or replace function public.c8_cave_queen_get_public_config()
+returns jsonb language sql stable security definer set search_path = '' as $
+  select jsonb_build_object(
+    'scatter_probability',scatter_probability,
+    'wild_probability',wild_probability,
+    'mult_3',mult_3,'mult_4',mult_4,'mult_5',mult_5,'mult_6',mult_6
+  ) from public.c8_cave_queen_config where id=1;
+$;
+revoke all on function public.c8_cave_queen_get_public_config() from public,anon;
+grant execute on function public.c8_cave_queen_get_public_config() to authenticated;
+
 create or replace function public.c8_admin_get_cave_queen_config()
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v jsonb;
