@@ -112,21 +112,22 @@ begin
 
   -- The configured chance applies to paid and free spins.
   v_should_win:=random()<v_win_probability;
-  if v_should_win and v_scatter<=17 then
-    -- Guarantee a 3-reel paying way while preserving all Scatter symbols.
-    v_row:=0; v_min_scatter:=4;
+  if v_should_win and v_scatter<=15 then
+    -- Guarantee a full 5-reel paying way (even at the minimum bet of 1)
+    -- while preserving all Scatter symbols.
+    v_row:=0; v_min_scatter:=5;
     for v_col in 0..3 loop
       select count(*) into v_row_scatter
-      from generate_series(0,2) as g(n)
+      from generate_series(0,4) as g(n)
       where v_reels[g.n*4+v_col+1]=7;
       if v_row_scatter<v_min_scatter then v_min_scatter:=v_row_scatter; v_row:=v_col; end if;
     end loop;
-    for v_col in 0..2 loop
+    for v_col in 0..4 loop
       v_idx:=v_col*4+v_row+1;
       if v_reels[v_idx]=7 then
         v_swap_idx:=null;
         for v_idx in 1..20 loop
-          if not ((((v_idx-1)/4)::integer<3) and (((v_idx-1)%4)=v_row))
+          if not ((((v_idx-1)/4)::integer<5) and (((v_idx-1)%4)=v_row))
              and v_reels[v_idx]<>7 then
             v_swap_idx:=v_idx; exit;
           end if;
