@@ -33,7 +33,16 @@ export default function MemberLoginPage() {
           password,
         });
         if (loginError) {
-          setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+          const code = loginError.code || "";
+          if (code === "email_not_confirmed") {
+            setError("อีเมลนี้ยังไม่ได้ยืนยัน กรุณาตรวจสอบสถานะยืนยันอีเมลในระบบ");
+          } else if (code === "invalid_credentials" || code === "user_not_found") {
+            setError("Supabase Auth ปฏิเสธข้อมูลเข้าสู่ระบบ (invalid_credentials) — ต้องตรวจว่าบัญชีอีเมลนี้อยู่ในโปรเจกต์ Supabase ที่เว็บใช้อยู่หรือไม่");
+          } else if (code === "too_many_requests") {
+            setError("ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่");
+          } else {
+            setError(`เข้าสู่ระบบไม่สำเร็จ: ${code || loginError.status || "AUTH_ERROR"}`);
+          }
           setPending(false);
           return;
         }
