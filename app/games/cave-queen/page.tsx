@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
@@ -75,7 +75,9 @@ export default function CaveQueenPage() {
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
   const [round, setRound] = useState(0);
-  const [multiplier, setMultiplier] = useState(1);
+  const [multiplier, setMultiplier] = useState(0);
+  // Keep the same id after an uncertain network response to prevent charging twice.
+  const requestIdRef = useRef<string | null>(null);
   const [bonusFlash, setBonusFlash] = useState(false);
   const [freeSpinTotal, setFreeSpinTotal] = useState(0);
   const [showFreeSpinResult, setShowFreeSpinResult] = useState(false);
@@ -123,7 +125,7 @@ export default function CaveQueenPage() {
       try {
         const { data, error } = await supabase.rpc("c8_cave_queen_play", {
           p_bet: bet,
-          p_request_id: crypto.randomUUID(),
+          p_request_id: requestIdRef.current ?? (requestIdRef.current = crypto.randomUUID()),
         });
         if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลเกมได้");
         const result = data as { reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number };
@@ -136,6 +138,8 @@ export default function CaveQueenPage() {
           }))
         );
         if (next.some((column) => column.some((cell) => !cell.symbol))) throw new Error("ข้อมูลสัญลักษณ์ไม่ถูกต้อง");
+        // The server returned a valid, persisted result; the next spin gets a fresh id.
+        requestIdRef.current = null;
         const payout = Number(result.payout || 0);
         const nextFreeSpins = Number(result.spins_remaining || 0);
         setGrid(next);
@@ -183,6 +187,7 @@ export default function CaveQueenPage() {
       return;
     }
     setWin(0);
+    setMultiplier(0);
     setMessage("กำลังค้นหาสมบัติ...");
     setSpinning(true);
   }
