@@ -6,10 +6,10 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 
 function normalizeThaiPhone(value: string) {
-  const compact = value.replace(/[\\s()-]/g, "");
+  const compact = value.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(compact)) return "+66" + compact.slice(1);
   if (/^66[0-9]{9}$/.test(compact)) return "+" + compact;
-  if (/^\\+66[0-9]{9}$/.test(compact)) return compact;
+  if (/^\+66[0-9]{9}$/.test(compact)) return compact;
   return null;
 }
 
@@ -37,14 +37,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "ค้นหาบัญชีสมาชิกไม่สำเร็จ" }, { status: 500 });
     }
 
-    const user = usersData.users.find((item) => item.phone === phone);
+    const users = usersData.users as Array<{ id: string; phone?: string | null; email?: string | null }>;
+    const user = users.find((item) => item.phone && normalizeThaiPhone(item.phone) === phone);
     if (!user) {
-      return NextResponse.json({ error: "ไม่พบบัญชีที่ผูกกับเบอร์โทรนี้ กรุณาตรวจสอบกับแอดมิน" }, { status: 401 });
+      return NextResponse.json({ error: "ไม่พบบัญชีที่ผูกกับเบอร์นี้ในระบบสมาชิก กรุณาแจ้งแอดมินตรวจสอบการผูกเบอร์" }, { status: 401 });
     }
 
     let email = user.email;
     if (!email) {
-      email = "member-" + phone.replace(/\\D/g, "") + "@members.casino888.invalid";
+      email = "member-" + phone.replace(/\D/g, "") + "@members.casino888.invalid";
       const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
         email,
         email_confirm: true,
