@@ -10,7 +10,7 @@ const supabase = createBrowserClient(
 );
 
 function normalizePhone(value: string) {
-  const digits = value.replace(/[\s()-]/g, "");
+  const digits = value.replace(/[\\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
   if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
   return digits.startsWith("+") ? digits : "+" + digits;
@@ -18,7 +18,7 @@ function normalizePhone(value: string) {
 
 export default function MemberLoginPage() {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -26,23 +26,27 @@ export default function MemberLoginPage() {
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    const normalizedPhone = normalizePhone(phone.trim());
-    if (!/^\+[1-9][0-9]{7,14}$/.test(normalizedPhone)) {
-      setError("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง");
+    const value = identifier.trim();
+    if (!value || !password) {
+      setError("กรุณากรอกอีเมลหรือเบอร์โทรศัพท์และรหัสผ่าน");
       return;
     }
-    if (!password) {
-      setError("กรุณากรอกรหัสผ่าน");
+
+    const isEmail = value.includes("@");
+    const credentials = isEmail
+      ? { email: value.toLowerCase(), password }
+      : { phone: normalizePhone(value), password };
+
+    if (!isEmail && !/^\\+[1-9][0-9]{7,14}$/.test(credentials.phone)) {
+      setError("กรุณากรอกอีเมลหรือเบอร์โทรศัพท์ให้ถูกต้อง");
       return;
     }
+
     setPending(true);
-    const { error: loginError } = await supabase.auth.signInWithPassword({
-      phone: normalizedPhone,
-      password,
-    });
+    const { error: loginError } = await supabase.auth.signInWithPassword(credentials);
     setPending(false);
     if (loginError) {
-      setError("เบอร์โทรศัพท์หรือรหัสผ่านไม่ถูกต้อง");
+      setError("อีเมล/เบอร์โทรศัพท์หรือรหัสผ่านไม่ถูกต้อง");
       return;
     }
     router.replace("/");
@@ -55,8 +59,8 @@ export default function MemberLoginPage() {
         <h1 style={{ color: "#38bdf8", textAlign: "center" }}>CASINO888</h1>
         <p style={{ color: "#94a3b8", textAlign: "center" }}>เข้าสู่ระบบสมาชิก</p>
         <form onSubmit={handleLogin}>
-          <label htmlFor="phone">เบอร์โทรศัพท์</label>
-          <input id="phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="08XXXXXXXX" style={inputStyle} />
+          <label htmlFor="identifier">อีเมลหรือเบอร์โทรศัพท์</label>
+          <input id="identifier" type="text" autoComplete="username" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="กรอกอีเมลหรือ 08XXXXXXXX" style={inputStyle} />
           <label htmlFor="password">รหัสผ่าน</label>
           <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} style={inputStyle} />
           {error && <p style={{ color: "#f87171" }}>{error}</p>}
