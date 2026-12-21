@@ -92,6 +92,9 @@ export default function AdminPage() {
   const [creatingMember, setCreatingMember] = useState(false);
   const [memberContacts, setMemberContacts] = useState<Record<string, MemberContact>>({});
   const [contactsLoading, setContactsLoading] = useState(false);
+  const [gameConfig, setGameConfig] = useState({ scatter: 4.5, wild: 6, m3: 2, m4: 5, m5: 10, m6: 20 });
+  const [gameConfigLoading, setGameConfigLoading] = useState(false);
+
 
   const menu = [
     "ภาพรวม",
@@ -100,6 +103,7 @@ export default function AdminPage() {
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
+    "ตั้งค่าเกมสาวถ้ำ",
   ];
 
   async function loadData() {
@@ -162,6 +166,46 @@ export default function AdminPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  async function loadGameConfig() {
+    setGameConfigLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_cave_queen_config");
+    setGameConfigLoading(false);
+    if (rpcError || !data) {
+      setError("โหลดค่าตั้งค่าเกมไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบว่าได้รัน SQL migration แล้ว");
+      return;
+    }
+    setGameConfig({
+      scatter: Number(data.scatter_probability) * 100,
+      wild: Number(data.wild_probability) * 100,
+      m3: Number(data.mult_3), m4: Number(data.mult_4),
+      m5: Number(data.mult_5), m6: Number(data.mult_6),
+    });
+  }
+
+  async function saveGameConfig() {
+    setError(""); setMessage("");
+    const values = [gameConfig.scatter, gameConfig.wild, gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6];
+    if (values.some((v) => !Number.isFinite(Number(v))) ||
+        gameConfig.scatter < 0 || gameConfig.scatter > 25 ||
+        gameConfig.wild < 0 || gameConfig.wild > 25 ||
+        gameConfig.scatter + gameConfig.wild > 50 ||
+        [gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6].some((v) => !Number.isInteger(Number(v)) || v < 0 || v > 1000)) {
+      setError("ค่าความน่าจะเป็นต้องอยู่ 0–25% ต่อชนิด และรวมกันไม่เกิน 50%; ตัวคูณต้องเป็นจำนวนเต็ม 0–1000");
+      return;
+    }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_cave_queen_config", {
+      p_scatter_probability: Number(gameConfig.scatter) / 100,
+      p_wild_probability: Number(gameConfig.wild) / 100,
+      p_mult_3: Number(gameConfig.m3), p_mult_4: Number(gameConfig.m4),
+      p_mult_5: Number(gameConfig.m5), p_mult_6: Number(gameConfig.m6),
+    });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกค่าตั้งค่าไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกค่าตั้งค่าเกมสาวถ้ำแล้ว มีผลกับรอบถัดไป");
+    await loadGameConfig();
+  }
 
   async function loadMemberContacts() {
     setContactsLoading(true);
@@ -352,6 +396,7 @@ export default function AdminPage() {
                 setError("");
                 setMessage("");
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
+                if (item === "ตั้งค่าเกมสาวถ้ำ") void loadGameConfig();
               }}
               style={{
                 ...button,
@@ -581,6 +626,29 @@ export default function AdminPage() {
                       ? "ยืนยันจ่ายเครดิตจากกองกลาง"
                       : "ยืนยันหักเครดิตคืนกองกลาง"}
                 </button>
+              </section>
+            )}
+
+            {active === "ตั้งค่าเกมสาวถ้ำ" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ตั้งค่าเกม CAVE QUEEN – สาวถ้ำมหาสมบัติ</h3>
+                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสออกสัญลักษณ์และตัวคูณรางวัลที่ใช้กับทุกบัญชี ค่าจะถูกตรวจสอบฝั่งฐานข้อมูลและบันทึกประวัติการเปลี่ยนแปลง</p>
+                {gameConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>โอกาส Scatter ต่อช่อง (%)</label>
+                  <input type="number" min="0" max="25" step="0.1" value={gameConfig.scatter} onChange={e => setGameConfig(v => ({ ...v, scatter: Number(e.target.value) }))} style={field} />
+                  <label>โอกาส Wild ต่อช่อง (%)</label>
+                  <input type="number" min="0" max="25" step="0.1" value={gameConfig.wild} onChange={e => setGameConfig(v => ({ ...v, wild: Number(e.target.value) }))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>Scatter + Wild ต้องไม่เกิน 50% รวมกัน ส่วนที่เหลือเป็นสัญลักษณ์ปกติ</p>
+                  <h4>ตัวคูณรางวัล (เดิมพัน × ตัวคูณ)</h4>
+                  {([["3 ตัวติดกัน","m3"],["4 ตัวติดกัน","m4"],["5 ตัวติดกัน","m5"],["6 ตัวติดกัน","m6"]] as const).map(([label,key]) => (
+                    <div key={key}>
+                      <label>{label}</label>
+                      <input type="number" min="0" max="1000" step="1" value={gameConfig[key]} onChange={e => setGameConfig(v => ({ ...v, [key]: Number(e.target.value) }))} style={field} />
+                    </div>
+                  ))}
+                  <button type="button" disabled={saving} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกค่าตั้งค่าเกม"}</button>
+                  <p style={{ color: "#94a3b8", fontSize: 12 }}>การตั้งค่านี้เปลี่ยนโอกาสของสัญลักษณ์และตัวคูณ ไม่ใช่เปอร์เซ็นต์ชนะของผู้เล่นโดยตรง</p>
+                </>}
               </section>
             )}
 
