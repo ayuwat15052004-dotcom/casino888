@@ -72,11 +72,12 @@ create or replace function public.c8_cave_queen_play(p_bet bigint,p_request_id u
   -- Reel arrays are column-major: index = reel * 5 + row + 1.
   v_should_win := random() < v_win_probability;
   if v_should_win and (v_mult_3 > 0 or v_mult_4 > 0 or v_mult_5 > 0 or v_mult_6 > 0) then
+    -- Use the longest enabled paying length, then stop the line at that exact length.
     v_win_len := case
-      when v_mult_3 > 0 then 3
-      when v_mult_4 > 0 then 4
+      when v_mult_6 > 0 then 6
       when v_mult_5 > 0 then 5
-      else 6
+      when v_mult_4 > 0 then 4
+      else 3
     end;
     v_row := null;
     for v_reel in 0..4 loop
@@ -90,6 +91,12 @@ create or replace function public.c8_cave_queen_play(p_bet bigint,p_request_id u
     for v_reel in 0..(v_win_len - 1) loop
       v_reels[v_reel*5+v_row+1] := 1;
     end loop;
+    -- Prevent a longer run from overriding the enabled multiplier with a disabled one.
+    -- A scatter already breaks the payline, so preserve it.
+    if v_win_len < 6
+       and v_reels[v_win_len*5+v_row+1] in (1,6) then
+      v_reels[v_win_len*5+v_row+1] := 2;
+    end if;
   elsif not v_should_win then
     -- Break each paying horizontal line at its first cell without changing scatter cells.
     for v_row in 0..4 loop
