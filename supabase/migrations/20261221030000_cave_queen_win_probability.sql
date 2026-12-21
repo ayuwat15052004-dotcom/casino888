@@ -127,34 +127,16 @@ create or replace function public.c8_cave_queen_play(p_bet bigint,p_request_id u
   end if;
 
   if not v_should_win then
-    -- Break every paying horizontal line; Scatter already breaks a line.
+    -- Ensure the first three cells of every unblocked payline are distinct non-Wild symbols.
+    -- This prevents Wilds from bridging a line after only its first cell is changed.
+    -- If Scatter is already in the first three cells, that payline cannot pay.
     for v_row in 0..4 loop
-      v_target := v_reels[v_row+1];
-      if v_target = 6 then
-        v_target := null;
-        for v_reel in 0..5 loop
-          if v_reels[v_reel*5+v_row+1] not in (6,7) then
-            v_target := v_reels[v_reel*5+v_row+1];
-            exit;
-          end if;
-        end loop;
-      end if;
-      if v_target is null or v_target = 7 then continue; end if;
-      v_len := 0;
-      for v_reel in 0..5 loop
-        v_symbol := v_reels[v_reel*5+v_row+1];
-        if v_symbol = v_target or v_symbol = 6 then
-          v_len := v_len + 1;
-        else
-          exit;
-        end if;
-      end loop;
-      if v_len >= 3 then
-        if v_reels[v_row+1] = 6 then
-          v_reels[v_row+1] := case when v_target = 1 then 2 else 1 end;
-        elsif v_reels[v_row+1] <> 7 then
-          v_reels[v_row+1] := case when v_target = 1 then 2 else 1 end;
-        end if;
+      if v_reels[v_row+1] <> 7
+         and v_reels[5+v_row+1] <> 7
+         and v_reels[10+v_row+1] <> 7 then
+        v_reels[v_row+1] := 1;
+        v_reels[5+v_row+1] := 2;
+        v_reels[10+v_row+1] := 3;
       end if;
     end loop;
   end if;
