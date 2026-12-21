@@ -17,10 +17,11 @@ async function getAdminClient() {
 }
 
 function normalizeThaiPhone(value: string) {
-  const digits = value.replace(/[\s()-]/g, "");
-  if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
-  if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
-  return digits.startsWith("+") ? digits : "+" + digits;
+  const compact = value.replace(/[\\s()-]/g, "");
+  if (/^0[0-9]{9}$/.test(compact)) return "+66" + compact.slice(1);
+  if (/^66[0-9]{9}$/.test(compact)) return "+" + compact;
+  if (/^\\+66[0-9]{9}$/.test(compact)) return compact;
+  return null;
 }
 
 export async function GET() {
