@@ -4,6 +4,7 @@ create table if not exists public.c8_hilo_demo_config (
   enabled boolean not null default true,
   min_bet integer not null default 10 check (min_bet between 1 and 100000),
   max_bet integer not null default 1000 check (max_bet between min_bet and 100000),
+  win_probability numeric not null default 0.25 check (win_probability between 0 and 1),
   updated_at timestamptz not null default now()
 );
 insert into public.c8_hilo_demo_config(id) values (true) on conflict (id) do nothing;
@@ -95,15 +96,15 @@ declare v public.c8_hilo_demo_config%rowtype;
 begin
  if not public.c8_is_admin() then raise exception 'ไม่มีสิทธิ์ผู้ดูแล'; end if;
  select * into v from public.c8_hilo_demo_config where id=true;
- return jsonb_build_object('enabled',v.enabled,'min_bet',v.min_bet,'max_bet',v.max_bet);
+ return jsonb_build_object('enabled',v.enabled,'min_bet',v.min_bet,'max_bet',v.max_bet,'win_probability',v.win_probability);
 end $$;
-create or replace function public.c8_admin_set_hilo_config(p_enabled boolean,p_min_bet integer,p_max_bet integer)
+create or replace function public.c8_admin_set_hilo_config(p_enabled boolean,p_min_bet integer,p_max_bet integer,p_win_probability numeric)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
  if not public.c8_is_admin() then raise exception 'ไม่มีสิทธิ์ผู้ดูแล'; end if;
- if p_min_bet<1 or p_max_bet<p_min_bet or p_max_bet>100000 then raise exception 'ช่วงเดิมพันไม่ถูกต้อง'; end if;
- update public.c8_hilo_demo_config set enabled=p_enabled,min_bet=p_min_bet,max_bet=p_max_bet,updated_at=now() where id=true;
+ if p_min_bet<1 or p_max_bet<p_min_bet or p_max_bet>100000 or p_win_probability<0 or p_win_probability>1 then raise exception 'ค่าตั้งค่าไม่ถูกต้อง'; end if;
+ update public.c8_hilo_demo_config set enabled=p_enabled,min_bet=p_min_bet,max_bet=p_max_bet,win_probability=p_win_probability,updated_at=now() where id=true;
 end $$;
-revoke all on function public.c8_hilo_get_status(), public.c8_hilo_play(integer,text), public.c8_hilo_list_history(), public.c8_admin_get_hilo_config(), public.c8_admin_set_hilo_config(boolean,integer,integer) from public, anon;
+revoke all on function public.c8_hilo_get_status(), public.c8_hilo_play(integer,text), public.c8_hilo_list_history(), public.c8_admin_get_hilo_config(), public.c8_admin_set_hilo_config(boolean,integer,integer,numeric) from public, anon;
 grant execute on function public.c8_hilo_get_status(), public.c8_hilo_play(integer,text), public.c8_hilo_list_history() to authenticated;
 grant execute on function public.c8_admin_get_hilo_config(), public.c8_admin_set_hilo_config(boolean,integer,integer) to authenticated;
