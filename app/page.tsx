@@ -136,7 +136,7 @@ export default function Home() {
               <label>ชื่อบัญชี</label>
               <input value={withdrawName} onChange={e => setWithdrawName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
               <label>เลขบัญชี</label>
-              <input inputMode="numeric" value={withdrawNumber} onChange={e => setWithdrawNumber(e.target.value.replace(/\\D/g,"").slice(0,20))} placeholder="เลขบัญชีธนาคาร" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
+              <input inputMode="numeric" value={withdrawNumber} onChange={e => setWithdrawNumber(e.target.value.replace(/\D/g,"").slice(0,20))} placeholder="เลขบัญชีธนาคาร" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
               <label>จำนวนเงิน</label>
               <input type="number" min="100" step="1" value={withdrawAmount} onChange={e => setWithdrawAmount(e.target.value)} placeholder="ขั้นต่ำ 100" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
               {withdrawError && <p style={{ color:"#fca5a5" }}>{withdrawError}</p>}
