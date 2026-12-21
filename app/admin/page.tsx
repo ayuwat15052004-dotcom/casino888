@@ -748,7 +748,7 @@ export default function AdminPage() {
                 {dragonConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
                   <label>โอกาสออกผลรอบที่จ่ายรางวัล (%)</label>
                   <input type="number" min="0" max="100" step="0.1" value={dragonWinRate} onChange={e => setDragonWinRate(Number(e.target.value))} style={field} />
-                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่าเริ่มต้น 10% · ปรับได้ตั้งแต่ 0% ถึง 100%</p>
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่าเริ่มต้น 10% · ปรับได้ตั้งแต่ 0% ถึง 100% · บันทึกผ่านระบบผู้ดูแลและมีผลกับรอบใหม่</p>
                   <button type="button" disabled={saving} onClick={() => void saveDragonConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราแพ้ชนะเกมมังกร"}</button>
                 </>}
               </section>
