@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
+type MemberContact = { id: string; phone: string | null; display_name: string | null; };
+
 type Member = {
   user_id: string;
   display_name: string | null;
@@ -82,10 +84,17 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [newMemberName, setNewMemberName] = useState("");
+  const [newMemberPhone, setNewMemberPhone] = useState("");
+  const [newMemberPassword, setNewMemberPassword] = useState("");
+  const [creatingMember, setCreatingMember] = useState(false);
+  const [memberContacts, setMemberContacts] = useState<Record<string, MemberContact>>({});
+  const [contactsLoading, setContactsLoading] = useState(false);
 
   const menu = [
     "ภาพรวม",
     "บัญชีสมาชิก",
+    "สร้างสมาชิก",
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
@@ -151,6 +160,65 @@ export default function AdminPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  async function loadMemberContacts() {
+    setContactsLoading(true);
+    try {
+      const response = await fetch("/api/admin/create-member");
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || "โหลดเบอร์โทรสมาชิกไม่สำเร็จ"); return; }
+      const mapped: Record<string, MemberContact> = {};
+      for (const user of result.users || []) mapped[user.id] = user;
+      setMemberContacts(mapped);
+    } catch { setError("เชื่อมต่อระบบเพื่อโหลดเบอร์โทรไม่สำเร็จ"); }
+    finally { setContactsLoading(false); }
+  }
+
+  async function resetMemberPassword(member: Member) {
+    const password = window.prompt("กำหนดรหัสผ่านใหม่ให้ " + (member.display_name || member.user_id) + " (อย่างน้อย 6 ตัวอักษร)");
+    if (password === null) return;
+    if (password.length < 6 || password.length > 72) { setError("รหัสผ่านใหม่ต้องมี 6–72 ตัวอักษร"); return; }
+    if (!window.confirm("ยืนยันตั้งรหัสผ่านใหม่ให้สมาชิกคนนี้หรือไม่?")) return;
+    setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/admin/create-member", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: member.user_id, password }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || "ตั้งรหัสผ่านใหม่ไม่สำเร็จ"); return; }
+      setMessage("ตั้งรหัสผ่านใหม่ให้ " + (member.display_name || member.user_id) + " เรียบร้อยแล้ว");
+    } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+  }
+
+  async function assignMemberPhone(member: Member) {
+    const phone = window.prompt("กำหนดเบอร์โทรศัพท์ให้ " + (member.display_name || member.user_id) + " (เช่น 0812345678)");
+    if (phone === null) return;
+    if (!phone.trim()) { setError("กรุณากรอกเบอร์โทรศัพท์"); return; }
+    if (!window.confirm("ยืนยันกำหนดเบอร์ " + phone.trim() + " ให้สมาชิกคนนี้หรือไม่?")) return;
+    setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/admin/create-member", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: member.user_id, phone: phone.trim() }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || "กำหนดเบอร์โทรไม่สำเร็จ"); return; }
+      setMemberContacts((current) => ({ ...current, [member.user_id]: { id: member.user_id, phone: result.user.phone, display_name: member.display_name } }));
+      setMessage("กำหนดเบอร์โทรให้ " + (member.display_name || member.user_id) + " เรียบร้อยแล้ว สมาชิกใช้เบอร์นี้เข้าสู่ระบบได้");
+    } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+  }
+
+  async function createMember() {
+    setError(""); setMessage("");
+    if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) { setError("กรุณากรอกชื่อ เบอร์โทรศัพท์ และรหัสผ่านให้ครบ"); return; }
+    if (newMemberPassword.length < 6 || newMemberPassword.length > 72) { setError("รหัสผ่านต้องมี 6–72 ตัวอักษร"); return; }
+    if (!window.confirm("ยืนยันสร้างบัญชีสมาชิก " + newMemberName.trim() + " ใช่หรือไม่?")) return;
+    setCreatingMember(true);
+    try {
+      const response = await fetch("/api/admin/create-member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: newMemberName.trim(), phone: newMemberPhone.trim(), password: newMemberPassword }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || "สร้างสมาชิกไม่สำเร็จ"); return; }
+      setMessage("สร้างสมาชิก " + newMemberName.trim() + " สำเร็จ เบอร์โทร: " + result.user.phone);
+      setNewMemberName(""); setNewMemberPhone(""); setNewMemberPassword("");
+      await loadData();
+    } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+    finally { setCreatingMember(false); }
+  }
 
   async function adjustBalance(kind: "credit" | "debit") {
     setError("");
@@ -269,6 +337,7 @@ export default function AdminPage() {
                 setActive(item);
                 setError("");
                 setMessage("");
+                if (item === "บัญชีสมาชิก") void loadMemberContacts();
               }}
               style={{
                 ...button,
@@ -362,6 +431,8 @@ export default function AdminPage() {
                         <th style={thStyle}>ยอดเครดิต</th>
                         <th style={thStyle}>รายการเติมเดิม</th>
                         <th style={thStyle}>จำนวนเกม</th>
+                        <th style={thStyle}>เบอร์โทร</th>
+                        <th style={thStyle}>จัดการบัญชี</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -380,12 +451,30 @@ export default function AdminPage() {
                           </td>
                           <td style={tdStyle}>{member.topup_count}</td>
                           <td style={tdStyle}>{member.spin_count}</td>
+                          <td style={tdStyle}>{contactsLoading ? "กำลังโหลด..." : (memberContacts[member.user_id]?.phone || "ไม่มีเบอร์ใน Auth")}</td>
+                          <td style={tdStyle}><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button type="button" onClick={() => void assignMemberPhone(member)} style={{ ...button, padding: "7px 10px", background: "#0369a1" }}>กำหนดเบอร์โทร</button><button type="button" onClick={() => void resetMemberPassword(member)} style={{ ...button, padding: "7px 10px", background: "#b45309" }}>ตั้งรหัสผ่านใหม่</button></div></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
                 {members.length === 0 && <p>ยังไม่มีสมาชิก</p>}
+                <button type="button" onClick={() => void loadMemberContacts()} disabled={contactsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>{contactsLoading ? "กำลังโหลดเบอร์โทร..." : "รีเฟรชเบอร์โทรสมาชิก"}</button>
+              </section>
+            )}
+
+            {active === "สร้างสมาชิก" && (
+              <section style={{ ...panel, maxWidth: 520 }}>
+                <h3>สร้างบัญชีสมาชิกใหม่</h3>
+                <p style={{ color: "#94a3b8" }}>แอดมินสร้างบัญชีด้วยเบอร์โทรศัพท์และกำหนดรหัสผ่านให้สมาชิกได้จากหน้านี้ บัญชีใหม่เริ่มต้น 0 เครดิต</p>
+                <label>ชื่อที่แสดง</label>
+                <input maxLength={40} value={newMemberName} onChange={event => setNewMemberName(event.target.value)} placeholder="ชื่อสมาชิก" style={field} />
+                <label>เบอร์โทรศัพท์</label>
+                <input type="tel" inputMode="tel" autoComplete="tel" value={newMemberPhone} onChange={event => setNewMemberPhone(event.target.value)} placeholder="08XXXXXXXX" style={field} />
+                <label>รหัสผ่าน (6–72 ตัวอักษร)</label>
+                <input type="password" autoComplete="new-password" value={newMemberPassword} onChange={event => setNewMemberPassword(event.target.value)} placeholder="กำหนดรหัสผ่านให้สมาชิก" style={field} />
+                <button disabled={creatingMember} onClick={createMember} style={{ ...button, width: "100%", background: "#15803d", opacity: creatingMember ? 0.6 : 1 }}>{creatingMember ? "กำลังสร้างบัญชี..." : "สร้างบัญชีสมาชิก"}</button>
+                <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 12 }}>บัญชีใหม่เริ่มต้น 0 เครดิต</p>
               </section>
             )}
 
