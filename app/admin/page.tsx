@@ -41,6 +41,8 @@ const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
+const LARGE_DEBIT_CONFIRMATION_THRESHOLD = 1000;
+
 const panel: React.CSSProperties = {
   background: "#172033",
   padding: 20,
@@ -265,6 +267,16 @@ export default function AdminPage() {
     );
 
     if (!confirmed) return;
+
+    if (kind === "debit" && value >= LARGE_DEBIT_CONFIRMATION_THRESHOLD) {
+      const typedAmount = window.prompt(
+        `รายการหักเครดิตจำนวน ${value.toLocaleString()} เครดิต ถือเป็นรายการยอดสูง\nยอดสมาชิกก่อนหัก: ${Number(member.coins).toLocaleString()} เครดิต\nยอดคงเหลือหลังหัก: ${(Number(member.coins) - value).toLocaleString()} เครดิต\n\nเพื่อยืนยัน ให้พิมพ์จำนวน ${value} แล้วกดตกลง`
+      );
+      if (typedAmount !== String(value)) {
+        setError("ยกเลิกรายการ: จำนวนที่ยืนยันไม่ตรงกัน");
+        return;
+      }
+    }
 
     setSaving(true);
 
@@ -582,6 +594,7 @@ export default function AdminPage() {
                         <th style={thStyle}>จำนวน</th>
                         <th style={thStyle}>ก่อนทำรายการ</th>
                         <th style={thStyle}>หลังทำรายการ</th>
+                        <th style={thStyle}>ผู้ดำเนินการ (Admin ID)</th>
                         <th style={thStyle}>หมายเหตุ</th>
                       </tr>
                     </thead>
@@ -606,6 +619,7 @@ export default function AdminPage() {
                           <td style={tdStyle}>
                             {Number(item.balance_after).toLocaleString()}
                           </td>
+                          <td style={tdStyle}>{item.actor_id || "ไม่ระบุ"}</td>
                           <td style={tdStyle}>{item.note || "-"}</td>
                         </tr>
                       ))}
