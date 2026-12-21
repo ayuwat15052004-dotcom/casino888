@@ -208,8 +208,8 @@ export default function AdminPage() {
   async function createMember() {
     setError(""); setMessage("");
     if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) { setError("กรุณากรอกชื่อ เบอร์โทรศัพท์ และรหัสผ่านให้ครบ"); return; }
-    const compactPhone = newMemberPhone.replace(/[\\s()-]/g, "");
-    if (!(/^(0[0-9]{9}|66[0-9]{9}|\\+66[0-9]{9})$/.test(compactPhone))) { setError("เบอร์โทรศัพท์ไทยต้องมี 10 หลัก เช่น 0655538382 (เบอร์ที่กรอกมี " + compactPhone.replace(/\\D/g, "").length + " หลัก)"); return; }
+    const compactPhone = newMemberPhone.replace(/[\s()-]/g, "");
+    if (!(/^(0[0-9]{9}|66[0-9]{9}|\+66[0-9]{9})$/.test(compactPhone))) { setError("เบอร์โทรศัพท์ไทยต้องมี 10 หลัก เช่น 0655538382 (เบอร์ที่กรอกมี " + compactPhone.replace(/\D/g, "").length + " หลัก)"); return; }
     if (newMemberPassword.length < 6 || newMemberPassword.length > 72) { setError("รหัสผ่านต้องมี 6–72 ตัวอักษร"); return; }
     if (!window.confirm("ยืนยันสร้างบัญชีสมาชิก " + newMemberName.trim() + " ใช่หรือไม่?")) return;
     setCreatingMember(true);
