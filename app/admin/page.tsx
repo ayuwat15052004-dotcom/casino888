@@ -428,7 +428,8 @@ export default function AdminPage() {
                 setError("");
                 setMessage("");
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
-                if (item === "ตั้งค่าเกมสาวถ้ำ") void loadGameConfig();\n                if (item === "คำขอถอนเงิน") void loadWithdrawals();
+                if (item === "ตั้งค่าเกมสาวถ้ำ") void loadGameConfig();
+                if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
                 ...button,
