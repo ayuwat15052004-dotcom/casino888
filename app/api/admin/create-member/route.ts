@@ -11,7 +11,7 @@ async function getAdminClient() {
   const { data: isAdmin, error: adminError } = await sessionClient.rpc("c8_is_admin");
   if (adminError || isAdmin !== true) return { error: NextResponse.json({ error: "บัญชีนี้ไม่มีสิทธิ์จัดการสมาชิก" }, { status: 403 }) };
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   if (!serviceKey || !supabaseUrl) return { error: NextResponse.json({ error: "ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY ใน Vercel Environment Variables" }, { status: 503 }) };
   return { client: createSupabaseClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } }) };
 }
