@@ -1,9 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
+
+const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 
 export default function Home() {
   const [active, setActive] = useState("ภาพรวม");
+  const [balance, setBalance] = useState<number | null>(null);
+  const [balanceError, setBalanceError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadBalance() {
+      const { data: authData } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!authData.user) { setBalance(null); setBalanceError("กรุณาเข้าสู่ระบบเพื่อดูยอดเงิน"); return; }
+      const { data, error } = await supabase.rpc("c8_cave_queen_get_status");
+      if (!active) return;
+      if (error || !data) { setBalanceError("โหลดยอดเงินไม่สำเร็จ"); return; }
+      setBalance(Number(data.coins || 0));
+      setBalanceError("");
+    }
+    void loadBalance();
+    window.addEventListener("focus", loadBalance);
+    return () => { active = false; window.removeEventListener("focus", loadBalance); };
+  }, []);
   const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ประวัติรายการ"];
 
   return (
@@ -24,7 +46,7 @@ export default function Home() {
           {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map(item => (
             <div key={item} style={{ background: "#172033", padding: 22, borderRadius: 14 }}>
               <p style={{ color: "#94a3b8" }}>{item}</p>
-              <h2>฿0.00</h2>
+              <h2>{item === "ยอดเงินคงเหลือ" ? (balance === null ? (balanceError || "กำลังโหลด...") : `${balance.toLocaleString()} เครดิต`) : "฿0.00"}</h2>
             </div>
           ))}
         </section>
