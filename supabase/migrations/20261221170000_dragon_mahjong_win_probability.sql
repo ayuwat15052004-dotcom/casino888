@@ -144,6 +144,11 @@ begin
     v_reels[1]:=1; v_reels[2]:=2; v_reels[3]:=3; v_reels[4]:=7;
     v_reels[5]:=2; v_reels[6]:=4; v_reels[7]:=5; v_reels[8]:=7;
     v_reels[9]:=1; v_reels[10]:=4; v_reels[11]:=5; v_reels[12]:=7;
+    -- Clear old Scatter symbols from the last two reels, then preserve only
+    -- whether the original random board qualified for the 4-Scatter feature.
+    for v_idx in 13..20 loop
+      if v_reels[v_idx]=7 then v_reels[v_idx]:=1; end if;
+    end loop;
     if v_scatter>=4 then v_reels[13]:=7; else v_reels[13]:=1; end if;
   end if;
 
