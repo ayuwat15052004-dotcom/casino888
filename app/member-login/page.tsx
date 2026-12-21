@@ -10,9 +10,10 @@ const supabase = createBrowserClient(
 );
 
 function normalizePhone(value: string) {
-  const digits = value.replace(/[\\s()-]/g, "");
+  const digits = value.replace(/[\s()-]/g, "");
   if (/^0[0-9]{9}$/.test(digits)) return "+66" + digits.slice(1);
   if (/^66[0-9]{9}$/.test(digits)) return "+" + digits;
+  if (/^\+66[0-9]{9}$/.test(digits)) return digits;
   return digits.startsWith("+") ? digits : "+" + digits;
 }
 
@@ -37,8 +38,8 @@ export default function MemberLoginPage() {
       ? { email: value.toLowerCase(), password }
       : { phone: normalizePhone(value), password };
 
-    if (!isEmail && !/^\\+[1-9][0-9]{7,14}$/.test(credentials.phone)) {
-      setError("กรุณากรอกอีเมลหรือเบอร์โทรศัพท์ให้ถูกต้อง");
+    if (!isEmail && !/^\+[1-9][0-9]{7,14}$/.test(credentials.phone)) {
+      setError("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง เช่น 0812345678");
       return;
     }
 
