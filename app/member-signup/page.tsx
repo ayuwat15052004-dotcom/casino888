@@ -112,6 +112,7 @@ export default function MemberSignupPage() {
             {pending ? "กำลังดำเนินการ..." : needsOtp ? "ยืนยันเบอร์โทรศัพท์" : "สมัครสมาชิก"}
           </button>
         </form>
+        <p style={{ textAlign: "center", marginTop: 18, padding: 12, borderRadius: 9, background: "#073b2a", border: "1px solid #16a34a" }}><a href="https://line.me/ti/p/FFdUTEd3wb" target="_blank" rel="noopener noreferrer" style={{ color: "#86efac", fontWeight: 700, textDecoration: "none" }}>ติดต่อแอดมินทาง LINE</a></p>
         <p style={{ textAlign: "center", marginTop: 18 }}><a href="/member-login" style={{ color: "#38bdf8" }}>มีบัญชีแล้ว? เข้าสู่ระบบ</a></p>
       </section>
     </main>
