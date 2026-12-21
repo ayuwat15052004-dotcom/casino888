@@ -718,25 +718,13 @@ export default function AdminPage() {
             {active === "ปรับอัตราแพ้ชนะ สาวถ้ำ" && (
               <section style={{ ...panel, maxWidth: 650 }}>
                 <h3>ตั้งค่าเกม CAVE QUEEN – สาวถ้ำมหาสมบัติ</h3>
-                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสออกสัญลักษณ์และตัวคูณรางวัลที่ใช้กับทุกบัญชี ค่าจะถูกตรวจสอบฝั่งฐานข้อมูลและบันทึกประวัติการเปลี่ยนแปลง</p>
+                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสได้ผลรอบที่มีรางวัล ใช้กับสมาชิกทุกบัญชี รวมฟรีสปิน และแสดงอัตรานี้ในหน้าเกม ค่าจะมีผลกับรอบใหม่หลังบันทึก</p>
                 {gameConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
-                  <label>โอกาส Scatter ต่อช่อง (%)</label>
-                  <input type="number" min="0" max="25" step="0.1" value={gameConfig.scatter} onChange={e => setGameConfig(v => ({ ...v, scatter: Number(e.target.value) }))} style={field} />
-                  <label>โอกาส Wild ต่อช่อง (%)</label>
-                  <input type="number" min="0" max="25" step="0.1" value={gameConfig.wild} onChange={e => setGameConfig(v => ({ ...v, wild: Number(e.target.value) }))} style={field} />
-                  <p style={{ color: "#fbbf24", fontSize: 13 }}>Scatter + Wild ต้องไม่เกิน 50% รวมกัน ส่วนที่เหลือเป็นสัญลักษณ์ปกติ</p>
-                  <label>โอกาสออกชุดสัญลักษณ์ที่จ่ายรางวัลต่อรอบ (%)</label>
+                  <label>โอกาสออกผลรอบที่จ่ายรางวัล (%)</label>
                   <input type="number" min="0" max="100" step="0.1" value={gameConfig.win} onChange={e => setGameConfig(v => ({ ...v, win: Number(e.target.value) }))} style={field} />
-                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่านี้คือโอกาสมีชุดจ่ายรางวัลต่อหนึ่งรอบ รวมฟรีสปินด้วย และแสดงให้สมาชิกเห็นในหน้าเกม</p>
-                  <h4>ตัวคูณรางวัล (เดิมพัน × ตัวคูณ)</h4>
-                  {([["3 ตัวติดกัน","m3"],["4 ตัวติดกัน","m4"],["5 ตัวติดกัน","m5"],["6 ตัวติดกัน","m6"]] as const).map(([label,key]) => (
-                    <div key={key}>
-                      <label>{label}</label>
-                      <input type="number" min="0" max="1000" step="1" value={gameConfig[key]} onChange={e => setGameConfig(v => ({ ...v, [key]: Number(e.target.value) }))} style={field} />
-                    </div>
-                  ))}
-                  <button type="button" disabled={saving} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกค่าตั้งค่าเกม"}</button>
-                  <p style={{ color: "#94a3b8", fontSize: 12 }}>อัตราชุดจ่ายรางวัลที่ตั้งไว้จะถูกใช้กับทุกบัญชี และแสดงในหน้าเกมของสมาชิก</p>
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่าเดิม 5% · ปรับได้ตั้งแต่ 0% ถึง 100% · บันทึกผ่านระบบผู้ดูแลและมีผลกับรอบใหม่</p>
+                  <button type="button" disabled={saving || gameConfigLoading} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราแพ้ชนะเกมสาวถ้ำ"}</button>
+                  <p style={{ color: "#94a3b8", fontSize: 12 }}>อัตรานี้ใช้กับทุกบัญชี รวมถึงฟรีสปิน และแสดงในหน้าเกมสมาชิก</p>
                 </>}
               </section>
             )}
