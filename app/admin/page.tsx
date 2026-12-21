@@ -118,7 +118,7 @@ export default function AdminPage() {
     "คำขอถอนเงิน",
     "ปรับอัตราแพ้ชนะ สาวถ้ำ",
     "ปรับอัตราแพ้ชนะ มังกร",
-    "ตั้งค่าเกมไฮโล",
+    "ปรับอัตราชนะ ไฮโล",
   ];
 
   async function loadData() {
@@ -483,7 +483,7 @@ export default function AdminPage() {
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
                 if (item === "ปรับอัตราแพ้ชนะ สาวถ้ำ") void loadGameConfig();
                 if (item === "ปรับอัตราแพ้ชนะ มังกร") void loadDragonConfig();
-                if (item === "ตั้งค่าเกมไฮโล") void loadHiloConfig();
+                if (item === "ปรับอัตราชนะ ไฮโล") void loadHiloConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
@@ -764,7 +764,7 @@ export default function AdminPage() {
               </section>
             )}
 
-            {active === "ตั้งค่าเกมไฮโล" && (
+            {active === "ปรับอัตราชนะ ไฮโล" && (
               <section style={{ ...panel, maxWidth: 650 }}>
                 <h3>ROYAL HILO – IMPERIAL DICE</h3>
                 <p style={{ color: "#94a3b8" }}>ตั้งค่าการเปิดโต๊ะ ช่วงเดิมพัน และอัตราชนะของแต้มเกม ซึ่งแยกจากเครดิตบัญชีหลัก ไม่มีมูลค่าเงินสดและถอนไม่ได้</p>
