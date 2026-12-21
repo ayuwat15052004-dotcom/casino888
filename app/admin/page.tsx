@@ -496,6 +496,14 @@ export default function AdminPage() {
                   </div>
 
                   <div style={panel}>
+                    <p style={{ color: "#94a3b8" }}>ยอดเงินสำรองสำหรับการถอน</p>
+                    <h2 style={{ color: "#4ade80" }}>20,000 บาท</h2>
+                    <p style={{ color: "#64748b", fontSize: 12 }}>
+                      วงเงินที่ตั้งไว้สำหรับการถอน
+                    </p>
+                  </div>
+
+                  <div style={panel}>
                     <p style={{ color: "#94a3b8" }}>สมาชิกทั้งหมด</p>
                     <h2>{members.length.toLocaleString()}</h2>
                   </div>
