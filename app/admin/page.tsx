@@ -28,6 +28,12 @@ type History = {
   created_at: string;
 };
 
+type Withdrawal = {
+  id: string; user_id: string; display_name: string | null; bank_name: string;
+  account_name: string; account_number: string; amount: number;
+  status: "pending" | "approved" | "rejected"; admin_note: string | null; created_at: string;
+};
+
 type Treasury = {
   treasury_id: string;
   treasury_name: string;
@@ -94,6 +100,8 @@ export default function AdminPage() {
   const [contactsLoading, setContactsLoading] = useState(false);
   const [gameConfig, setGameConfig] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
   const [gameConfigLoading, setGameConfigLoading] = useState(false);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
 
 
   const menu = [
@@ -166,6 +174,28 @@ export default function AdminPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  async function loadWithdrawals() {
+    setWithdrawalsLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_list_withdrawals");
+    setWithdrawalsLoading(false);
+    if (rpcError) { setError("โหลดคำขอถอนเงินไม่สำเร็จ: " + rpcError.message); return; }
+    setWithdrawals(Array.isArray(data) ? data as Withdrawal[] : []);
+  }
+
+  async function decideWithdrawal(item: Withdrawal, decision: "approved" | "rejected") {
+    const label = decision === "approved" ? "อนุมัติคำขอ" : "ปฏิเสธและคืนเครดิต";
+    if (!window.confirm(`${label} ${Number(item.amount).toLocaleString()} เครดิต ของ ${item.display_name || item.user_id} ใช่หรือไม่?`)) return;
+    setError(""); setMessage(""); setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_decide_withdrawal", {
+      p_request_id: item.id, p_decision: decision, p_admin_note: null
+    });
+    setSaving(false);
+    if (rpcError) { setError("ดำเนินการไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage(decision === "approved" ? "อนุมัติคำขอถอนเงินแล้ว" : "ปฏิเสธคำขอและคืนเครดิตแล้ว");
+    await loadWithdrawals();
+    await loadData();
+  }
 
   async function loadGameConfig() {
     setGameConfigLoading(true);
@@ -398,7 +428,7 @@ export default function AdminPage() {
                 setError("");
                 setMessage("");
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
-                if (item === "ตั้งค่าเกมสาวถ้ำ") void loadGameConfig();
+                if (item === "ตั้งค่าเกมสาวถ้ำ") void loadGameConfig();\n                if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
                 ...button,
@@ -654,6 +684,40 @@ export default function AdminPage() {
                   <button type="button" disabled={saving} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกค่าตั้งค่าเกม"}</button>
                   <p style={{ color: "#94a3b8", fontSize: 12 }}>อัตราชุดจ่ายรางวัลที่ตั้งไว้จะถูกใช้กับทุกบัญชี และแสดงในหน้าเกมของสมาชิก</p>
                 </>}
+              </section>
+            )}
+
+            {active === "คำขอถอนเงิน" && (
+              <section style={panel}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                  <h3>คำขอถอนเงินจากสมาชิก ({withdrawals.length})</h3>
+                  <button type="button" onClick={() => void loadWithdrawals()} disabled={withdrawalsLoading} style={button}>{withdrawalsLoading ? "กำลังโหลด..." : "รีเฟรชคำขอ"}</button>
+                </div>
+                {withdrawalsLoading ? <p>กำลังโหลดคำขอถอนเงิน...</p> : withdrawals.length === 0 ? <p style={{color:"#94a3b8"}}>ยังไม่มีคำขอถอนเงิน</p> : (
+                  <div style={{overflowX:"auto"}}>
+                    <table style={{...tableStyle,minWidth:900}}>
+                      <thead><tr>
+                        <th style={thStyle}>วันเวลา</th><th style={thStyle}>สมาชิก</th>
+                        <th style={thStyle}>ธนาคาร</th><th style={thStyle}>ชื่อบัญชี</th>
+                        <th style={thStyle}>เลขบัญชี</th><th style={thStyle}>จำนวน</th>
+                        <th style={thStyle}>สถานะ</th><th style={thStyle}>จัดการ</th>
+                      </tr></thead>
+                      <tbody>{withdrawals.map(item => (
+                        <tr key={item.id}>
+                          <td style={tdStyle}>{new Date(item.created_at).toLocaleString("th-TH")}</td>
+                          <td style={tdStyle}>{item.display_name || item.user_id}</td>
+                          <td style={tdStyle}>{item.bank_name}</td>
+                          <td style={tdStyle}>{item.account_name}</td>
+                          <td style={tdStyle}>{item.account_number}</td>
+                          <td style={tdStyle}>{Number(item.amount).toLocaleString()}</td>
+                          <td style={{...tdStyle,color:item.status==="pending"?"#fbbf24":item.status==="approved"?"#86efac":"#fca5a5"}}>{item.status==="pending"?"รอตรวจสอบ":item.status==="approved"?"อนุมัติแล้ว":"ปฏิเสธ"}</td>
+                          <td style={tdStyle}>{item.status==="pending" ? <div style={{display:"flex",gap:6}}><button disabled={saving} onClick={() => void decideWithdrawal(item,"approved")} style={{...button,background:"#15803d",padding:"8px 10px"}}>อนุมัติ</button><button disabled={saving} onClick={() => void decideWithdrawal(item,"rejected")} style={{...button,background:"#b91c1c",padding:"8px 10px"}}>ปฏิเสธ</button></div> : (item.admin_note || "-")}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                )}
+                <p style={{color:"#94a3b8",fontSize:12,marginTop:12}}>เมื่อปฏิเสธ ระบบคืนเครดิตเข้ายอดสมาชิกโดยอัตโนมัติ การอนุมัติเป็นการเปลี่ยนสถานะคำขอในระบบเท่านั้น</p>
               </section>
             )}
 
