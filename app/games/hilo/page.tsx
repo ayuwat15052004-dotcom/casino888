@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 const supabase=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-type Round={id:string;bet_type:string;bet_amount:number;dice:number[];total:number;payout:number;points_after:number;created_at:string};
+type Round={id:string;bet_type:string;bet_amount:number;dice:number[];total:number;payout:number;balance_after:number;created_at:string};
 const bets=[{id:"high",name:"สูง",sub:"11–17 แต้ม",icon:"☀",odds:"จ่าย 1:1"},{id:"low",name:"ต่ำ",sub:"4–10 แต้ม",icon:"☾",odds:"จ่าย 1:1"},{id:"odd",name:"คี่",sub:"ผลรวมเลขคี่",icon:"◈",odds:"จ่าย 1:1"},{id:"even",name:"คู่",sub:"ผลรวมเลขคู่",icon:"◇",odds:"จ่าย 1:1"},{id:"triple",name:"ตอง",sub:"ลูกเต๋าเหมือนกัน 3 ลูก",icon:"✦",odds:"จ่าย 29:1"}];
 const totals=[4,5,6,7,8,9,10,11,12,13,14,15,16,17];
 const diceFaces=["","⚀","⚁","⚂","⚃","⚄","⚅"];
