@@ -152,9 +152,9 @@ export default function Home() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="ติดต่อแอดมิน @มิน ผ่าน LINE"
-          style={{ position: "fixed", right: 18, bottom: 20, zIndex: 50, display: "flex", alignItems: "center", gap: 9, padding: "13px 18px", borderRadius: 999, background: "linear-gradient(135deg,#06c755,#079447)", color: "#fff", textDecoration: "none", fontWeight: 900, border: "2px solid #b7f7ca", boxShadow: "0 8px 24px #0008" }}
+          style={{ position: "fixed", right: 12, bottom: 12, zIndex: 50, display: "flex", alignItems: "center", gap: 6, padding: "8px 11px", borderRadius: 999, background: "linear-gradient(135deg,#06c755,#079447)", color: "#fff", textDecoration: "none", fontWeight: 800, fontSize: 12, border: "1px solid #b7f7ca", boxShadow: "0 4px 14px #0008" }}
         >
-          <span style={{ fontSize: 22 }}>LINE</span>
+          <span style={{ fontSize: 15 }}>LINE</span>
           <span>ติดต่อแอดมิน @มิน</span>
         </a>
         <h2>{active}</h2>
