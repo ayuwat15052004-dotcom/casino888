@@ -401,8 +401,9 @@ export default function AdminPage() {
     <main
       style={{
         minHeight: "100vh",
-        background: "#0b1120",
-        color: "#f8fafc",
+        background: "linear-gradient(135deg, #3b0a0a 0%, #7f1d1d 28%, #b45309 58%, #d4a017 78%, #450a0a 100%)",
+        backgroundAttachment: "fixed",
+        color: "#fff7ed",
         padding: 20,
         fontFamily: "Arial, sans-serif",
       }}
