@@ -92,7 +92,7 @@ export default function AdminPage() {
   const [creatingMember, setCreatingMember] = useState(false);
   const [memberContacts, setMemberContacts] = useState<Record<string, MemberContact>>({});
   const [contactsLoading, setContactsLoading] = useState(false);
-  const [gameConfig, setGameConfig] = useState({ scatter: 4.5, wild: 6, m3: 2, m4: 5, m5: 10, m6: 20 });
+  const [gameConfig, setGameConfig] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
   const [gameConfigLoading, setGameConfigLoading] = useState(false);
 
 
@@ -178,6 +178,7 @@ export default function AdminPage() {
     setGameConfig({
       scatter: Number(data.scatter_probability) * 100,
       wild: Number(data.wild_probability) * 100,
+      win: Number(data.win_probability ?? 10) * 100,
       m3: Number(data.mult_3), m4: Number(data.mult_4),
       m5: Number(data.mult_5), m6: Number(data.mult_6),
     });
@@ -185,11 +186,11 @@ export default function AdminPage() {
 
   async function saveGameConfig() {
     setError(""); setMessage("");
-    const values = [gameConfig.scatter, gameConfig.wild, gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6];
+    const values = [gameConfig.scatter, gameConfig.wild, gameConfig.win, gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6];
     if (values.some((v) => !Number.isFinite(Number(v))) ||
         gameConfig.scatter < 0 || gameConfig.scatter > 25 ||
         gameConfig.wild < 0 || gameConfig.wild > 25 ||
-        gameConfig.scatter + gameConfig.wild > 50 ||
+        gameConfig.scatter + gameConfig.wild > 50 || gameConfig.win < 0 || gameConfig.win > 100 ||
         [gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6].some((v) => !Number.isInteger(Number(v)) || v < 0 || v > 1000)) {
       setError("ค่าความน่าจะเป็นต้องอยู่ 0–25% ต่อชนิด และรวมกันไม่เกิน 50%; ตัวคูณต้องเป็นจำนวนเต็ม 0–1000");
       return;
@@ -198,6 +199,7 @@ export default function AdminPage() {
     const { error: rpcError } = await supabase.rpc("c8_admin_set_cave_queen_config", {
       p_scatter_probability: Number(gameConfig.scatter) / 100,
       p_wild_probability: Number(gameConfig.wild) / 100,
+      p_win_probability: Number(gameConfig.win) / 100,
       p_mult_3: Number(gameConfig.m3), p_mult_4: Number(gameConfig.m4),
       p_mult_5: Number(gameConfig.m5), p_mult_6: Number(gameConfig.m6),
     });
@@ -639,6 +641,9 @@ export default function AdminPage() {
                   <label>โอกาส Wild ต่อช่อง (%)</label>
                   <input type="number" min="0" max="25" step="0.1" value={gameConfig.wild} onChange={e => setGameConfig(v => ({ ...v, wild: Number(e.target.value) }))} style={field} />
                   <p style={{ color: "#fbbf24", fontSize: 13 }}>Scatter + Wild ต้องไม่เกิน 50% รวมกัน ส่วนที่เหลือเป็นสัญลักษณ์ปกติ</p>
+                  <label>โอกาสออกชุดสัญลักษณ์ที่จ่ายรางวัลต่อรอบ (%)</label>
+                  <input type="number" min="0" max="100" step="0.1" value={gameConfig.win} onChange={e => setGameConfig(v => ({ ...v, win: Number(e.target.value) }))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่านี้คือโอกาสมีชุดจ่ายรางวัลต่อหนึ่งรอบ รวมฟรีสปินด้วย และแสดงให้สมาชิกเห็นในหน้าเกม</p>
                   <h4>ตัวคูณรางวัล (เดิมพัน × ตัวคูณ)</h4>
                   {([["3 ตัวติดกัน","m3"],["4 ตัวติดกัน","m4"],["5 ตัวติดกัน","m5"],["6 ตัวติดกัน","m6"]] as const).map(([label,key]) => (
                     <div key={key}>
@@ -647,7 +652,7 @@ export default function AdminPage() {
                     </div>
                   ))}
                   <button type="button" disabled={saving} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกค่าตั้งค่าเกม"}</button>
-                  <p style={{ color: "#94a3b8", fontSize: 12 }}>การตั้งค่านี้เปลี่ยนโอกาสของสัญลักษณ์และตัวคูณ ไม่ใช่เปอร์เซ็นต์ชนะของผู้เล่นโดยตรง</p>
+                  <p style={{ color: "#94a3b8", fontSize: 12 }}>อัตราชุดจ่ายรางวัลที่ตั้งไว้จะถูกใช้กับทุกบัญชี และแสดงในหน้าเกมของสมาชิก</p>
                 </>}
               </section>
             )}
