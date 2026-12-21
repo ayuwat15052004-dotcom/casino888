@@ -145,6 +145,7 @@ export default function Home() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#facc15,#fb7185,#a78bfa)", color: "#30104b", textDecoration: "none", fontWeight: 900, border: "1px solid #fef3c7", boxShadow: "0 6px 18px #0006" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
             <a href="/games/dragon-mahjong" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#fef08a,#f59e0b,#b91c1c)", color: "#3b1609", textDecoration: "none", fontWeight: 900, border: "1px solid #fde68a", boxShadow: "0 6px 18px #0006" }}>🐉 DRAGON MAHJONG 1024 – มังกรทอง</a>
+            <a href="/games/hilo" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#f8e7b2,#b78b45,#264c3b)", color: "#24190c", textDecoration: "none", fontWeight: 900, border: "1px solid #f5d98a", boxShadow: "0 6px 18px #0006" }}>🎲 ROYAL HILO – ไฮโลจักรพรรดิ</a>
           </div>
         </section>
         <a
