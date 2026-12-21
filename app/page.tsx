@@ -8,23 +8,59 @@ const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, proc
 export default function Home() {
   const [active, setActive] = useState("ภาพรวม");
   const [balance, setBalance] = useState<number | null>(null);
-  const [balanceError, setBalanceError] = useState("");
+  const [balanceError, setBalanceError] = useState("กำลังตรวจสอบบัญชี...");
 
   useEffect(() => {
     let active = true;
+    let loading = false;
+
     async function loadBalance() {
-      const { data: authData } = await supabase.auth.getUser();
-      if (!active) return;
-      if (!authData.user) { setBalance(null); setBalanceError("กรุณาเข้าสู่ระบบเพื่อดูยอดเงิน"); return; }
-      const { data, error } = await supabase.rpc("c8_cave_queen_get_status");
-      if (!active) return;
-      if (error || !data) { setBalanceError("โหลดยอดเงินไม่สำเร็จ"); return; }
-      setBalance(Number(data.coins || 0));
-      setBalanceError("");
+      if (loading) return;
+      loading = true;
+      setBalanceError("กำลังตรวจสอบบัญชี...");
+      try {
+        // Read the persisted browser session first; getUser alone can briefly
+        // return no user while the SSR cookie session is being hydrated.
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (!active) return;
+        let user = sessionData.session?.user ?? null;
+
+        if (!user || sessionError) {
+          const { data: authData, error: authError } = await supabase.auth.getUser();
+          if (!active) return;
+          if (authError) throw authError;
+          user = authData.user;
+        }
+
+        if (!user) {
+          setBalance(null);
+          setBalanceError("ไม่พบเซสชันเข้าสู่ระบบ กรุณาออกแล้วเข้าใหม่");
+          return;
+        }
+
+        const { data, error } = await supabase.rpc("c8_cave_queen_get_status");
+        if (!active) return;
+        if (error || !data) throw error || new Error("ไม่พบข้อมูลยอดเงิน");
+        setBalance(Number(data.coins ?? 0));
+        setBalanceError("");
+      } catch (error) {
+        if (!active) return;
+        setBalanceError("โหลดยอดเงินไม่สำเร็จ: " + (error instanceof Error ? error.message : "กรุณาลองใหม่"));
+      } finally {
+        loading = false;
+      }
     }
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+      void loadBalance();
+    });
     void loadBalance();
     window.addEventListener("focus", loadBalance);
-    return () => { active = false; window.removeEventListener("focus", loadBalance); };
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+      window.removeEventListener("focus", loadBalance);
+    };
   }, []);
   const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ประวัติรายการ"];
 
