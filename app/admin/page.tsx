@@ -33,11 +33,6 @@ type Treasury = {
   updated_at: string;
 };
 
-type SpinSettings = {
-  payout_multiplier: number; scatter_chance: number;
-  rabbit_1_chance: number; rabbit_2_chance: number; rabbit_3_chance: number; rabbit_4_chance: number;
-  rabbit_5_chance: number; rabbit_6_chance: number; rabbit_7_chance: number; rabbit_8_chance: number;
-};
 
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -87,11 +82,6 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [spinMultiplier, setSpinMultiplier] = useState("2");
-  const [rabbitChances, setRabbitChances] = useState<string[]>(Array(8).fill("9.375"));
-  const [scatterChance, setScatterChance] = useState("25");
-  const [settingsLoading, setSettingsLoading] = useState(false);
-  const [settingsSaving, setSettingsSaving] = useState(false);
 
   const menu = [
     "ภาพรวม",
@@ -99,7 +89,6 @@ export default function AdminPage() {
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
-    "ตั้งค่าเกมกระต่าย",
   ];
 
   async function loadData() {
@@ -162,63 +151,6 @@ export default function AdminPage() {
   useEffect(() => {
     loadData();
   }, []);
-
-  async function loadSpinSettings() {
-    setSettingsLoading(true);
-    setError("");
-    const { data, error: settingsError } = await supabase.rpc("c8_admin_get_spin_settings");
-    setSettingsLoading(false);
-    if (settingsError) {
-      setError("โหลดค่าตั้งค่าเกมไม่สำเร็จ: " + settingsError.message + " (ต้องติดตั้ง SQL ตั้งค่าเกมก่อน)");
-      return;
-    }
-    const row = Array.isArray(data) ? data[0] : data;
-    if (row && typeof row === "object" && "payout_multiplier" in row) {
-      const settings = row as SpinSettings;
-      setSpinMultiplier(String(settings.payout_multiplier));
-      setScatterChance(String(settings.scatter_chance));
-      setRabbitChances([settings.rabbit_1_chance, settings.rabbit_2_chance, settings.rabbit_3_chance, settings.rabbit_4_chance, settings.rabbit_5_chance, settings.rabbit_6_chance, settings.rabbit_7_chance, settings.rabbit_8_chance].map(String));
-    }
-  }
-
-  async function saveSpinMultiplier() {
-    setError("");
-    setMessage("");
-    const value = Number(spinMultiplier);
-    if (!Number.isFinite(value) || value < 1 || value > 100) {
-      setError("ตัวคูณต้องอยู่ระหว่าง 1x ถึง 100x");
-      return;
-    }
-    setSettingsSaving(true);
-    const { data, error: saveError } = await supabase.rpc("c8_admin_set_spin_multiplier", {
-      p_multiplier: value,
-    });
-    setSettingsSaving(false);
-    if (saveError) {
-      setError("บันทึกตัวคูณไม่สำเร็จ: " + saveError.message);
-      return;
-    }
-    const saved = Array.isArray(data) ? data[0] : data;
-    if (saved && typeof saved === "object" && "payout_multiplier" in saved) {
-      setSpinMultiplier(String((saved as SpinSettings).payout_multiplier));
-    }
-    setMessage("บันทึกตัวคูณเกมกระต่ายเรียบร้อย");
-  }
-
-  async function saveRabbitChances() {
-    setError(""); setMessage("");
-    const values = rabbitChances.map(Number); const scatter = Number(scatterChance);
-    if (!Number.isFinite(scatter) || scatter < 0 || scatter > 100 || values.some((v) => !Number.isFinite(v) || v < 0 || v > 100)) { setError("เปอร์เซ็นต์ต้องอยู่ระหว่าง 0 ถึง 100"); return; }
-    const total = values.reduce((a, b) => a + b, 0) + scatter;
-    if (Math.abs(total - 100) > 0.001) { setError("เปอร์เซ็นต์กระต่ายทั้ง 8 ตัวรวมกับ Scatter ต้องเท่ากับ 100% (ตอนนี้ " + total.toFixed(3) + "%)"); return; }
-    setSettingsSaving(true);
-    const args: Record<string, number> = { p_scatter_chance: scatter };
-    values.forEach((v, i) => { args["p_rabbit_" + (i + 1) + "_chance"] = v; });
-    const { error: saveError } = await supabase.rpc("c8_admin_set_rabbit_chances", args);
-    setSettingsSaving(false);
-    if (saveError) { setError("บันทึกอัตราออกไม่สำเร็จ: " + saveError.message); return; }
-    setMessage("บันทึกอัตราออกกระต่ายทั้ง 8 ตัวเรียบร้อย");
-  }
 
   async function adjustBalance(kind: "credit" | "debit") {
     setError("");
@@ -337,7 +269,6 @@ export default function AdminPage() {
                 setActive(item);
                 setError("");
                 setMessage("");
-                if (item === "ตั้งค่าเกมกระต่าย") void loadSpinSettings();
               }}
               style={{
                 ...button,
@@ -546,33 +477,6 @@ export default function AdminPage() {
                       ? "ยืนยันจ่ายเครดิตจากกองกลาง"
                       : "ยืนยันหักเครดิตคืนกองกลาง"}
                 </button>
-              </section>
-            )}
-
-            {active === "ตั้งค่าเกมกระต่าย" && (
-              <section style={{ ...panel, maxWidth: 520 }}>
-                <h3>ตั้งค่าเกมกระต่าย</h3>
-                <p style={{ color: "#94a3b8" }}>กำหนดตัวคูณรางวัลและเปอร์เซ็นต์การออกของสัญลักษณ์ รวมกันต้องเท่ากับ 100%</p>
-                {settingsLoading ? <p>กำลังโหลดค่าตั้งค่าเกม...</p> : (
-                  <>
-                    <label htmlFor="spin-multiplier">ตัวคูณรางวัล (1x–100x)</label>
-                    <input id="spin-multiplier" type="number" min="1" max="100" step="0.01" value={spinMultiplier} onChange={(event) => setSpinMultiplier(event.target.value)} style={field} />
-                    <button disabled={settingsSaving} onClick={saveSpinMultiplier} style={{ ...button, width: "100%" }}>{settingsSaving ? "กำลังบันทึก..." : "บันทึกตัวคูณ"}</button>
-                    <hr style={{ borderColor: "#334155", margin: "22px 0" }} />
-                    <h3>อัตราออกของสัญลักษณ์</h3>
-                    <label>Scatter (%)</label>
-                    <input type="number" min="0" max="100" step="0.001" value={scatterChance} onChange={(event) => setScatterChance(event.target.value)} style={field} />
-                    {rabbitChances.map((value, index) => (
-                      <div key={index}>
-                        <label>กระต่ายตัวที่ {index + 1} (%)</label>
-                        <input type="number" min="0" max="100" step="0.001" value={value} onChange={(event) => setRabbitChances((old) => old.map((v, i) => i === index ? event.target.value : v))} style={field} />
-                      </div>
-                    ))}
-                    <p style={{ color: "#94a3b8" }}>รวมปัจจุบัน: {(rabbitChances.reduce((sum, value) => sum + (Number(value) || 0), Number(scatterChance) || 0)).toFixed(3)}%</p>
-                    <button disabled={settingsSaving} onClick={saveRabbitChances} style={{ ...button, width: "100%", background: "#15803d" }}>{settingsSaving ? "กำลังบันทึก..." : "บันทึกอัตราชนะ"}</button>
-                  </>
-                )}
-                <button onClick={loadSpinSettings} disabled={settingsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>โหลดค่าปัจจุบันอีกครั้ง</button>
               </section>
             )}
 
