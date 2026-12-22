@@ -80,7 +80,7 @@ export default function CaveQueenPage() {
   const requestIdRef = useRef<string | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
 
-  // Synthesized game SFX: no external audio files or autoplay dependency.
+  // Synthesized SFX. The free-spin unlock gets a cinematic temple-awakening fanfare.
   function playSound(kind: "spin" | "stop" | "win" | "bonus") {
     try {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -88,7 +88,73 @@ export default function CaveQueenPage() {
       const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
       if (ctx.state === "suspended") void ctx.resume();
       const now = ctx.currentTime;
-      const notes = kind === "spin" ? [150, 230, 320] : kind === "stop" ? [115] : kind === "win" ? [440, 660, 880] : [330, 494, 740, 988];
+
+      if (kind === "bonus") {
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(0.9, now + 0.12);
+        master.gain.setValueAtTime(0.9, now + 1.65);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + 3.35);
+        master.connect(ctx.destination);
+
+        // Deep cinematic impact and a resonant temple rumble.
+        const boom = ctx.createOscillator();
+        const boomGain = ctx.createGain();
+        boom.type = "sine";
+        boom.frequency.setValueAtTime(92, now);
+        boom.frequency.exponentialRampToValueAtTime(38, now + 0.72);
+        boomGain.gain.setValueAtTime(0.0001, now);
+        boomGain.gain.exponentialRampToValueAtTime(0.62, now + 0.035);
+        boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+        boom.connect(boomGain); boomGain.connect(master);
+        boom.start(now); boom.stop(now + 1.08);
+
+        // Rising heroic brass-like chord.
+        const chord = [130.81, 164.81, 196, 261.63, 329.63, 392];
+        chord.forEach((frequency, index) => {
+          const start = now + 0.22 + index * 0.105;
+          const osc = ctx.createOscillator();
+          const voice = ctx.createGain();
+          osc.type = index < 3 ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(frequency * 0.72, start);
+          osc.frequency.exponentialRampToValueAtTime(frequency, start + 0.48);
+          voice.gain.setValueAtTime(0.0001, start);
+          voice.gain.exponentialRampToValueAtTime(index < 3 ? 0.12 : 0.075, start + 0.18);
+          voice.gain.setValueAtTime(index < 3 ? 0.12 : 0.075, start + 1.05);
+          voice.gain.exponentialRampToValueAtTime(0.0001, start + 2.45);
+          osc.connect(voice); voice.connect(master);
+          osc.start(start); osc.stop(start + 2.5);
+        });
+
+        // Bright treasure-bell flourish, climbing into a final golden chord.
+        [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((frequency, index) => {
+          const start = now + 0.72 + index * 0.19;
+          const osc = ctx.createOscillator();
+          const bell = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(frequency, start);
+          bell.gain.setValueAtTime(0.0001, start);
+          bell.gain.exponentialRampToValueAtTime(0.17, start + 0.025);
+          bell.gain.exponentialRampToValueAtTime(0.0001, start + 1.05);
+          osc.connect(bell); bell.connect(master);
+          osc.start(start); osc.stop(start + 1.08);
+        });
+
+        // Airy shimmer sweep for the reveal.
+        const sweep = ctx.createOscillator();
+        const sweepGain = ctx.createGain();
+        sweep.type = "triangle";
+        sweep.frequency.setValueAtTime(520, now + 0.1);
+        sweep.frequency.exponentialRampToValueAtTime(2400, now + 1.35);
+        sweepGain.gain.setValueAtTime(0.0001, now + 0.1);
+        sweepGain.gain.exponentialRampToValueAtTime(0.055, now + 0.75);
+        sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+        sweep.connect(sweepGain); sweepGain.connect(master);
+        sweep.start(now + 0.1); sweep.stop(now + 2.12);
+        return;
+      }
+
+      const notes = kind === "spin" ? [150, 230, 320] : kind === "stop" ? [115] : [440, 660, 880];
       notes.forEach((frequency, index) => {
         const start = now + index * (kind === "spin" ? 0.055 : 0.105);
         const oscillator = ctx.createOscillator();
@@ -97,7 +163,7 @@ export default function CaveQueenPage() {
         oscillator.frequency.setValueAtTime(kind === "spin" ? frequency * 1.8 : frequency, start);
         oscillator.frequency.exponentialRampToValueAtTime(frequency, start + 0.13);
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(kind === "bonus" ? 0.13 : 0.075, start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.075, start + 0.018);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + (kind === "spin" ? 0.24 : 0.34));
         oscillator.connect(gain);
         gain.connect(ctx.destination);
