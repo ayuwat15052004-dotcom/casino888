@@ -84,7 +84,7 @@ export default function CaveQueenPage() {
   const [showBigWin, setShowBigWin] = useState(false);
   const [freeSpinResult, setFreeSpinResult] = useState(0);
   const [publishedRules, setPublishedRules] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
-  const [soundOn, setSoundOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
 
   function playAdventureSound(kind: "spin" | "stop" | "win" | "scatter" | "free") {
