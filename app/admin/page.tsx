@@ -28,6 +28,12 @@ type History = {
   created_at: string;
 };
 
+type Withdrawal = {
+  id: string; user_id: string; display_name: string | null; bank_name: string;
+  account_name: string; account_number: string; amount: number;
+  status: "pending" | "approved" | "rejected"; admin_note: string | null; created_at: string;
+};
+
 type Treasury = {
   treasury_id: string;
   treasury_name: string;
@@ -35,16 +41,13 @@ type Treasury = {
   updated_at: string;
 };
 
-type SpinSettings = {
-  payout_multiplier: number; scatter_chance: number;
-  rabbit_1_chance: number; rabbit_2_chance: number; rabbit_3_chance: number; rabbit_4_chance: number;
-  rabbit_5_chance: number; rabbit_6_chance: number; rabbit_7_chance: number; rabbit_8_chance: number;
-};
 
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
+
+const LARGE_DEBIT_CONFIRMATION_THRESHOLD = 1000;
 
 const panel: React.CSSProperties = {
   background: "#172033",
@@ -89,20 +92,21 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [spinMultiplier, setSpinMultiplier] = useState("2");
-  const [rabbitChances, setRabbitChances] = useState<string[]>(Array(8).fill("9.375"));
-  const [scatterChance, setScatterChance] = useState("25");
-  const [settingsLoading, setSettingsLoading] = useState(false);
-  const [settingsSaving, setSettingsSaving] = useState(false);
-  const [raceChances, setRaceChances] = useState<string[]>(Array(8).fill("12.5"));
-  const [raceLoading, setRaceLoading] = useState(false);
-  const [raceSaving, setRaceSaving] = useState(false);
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberPhone, setNewMemberPhone] = useState("");
   const [newMemberPassword, setNewMemberPassword] = useState("");
   const [creatingMember, setCreatingMember] = useState(false);
   const [memberContacts, setMemberContacts] = useState<Record<string, MemberContact>>({});
   const [contactsLoading, setContactsLoading] = useState(false);
+  const [gameConfig, setGameConfig] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
+  const [gameConfigLoading, setGameConfigLoading] = useState(false);
+  const [dragonWinRate, setDragonWinRate] = useState(10);
+  const [dragonConfigLoading, setDragonConfigLoading] = useState(false);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
+  const [hiloConfig, setHiloConfig] = useState({ enabled: true, min: 10, max: 1000, winRate: 25 });
+  const [hiloLoading, setHiloLoading] = useState(false);
+
 
   const menu = [
     "ภาพรวม",
@@ -111,8 +115,10 @@ export default function AdminPage() {
     "เพิ่มเครดิต",
     "หักเครดิต",
     "ประวัติรายการ",
-    "ตั้งค่าเกมสล็อตกระต่าย",
-    "ตั้งค่าเกมแข่งกระต่าย",
+    "คำขอถอนเงิน",
+    "ปรับอัตราแพ้ชนะ สาวถ้ำ",
+    "ปรับอัตราแพ้ชนะ มังกร",
+    "ปรับอัตราชนะ ไฮโล",
   ];
 
   async function loadData() {
@@ -176,96 +182,115 @@ export default function AdminPage() {
     loadData();
   }, []);
 
-  async function loadRaceOdds() {
-    setRaceLoading(true);
-    setError("");
-    const { data, error: oddsError } = await supabase.from("c8_race_rabbit_odds").select("rabbit_id,win_chance").order("rabbit_id");
-    setRaceLoading(false);
-    if (oddsError) {
-      setError("โหลดอัตราชนะเกมแข่งไม่สำเร็จ: " + oddsError.message);
-      return;
-    }
-    if (data?.length === 8) setRaceChances(data.map((row: { rabbit_id: number; win_chance: number }) => String(row.win_chance)));
-    else setError("ไม่พบข้อมูลอัตราชนะครบทั้ง 8 ตัวในฐานข้อมูล");
+  async function loadWithdrawals() {
+    setWithdrawalsLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_list_withdrawals");
+    setWithdrawalsLoading(false);
+    if (rpcError) { setError("โหลดคำขอถอนเงินไม่สำเร็จ: " + rpcError.message); return; }
+    setWithdrawals(Array.isArray(data) ? data as Withdrawal[] : []);
   }
 
-  async function saveRaceOdds() {
-    const values = raceChances.map(Number);
-    if (values.some((v) => !Number.isFinite(v) || v < 0 || v > 100)) {
-      setError("อัตราชนะทุกตัวต้องอยู่ระหว่าง 0 ถึง 100%");
-      return;
-    }
-    const total = values.reduce((sum, v) => sum + v, 0);
-    if (Math.abs(total - 100) > 0.001) {
-      setError("อัตราชนะกระต่ายทั้ง 8 ตัวต้องรวมกันเท่ากับ 100% (ตอนนี้ " + total.toFixed(3) + "%)");
-      return;
-    }
-    setRaceSaving(true); setError(""); setMessage("");
-    const p_odds = values.map((win_chance, index) => ({ rabbit_id: index + 1, win_chance }));
-    const { error: saveError } = await supabase.rpc("c8_race_admin_set_odds", { p_odds });
-    setRaceSaving(false);
-    if (saveError) setError("บันทึกอัตราชนะไม่สำเร็จ: " + saveError.message);
-    else setMessage("บันทึกอัตราชนะเกมแข่งกระต่ายทั้ง 8 ตัวเรียบร้อย");
-  }
-
-  async function loadSpinSettings() {
-    setSettingsLoading(true);
-    setError("");
-    const { data, error: settingsError } = await supabase.rpc("c8_admin_get_spin_settings");
-    setSettingsLoading(false);
-    if (settingsError) {
-      setError("โหลดค่าตั้งค่าเกมไม่สำเร็จ: " + settingsError.message + " (ต้องติดตั้ง SQL ตั้งค่าเกมก่อน)");
-      return;
-    }
-    const row = Array.isArray(data) ? data[0] : data;
-    if (row && typeof row === "object" && "payout_multiplier" in row) {
-      const settings = row as SpinSettings;
-      setSpinMultiplier(String(settings.payout_multiplier));
-      setScatterChance(String(settings.scatter_chance));
-      setRabbitChances([settings.rabbit_1_chance, settings.rabbit_2_chance, settings.rabbit_3_chance, settings.rabbit_4_chance, settings.rabbit_5_chance, settings.rabbit_6_chance, settings.rabbit_7_chance, settings.rabbit_8_chance].map(String));
-    }
-  }
-
-  async function saveSpinMultiplier() {
-    setError("");
-    setMessage("");
-    const value = Number(spinMultiplier);
-    if (!Number.isFinite(value) || value < 1 || value > 100) {
-      setError("ตัวคูณต้องอยู่ระหว่าง 1x ถึง 100x");
-      return;
-    }
-    setSettingsSaving(true);
-    const { data, error: saveError } = await supabase.rpc("c8_admin_set_spin_multiplier", {
-      p_multiplier: value,
+  async function decideWithdrawal(item: Withdrawal, decision: "approved" | "rejected") {
+    const label = decision === "approved" ? "อนุมัติคำขอ" : "ปฏิเสธและคืนเครดิต";
+    if (!window.confirm(`${label} ${Number(item.amount).toLocaleString()} เครดิต ของ ${item.display_name || item.user_id} ใช่หรือไม่?`)) return;
+    setError(""); setMessage(""); setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_decide_withdrawal", {
+      p_request_id: item.id, p_decision: decision, p_admin_note: null
     });
-    setSettingsSaving(false);
-    if (saveError) {
-      setError("บันทึกตัวคูณไม่สำเร็จ: " + saveError.message);
+    setSaving(false);
+    if (rpcError) { setError("ดำเนินการไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage(decision === "approved" ? "อนุมัติคำขอถอนเงินแล้ว" : "ปฏิเสธคำขอและคืนเครดิตแล้ว");
+    await loadWithdrawals();
+    await loadData();
+  }
+
+  async function loadGameConfig() {
+    setGameConfigLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_cave_queen_config");
+    setGameConfigLoading(false);
+    if (rpcError || !data) {
+      setError("โหลดค่าตั้งค่าเกมไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบว่าได้รัน SQL migration แล้ว");
       return;
     }
-    const saved = Array.isArray(data) ? data[0] : data;
-    if (saved && typeof saved === "object" && "payout_multiplier" in saved) {
-      setSpinMultiplier(String((saved as SpinSettings).payout_multiplier));
-    }
-    setMessage("บันทึกตัวคูณเกมกระต่ายเรียบร้อย");
+    setGameConfig({
+      scatter: Number(data.scatter_probability) * 100,
+      wild: Number(data.wild_probability) * 100,
+      win: Number(data.win_probability ?? 10) * 100,
+      m3: Number(data.mult_3), m4: Number(data.mult_4),
+      m5: Number(data.mult_5), m6: Number(data.mult_6),
+    });
   }
 
-  async function saveRabbitChances() {
+  async function saveGameConfig() {
     setError(""); setMessage("");
-    const values = rabbitChances.map(Number); const scatter = Number(scatterChance);
-    if (!Number.isFinite(scatter) || scatter < 0 || scatter > 100 || values.some((v) => !Number.isFinite(v) || v < 0 || v > 100)) { setError("เปอร์เซ็นต์ต้องอยู่ระหว่าง 0 ถึง 100"); return; }
-    const total = values.reduce((a, b) => a + b, 0) + scatter;
-    if (Math.abs(total - 100) > 0.001) { setError("เปอร์เซ็นต์กระต่ายทั้ง 8 ตัวรวมกับ Scatter ต้องเท่ากับ 100% (ตอนนี้ " + total.toFixed(3) + "%)"); return; }
-    setSettingsSaving(true);
-    const args: Record<string, number> = {};
-    values.forEach((v, i) => { args["p_rabbit_" + (i + 1) + "_chance"] = v; });
-    args.p_scatter_chance = scatter;
-    const { error: saveError } = await supabase.rpc("c8_admin_set_rabbit_chances", args);
-    setSettingsSaving(false);
-    if (saveError) { setError("บันทึกอัตราออกไม่สำเร็จ: " + saveError.message); return; }
-    setMessage("บันทึกอัตราออกกระต่ายทั้ง 8 ตัวเรียบร้อย");
+    const values = [gameConfig.scatter, gameConfig.wild, gameConfig.win, gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6];
+    if (values.some((v) => !Number.isFinite(Number(v))) ||
+        gameConfig.scatter < 0 || gameConfig.scatter > 25 ||
+        gameConfig.wild < 0 || gameConfig.wild > 25 ||
+        gameConfig.scatter + gameConfig.wild > 50 || gameConfig.win < 0 || gameConfig.win > 100 ||
+        [gameConfig.m3, gameConfig.m4, gameConfig.m5, gameConfig.m6].some((v) => !Number.isInteger(Number(v)) || v < 0 || v > 1000)) {
+      setError("ค่าความน่าจะเป็นต้องอยู่ 0–25% ต่อชนิด และรวมกันไม่เกิน 50%; ตัวคูณต้องเป็นจำนวนเต็ม 0–1000");
+      return;
+    }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_cave_queen_config", {
+      p_scatter_probability: Number(gameConfig.scatter) / 100,
+      p_wild_probability: Number(gameConfig.wild) / 100,
+      p_win_probability: Number(gameConfig.win) / 100,
+      p_mult_3: Number(gameConfig.m3), p_mult_4: Number(gameConfig.m4),
+      p_mult_5: Number(gameConfig.m5), p_mult_6: Number(gameConfig.m6),
+    });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกค่าตั้งค่าไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกค่าปรับอัตราแพ้ชนะ สาวถ้ำแล้ว มีผลกับรอบถัดไป");
+    await loadGameConfig();
   }
 
+  async function loadDragonConfig() {
+    setDragonConfigLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_dragon_mahjong_config");
+    setDragonConfigLoading(false);
+    if (rpcError || !data) {
+      setError("โหลดอัตราชนะมังกรไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบว่าได้รัน SQL migration แล้ว");
+      return;
+    }
+    setDragonWinRate(Number(data.win_probability ?? 0.10) * 100);
+  }
+
+  async function saveDragonConfig() {
+    setError(""); setMessage("");
+    if (!Number.isFinite(dragonWinRate) || dragonWinRate < 0 || dragonWinRate > 100) {
+      setError("อัตราชนะต้องอยู่ระหว่าง 0–100%");
+      return;
+    }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_dragon_mahjong_config", {
+      p_win_probability: dragonWinRate / 100,
+    });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกอัตราชนะมังกรไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกอัตราแพ้ชนะเกมมังกรแล้ว มีผลกับรอบถัดไป");
+    await loadDragonConfig();
+  }
+
+  async function loadHiloConfig() {
+    setHiloLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_hilo_config");
+    setHiloLoading(false);
+    if (rpcError || !data) { setError("โหลดค่าไฮโลไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล") + " — ตรวจสอบ SQL migration"); return; }
+    setHiloConfig({ enabled: Boolean(data.enabled), min: Number(data.min_bet), max: Number(data.max_bet), winRate: Number(data.win_probability ?? 0.25) * 100 });
+  }
+
+  async function saveHiloConfig() {
+    setError(""); setMessage("");
+    if (!Number.isInteger(hiloConfig.min) || !Number.isInteger(hiloConfig.max) || hiloConfig.min < 1 || hiloConfig.max < hiloConfig.min || hiloConfig.max > 100000 || !Number.isFinite(hiloConfig.winRate) || hiloConfig.winRate < 0 || hiloConfig.winRate > 100) { setError("กำหนดช่วงแต้มเกมหรืออัตราชนะไม่ถูกต้อง"); return; }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_hilo_config", { p_enabled: hiloConfig.enabled, p_min_bet: hiloConfig.min, p_max_bet: hiloConfig.max, p_win_probability: hiloConfig.winRate / 100 });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกค่าไฮโลไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกการตั้งค่าไฮโลแล้ว");
+    await loadHiloConfig();
+  }
   async function loadMemberContacts() {
     setContactsLoading(true);
     try {
@@ -309,39 +334,22 @@ export default function AdminPage() {
   }
 
   async function createMember() {
-    setError("");
-    setMessage("");
-    if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) {
-      setError("กรุณากรอกชื่อ เบอร์โทรศัพท์ และรหัสผ่านให้ครบ");
-      return;
-    }
-    if (newMemberPassword.length < 6) {
-      setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
-      return;
-    }
+    setError(""); setMessage("");
+    if (!newMemberName.trim() || !newMemberPhone.trim() || !newMemberPassword) { setError("กรุณากรอกชื่อ เบอร์โทรศัพท์ และรหัสผ่านให้ครบ"); return; }
+    const compactPhone = newMemberPhone.replace(/[\s()-]/g, "");
+    if (!(/^(0[0-9]{9}|66[0-9]{9}|\+66[0-9]{9})$/.test(compactPhone))) { setError("เบอร์โทรศัพท์ไทยต้องมี 10 หลัก เช่น 0655538382 (เบอร์ที่กรอกมี " + compactPhone.replace(/\D/g, "").length + " หลัก)"); return; }
+    if (newMemberPassword.length < 6 || newMemberPassword.length > 72) { setError("รหัสผ่านต้องมี 6–72 ตัวอักษร"); return; }
     if (!window.confirm("ยืนยันสร้างบัญชีสมาชิก " + newMemberName.trim() + " ใช่หรือไม่?")) return;
     setCreatingMember(true);
     try {
-      const response = await fetch("/api/admin/create-member", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: newMemberName.trim(), phone: newMemberPhone.trim(), password: newMemberPassword }),
-      });
+      const response = await fetch("/api/admin/create-member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: newMemberName.trim(), phone: newMemberPhone.trim(), password: newMemberPassword }) });
       const result = await response.json();
-      if (!response.ok) {
-        setError(result.error || "สร้างสมาชิกไม่สำเร็จ");
-        return;
-      }
+      if (!response.ok) { setError(result.error || "สร้างสมาชิกไม่สำเร็จ"); return; }
       setMessage("สร้างสมาชิก " + newMemberName.trim() + " สำเร็จ เบอร์โทร: " + result.user.phone);
-      setNewMemberName("");
-      setNewMemberPhone("");
-      setNewMemberPassword("");
+      setNewMemberName(""); setNewMemberPhone(""); setNewMemberPassword("");
       await loadData();
-    } catch {
-      setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
-    } finally {
-      setCreatingMember(false);
-    }
+    } catch { setError("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+    finally { setCreatingMember(false); }
   }
 
   async function adjustBalance(kind: "credit" | "debit") {
@@ -390,6 +398,16 @@ export default function AdminPage() {
 
     if (!confirmed) return;
 
+    if (kind === "debit" && value >= LARGE_DEBIT_CONFIRMATION_THRESHOLD) {
+      const typedAmount = window.prompt(
+        `รายการหักเครดิตจำนวน ${value.toLocaleString()} เครดิต ถือเป็นรายการยอดสูง\nยอดสมาชิกก่อนหัก: ${Number(member.coins).toLocaleString()} เครดิต\nยอดคงเหลือหลังหัก: ${(Number(member.coins) - value).toLocaleString()} เครดิต\n\nเพื่อยืนยัน ให้พิมพ์จำนวน ${value} แล้วกดตกลง`
+      );
+      if (typedAmount !== String(value)) {
+        setError("ยกเลิกรายการ: จำนวนที่ยืนยันไม่ตรงกัน");
+        return;
+      }
+    }
+
     setSaving(true);
 
     const rpcName =
@@ -434,8 +452,9 @@ export default function AdminPage() {
     <main
       style={{
         minHeight: "100vh",
-        background: "#0b1120",
-        color: "#f8fafc",
+        background: "linear-gradient(135deg, #3b0a0a 0%, #7f1d1d 28%, #b45309 58%, #d4a017 78%, #450a0a 100%)",
+        backgroundAttachment: "fixed",
+        color: "#fff7ed",
         padding: 20,
         fontFamily: "Arial, sans-serif",
       }}
@@ -443,7 +462,7 @@ export default function AdminPage() {
       <div style={{ maxWidth: 1100, margin: "auto" }}>
         <header>
           <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
-          <p style={{ color: "#94a3b8" }}>ระบบผู้ดูแลระบบ</p>
+          <p style={{ color: "#ffffff", background: "#000000", display: "inline-block", padding: "8px 14px", borderRadius: 8, border: "1px solid #333333" }}>ระบบผู้ดูแลระบบ</p>
         </header>
 
         <nav
@@ -462,14 +481,32 @@ export default function AdminPage() {
                 setError("");
                 setMessage("");
                 if (item === "บัญชีสมาชิก") void loadMemberContacts();
-                if (item === "ตั้งค่าเกมสล็อตกระต่าย") void loadSpinSettings();
-                if (item === "ตั้งค่าเกมแข่งกระต่าย") void loadRaceOdds();
+                if (item === "ปรับอัตราแพ้ชนะ สาวถ้ำ") void loadGameConfig();
+                if (item === "ปรับอัตราแพ้ชนะ มังกร") void loadDragonConfig();
+                if (item === "ปรับอัตราชนะ ไฮโล") void loadHiloConfig();
+                if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
                 ...button,
                 background:
-                  active === item ? "#0284c7" : "#172033",
-                border: "1px solid #334155",
+                  item === "ปรับอัตราชนะ ไฮโล" ? "linear-gradient(135deg, #fff176 0%, #facc15 45%, #d97706 100%)"
+                    : item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#d4a017"
+                    : item === "บัญชีสมาชิก" || item === "หักเครดิต" ? "#b91c1c"
+                    : item === "สร้างสมาชิก" || item === "เพิ่มเครดิต" ? "#15803d"
+                    : item === "ประวัติรายการ" ? "#1d4ed8"
+                    : item === "คำขอถอนเงิน" ? "#92400e"
+                    : active === item ? "#0284c7" : "#172033",
+                color: item === "ปรับอัตราชนะ ไฮโล" || item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#422006" : "#ffffff",
+                border:
+                  item === "ปรับอัตราชนะ ไฮโล" ? "1px solid #fef08a"
+                    : item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "1px solid #facc15"
+                    : item === "บัญชีสมาชิก" || item === "หักเครดิต" ? "1px solid #ef4444"
+                    : item === "สร้างสมาชิก" || item === "เพิ่มเครดิต" ? "1px solid #22c55e"
+                    : item === "ประวัติรายการ" ? "1px solid #3b82f6"
+                    : item === "คำขอถอนเงิน" ? "1px solid #b45309"
+                    : "1px solid #334155",
+                boxShadow: item === "ปรับอัตราชนะ ไฮโล" ? "0 0 8px #facc15, 0 0 18px #eab308, inset 0 0 10px rgba(255,255,255,0.28)" : undefined,
+                textShadow: item === "ปรับอัตราชนะ ไฮโล" ? "0 0 8px rgba(255,245,157,0.9)" : undefined,
               }}
             >
               {item}
@@ -512,6 +549,14 @@ export default function AdminPage() {
                     </h2>
                     <p style={{ color: "#64748b", fontSize: 12 }}>
                       {treasury?.treasury_name || "CASINO888 Main Treasury"}
+                    </p>
+                  </div>
+
+                  <div style={panel}>
+                    <p style={{ color: "#94a3b8" }}>ยอดเงินสำรองสำหรับการถอน</p>
+                    <h2 style={{ color: "#4ade80" }}>18,676 บาท</h2>
+                    <p style={{ color: "#64748b", fontSize: 12 }}>
+                      วงเงินที่ตั้งไว้สำหรับการถอน
                     </p>
                   </div>
 
@@ -586,6 +631,22 @@ export default function AdminPage() {
                 </div>
                 {members.length === 0 && <p>ยังไม่มีสมาชิก</p>}
                 <button type="button" onClick={() => void loadMemberContacts()} disabled={contactsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>{contactsLoading ? "กำลังโหลดเบอร์โทร..." : "รีเฟรชเบอร์โทรสมาชิก"}</button>
+              </section>
+            )}
+
+            {active === "สร้างสมาชิก" && (
+              <section style={{ ...panel, maxWidth: 520 }}>
+                <h3>สร้างบัญชีสมาชิกใหม่</h3>
+                <p style={{ color: "#94a3b8" }}>แอดมินสร้างบัญชีด้วยเบอร์โทรศัพท์และกำหนดรหัสผ่านให้สมาชิกได้จากหน้านี้ บัญชีใหม่เริ่มต้น 0 เครดิต</p>
+                <label>ชื่อที่แสดง</label>
+                <input maxLength={40} value={newMemberName} onChange={event => setNewMemberName(event.target.value)} placeholder="ชื่อสมาชิก" style={field} />
+                <label>เบอร์โทรศัพท์</label>
+                <input type="tel" inputMode="tel" autoComplete="tel" value={newMemberPhone} onChange={event => setNewMemberPhone(event.target.value)} placeholder="0655538382" style={field} />
+                <p style={{ color: "#94a3b8", fontSize: 12, marginTop: -10 }}>กรอกเบอร์มือถือไทย 10 หลัก ไม่ต้องใส่รหัสประเทศ เช่น 0655538382</p>
+                <label>รหัสผ่าน (6–72 ตัวอักษร)</label>
+                <input type="password" autoComplete="new-password" value={newMemberPassword} onChange={event => setNewMemberPassword(event.target.value)} placeholder="กำหนดรหัสผ่านให้สมาชิก" style={field} />
+                <button disabled={creatingMember} onClick={createMember} style={{ ...button, width: "100%", background: "#15803d", opacity: creatingMember ? 0.6 : 1 }}>{creatingMember ? "กำลังสร้างบัญชี..." : "สร้างบัญชีสมาชิก"}</button>
+                <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 12 }}>บัญชีใหม่เริ่มต้น 0 เครดิต</p>
               </section>
             )}
 
@@ -680,72 +741,84 @@ export default function AdminPage() {
               </section>
             )}
 
-            {active === "สร้างสมาชิก" && (
-              <section style={{ ...panel, maxWidth: 520 }}>
-                <h3>สร้างบัญชีสมาชิกใหม่</h3>
-                <p style={{ color: "#94a3b8" }}>แอดมินสร้างบัญชีด้วยเบอร์โทรศัพท์และกำหนดรหัสผ่านให้สมาชิกได้จากหน้านี้ บัญชีใหม่เริ่มต้น 0 เครดิต</p>
-                <label>ชื่อที่แสดง</label>
-                <input maxLength={40} value={newMemberName} onChange={event => setNewMemberName(event.target.value)} placeholder="ชื่อสมาชิก" style={field} />
-                <label>เบอร์โทรศัพท์</label>
-                <input type="tel" inputMode="tel" autoComplete="tel" value={newMemberPhone} onChange={event => setNewMemberPhone(event.target.value)} placeholder="08XXXXXXXX" style={field} />
-                <label>รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
-                <input type="password" autoComplete="new-password" value={newMemberPassword} onChange={event => setNewMemberPassword(event.target.value)} placeholder="กำหนดรหัสผ่านให้สมาชิก" style={field} />
-                <button disabled={creatingMember} onClick={createMember} style={{ ...button, width: "100%", background: "#15803d", opacity: creatingMember ? 0.6 : 1 }}>
-                  {creatingMember ? "กำลังสร้างบัญชี..." : "สร้างบัญชีสมาชิก"}
-                </button>
-                <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 12 }}>หมายเหตุ: บัญชีจะยืนยันเบอร์โทรโดยแอดมิน ไม่ต้องส่ง OTP SMS ขณะสร้าง</p>
-              </section>
-            )}
-
-            {active === "ตั้งค่าเกมสล็อตกระต่าย" && (
-              <section style={{ ...panel, maxWidth: 520 }}>
-                <h3>ตั้งค่าเกมสล็อตกระต่าย</h3>
-                <p style={{ color: "#94a3b8" }}>ตั้งค่าตัวคูณรางวัลและอัตราออกของสัญลักษณ์ในเกมสล็อต</p>
-                {settingsLoading ? <p>กำลังโหลดค่าตั้งค่าเกม...</p> : (
-                  <>
-                    <label htmlFor="spin-multiplier">ตัวคูณรางวัล (1x–100x)</label>
-                    <input id="spin-multiplier" type="number" min="1" max="100" step="0.01" value={spinMultiplier} onChange={(event) => setSpinMultiplier(event.target.value)} style={field} />
-                    <button disabled={settingsSaving} onClick={saveSpinMultiplier} style={{ ...button, width: "100%" }}>{settingsSaving ? "กำลังบันทึก..." : "บันทึกตัวคูณ"}</button>
-                    <hr style={{ borderColor: "#334155", margin: "22px 0" }} />
-                    <h3>อัตราออกของสัญลักษณ์</h3>
-                    <label>Scatter (%)</label>
-                    <input type="number" min="0" max="100" step="0.001" value={scatterChance} onChange={(event) => setScatterChance(event.target.value)} style={field} />
-                    {rabbitChances.map((value, index) => (
-                      <div key={index}>
-                        <label>กระต่ายตัวที่ {index + 1} (%)</label>
-                        <input type="number" min="0" max="100" step="0.001" value={value} onChange={(event) => setRabbitChances((old) => old.map((v, i) => i === index ? event.target.value : v))} style={field} />
-                      </div>
-                    ))}
-                    <p style={{ color: "#94a3b8" }}>รวมปัจจุบัน: {(rabbitChances.reduce((sum, value) => sum + (Number(value) || 0), Number(scatterChance) || 0)).toFixed(3)}%</p>
-                    <button disabled={settingsSaving} onClick={saveRabbitChances} style={{ ...button, width: "100%", background: "#15803d" }}>{settingsSaving ? "กำลังบันทึก..." : "บันทึกอัตราชนะ"}</button>
-                  </>
-                )}
-                <button onClick={loadSpinSettings} disabled={settingsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>โหลดค่าปัจจุบันอีกครั้ง</button>
-              </section>
-            )}
-
-            {active === "ตั้งค่าเกมแข่งกระต่าย" && (
+            {active === "ปรับอัตราแพ้ชนะ สาวถ้ำ" && (
               <section style={{ ...panel, maxWidth: 650 }}>
-                <div style={{ marginBottom: 18, padding: 14, borderRadius: 10, background: "#0b1120", border: "1px solid #0ea5e9" }}>
-                  <h3 style={{ marginTop: 0 }}>จัดการรอบการแข่งขัน</h3>
-                  <p style={{ color: "#94a3b8" }}>สร้างรอบใหม่ เปิดรับเดิมพัน เริ่มการแข่งขัน และปิดรอบเพื่อจ่ายรางวัล</p>
-                  <a href="/admin/race" style={{ ...button, display: "inline-block", textDecoration: "none", background: "#15803d", fontWeight: 700 }}>ไปหน้าจัดการรอบ / เปิดรับเดิมพัน →</a>
+                <h3>ตั้งค่าเกม CAVE QUEEN – สาวถ้ำมหาสมบัติ</h3>
+                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสได้ผลรอบที่มีรางวัล ใช้กับสมาชิกทุกบัญชี รวมฟรีสปิน และแสดงอัตรานี้ในหน้าเกม ค่าจะมีผลกับรอบใหม่หลังบันทึก</p>
+                {gameConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>โอกาสออกผลรอบที่จ่ายรางวัล (%)</label>
+                  <input type="number" min="0" max="100" step="0.1" value={gameConfig.win} onChange={e => setGameConfig(v => ({ ...v, win: Number(e.target.value) }))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่าเดิม 5% · ปรับได้ตั้งแต่ 0% ถึง 100% · บันทึกผ่านระบบผู้ดูแลและมีผลกับรอบใหม่</p>
+                  <button type="button" disabled={saving || gameConfigLoading} onClick={() => void saveGameConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราแพ้ชนะเกมสาวถ้ำ"}</button>
+                  <p style={{ color: "#94a3b8", fontSize: 12 }}>อัตรานี้ใช้กับทุกบัญชี รวมถึงฟรีสปิน และแสดงในหน้าเกมสมาชิก</p>
+                </>}
+              </section>
+            )}
+
+            {active === "ปรับอัตราแพ้ชนะ มังกร" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ตั้งค่าเกม DRAGON MAHJONG 1024</h3>
+                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสได้ผลรอบที่มีรางวัล ใช้กับสมาชิกทุกบัญชี รวมฟรีสปิน และแสดงอัตรานี้ในหน้าเกม ค่าจะมีผลกับรอบใหม่หลังบันทึก</p>
+                {dragonConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>โอกาสออกผลรอบที่จ่ายรางวัล (%)</label>
+                  <input type="number" min="0" max="100" step="0.1" value={dragonWinRate} onChange={e => setDragonWinRate(Number(e.target.value))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ค่าเริ่มต้น 10% · ปรับได้ตั้งแต่ 0% ถึง 100% · บันทึกผ่านระบบผู้ดูแลและมีผลกับรอบใหม่</p>
+                  <button type="button" disabled={saving} onClick={() => void saveDragonConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราแพ้ชนะเกมมังกร"}</button>
+                </>}
+              </section>
+            )}
+
+            {active === "ปรับอัตราชนะ ไฮโล" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ROYAL HILO – IMPERIAL DICE</h3>
+                <p style={{ color: "#94a3b8" }}>ตั้งค่าการเปิดโต๊ะ ช่วงเดิมพัน และอัตราชนะของแต้มเกม ซึ่งแยกจากเครดิตบัญชีหลัก ไม่มีมูลค่าเงินสดและถอนไม่ได้</p>
+                {hiloLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>สถานะโต๊ะไฮโล</label>
+                  <select value={hiloConfig.enabled ? "on" : "off"} onChange={e => setHiloConfig(v => ({ ...v, enabled: e.target.value === "on" }))} style={field}>
+                    <option value="on">เปิดให้เล่น</option><option value="off">ปิดปรับปรุง</option>
+                  </select>
+                  <label>เดิมพันขั้นต่ำ (แต้มเกม)</label>
+                  <input type="number" min="1" max="100000" step="1" value={hiloConfig.min} onChange={e => setHiloConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
+                  <label>เดิมพันสูงสุด (แต้มเกม)</label>
+                  <input type="number" min="1" max="100000" step="1" value={hiloConfig.max} onChange={e => setHiloConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
+                  <label>อัตราชนะ (%)</label>
+                  <input type="number" min="0" max="100" step="0.1" value={hiloConfig.winRate} onChange={e => setHiloConfig(v => ({ ...v, winRate: Number(e.target.value) }))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ปรับได้ 0–100% มีผลกับรอบใหม่ และแสดงเป็นโหมดแต้มเกม</p>
+                  <button type="button" disabled={saving || hiloLoading} onClick={() => void saveHiloConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าไฮโล"}</button>
+                </>}
+              </section>
+            )}
+            {active === "คำขอถอนเงิน" && (
+              <section style={panel}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                  <h3>คำขอถอนเงินจากสมาชิก ({withdrawals.length})</h3>
+                  <button type="button" onClick={() => void loadWithdrawals()} disabled={withdrawalsLoading} style={button}>{withdrawalsLoading ? "กำลังโหลด..." : "รีเฟรชคำขอ"}</button>
                 </div>
-                <h3>กำหนดอัตราชนะเกมแข่งกระต่าย 8 ตัว</h3>
-                <p style={{ color: "#94a3b8" }}>ปรับโอกาสชนะของกระต่ายแต่ละตัวได้โดยตรงจากฐานข้อมูล อัตรารวมทั้ง 8 ตัวต้องเท่ากับ 100% (ไม่มี Scatter)</p>
-                {raceLoading ? <p>กำลังโหลดอัตราชนะ...</p> : (
-                  <>
-                    {raceChances.map((value, index) => (
-                      <div key={index}>
-                        <label>🐰 กระต่ายตัวที่ {index + 1} (%)</label>
-                        <input type="number" min="0" max="100" step="0.01" value={value} onChange={(event) => setRaceChances((old) => old.map((v, i) => i === index ? event.target.value : v))} style={field} />
-                      </div>
-                    ))}
-                    <p style={{ color: Math.abs(raceChances.reduce((sum, value) => sum + (Number(value) || 0), 0) - 100) < 0.001 ? "#86efac" : "#fbbf24" }}>รวมปัจจุบัน: {raceChances.reduce((sum, value) => sum + (Number(value) || 0), 0).toFixed(3)}%</p>
-                    <button disabled={raceSaving || raceLoading} onClick={saveRaceOdds} style={{ ...button, width: "100%", background: "#15803d" }}>{raceSaving ? "กำลังบันทึก..." : "บันทึกอัตราชนะเกมแข่ง"}</button>
-                  </>
+                {withdrawalsLoading ? <p>กำลังโหลดคำขอถอนเงิน...</p> : withdrawals.length === 0 ? <p style={{color:"#94a3b8"}}>ยังไม่มีคำขอถอนเงิน</p> : (
+                  <div style={{overflowX:"auto"}}>
+                    <table style={{...tableStyle,minWidth:900}}>
+                      <thead><tr>
+                        <th style={thStyle}>วันเวลา</th><th style={thStyle}>สมาชิก</th>
+                        <th style={thStyle}>ธนาคาร</th><th style={thStyle}>ชื่อบัญชี</th>
+                        <th style={thStyle}>เลขบัญชี</th><th style={thStyle}>จำนวน</th>
+                        <th style={thStyle}>สถานะ</th><th style={thStyle}>จัดการ</th>
+                      </tr></thead>
+                      <tbody>{withdrawals.map(item => (
+                        <tr key={item.id}>
+                          <td style={tdStyle}>{new Date(item.created_at).toLocaleString("th-TH")}</td>
+                          <td style={tdStyle}>{item.display_name || item.user_id}</td>
+                          <td style={tdStyle}>{item.bank_name}</td>
+                          <td style={tdStyle}>{item.account_name}</td>
+                          <td style={tdStyle}>{item.account_number}</td>
+                          <td style={tdStyle}>{Number(item.amount).toLocaleString()}</td>
+                          <td style={{...tdStyle,color:item.status==="pending"?"#fbbf24":item.status==="approved"?"#86efac":"#fca5a5"}}>{item.status==="pending"?"รอตรวจสอบ":item.status==="approved"?"อนุมัติแล้ว":"ปฏิเสธ"}</td>
+                          <td style={tdStyle}>{item.status==="pending" ? <div style={{display:"flex",gap:6}}><button disabled={saving} onClick={() => void decideWithdrawal(item,"approved")} style={{...button,background:"#15803d",padding:"8px 10px"}}>อนุมัติ</button><button disabled={saving} onClick={() => void decideWithdrawal(item,"rejected")} style={{...button,background:"#b91c1c",padding:"8px 10px"}}>ปฏิเสธ</button></div> : (item.admin_note || "-")}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
                 )}
-                <button onClick={loadRaceOdds} disabled={raceLoading || raceSaving} style={{ ...button, marginTop: 12, background: "#334155" }}>โหลดอัตราชนะปัจจุบันอีกครั้ง</button>
+                <p style={{color:"#94a3b8",fontSize:12,marginTop:12}}>เมื่อปฏิเสธ ระบบคืนเครดิตเข้ายอดสมาชิกโดยอัตโนมัติ การอนุมัติเป็นการเปลี่ยนสถานะคำขอในระบบเท่านั้น</p>
               </section>
             )}
 
@@ -762,6 +835,7 @@ export default function AdminPage() {
                         <th style={thStyle}>จำนวน</th>
                         <th style={thStyle}>ก่อนทำรายการ</th>
                         <th style={thStyle}>หลังทำรายการ</th>
+                        <th style={thStyle}>ผู้ดำเนินการ (Admin ID)</th>
                         <th style={thStyle}>หมายเหตุ</th>
                       </tr>
                     </thead>
@@ -786,6 +860,7 @@ export default function AdminPage() {
                           <td style={tdStyle}>
                             {Number(item.balance_after).toLocaleString()}
                           </td>
+                          <td style={tdStyle}>{item.actor_id || "ไม่ระบุ"}</td>
                           <td style={tdStyle}>{item.note || "-"}</td>
                         </tr>
                       ))}
