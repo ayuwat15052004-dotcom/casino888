@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 const supabase=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
@@ -9,11 +9,34 @@ const bets=[{id:"high",name:"สูง",sub:"11–17 แต้ม",icon:"☀",od
 const totals=[4,5,6,7,8,9,10,11,12,13,14,15,16,17];
 const diceFaces=["","⚀","⚁","⚂","⚃","⚄","⚅"];
 export default function HiloPage(){
+ const audioRef=useRef<AudioContext|null>(null);
+ function playSound(kind:"start"|"shake"|"win"|"lose"){
+  try{
+   const AudioCtx=window.AudioContext;
+   if(!AudioCtx)return;
+   const ctx=audioRef.current??(audioRef.current=new AudioCtx());
+   if(ctx.state==="suspended")void ctx.resume();
+   const now=ctx.currentTime;
+   const tone=(frequency:number,duration:number,volume:number,wave:OscillatorType="sine",delay=0)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=wave;osc.frequency.setValueAtTime(frequency,now+delay);
+    if(kind==="shake")osc.frequency.exponentialRampToValueAtTime(Math.max(55,frequency*.72),now+delay+duration);
+    gain.gain.setValueAtTime(.0001,now+delay);
+    gain.gain.exponentialRampToValueAtTime(volume,now+delay+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+delay);osc.stop(now+delay+duration+.02);
+   };
+   if(kind==="start"){tone(105,.22,.13,"triangle");tone(72,.32,.08,"sine",.08);}
+   else if(kind==="shake"){tone(175+Math.random()*90,.075,.045,"square");tone(82,.11,.035,"triangle",.015);}
+   else if(kind==="win"){[523,659,784,1047].forEach((n,i)=>tone(n,.42,.10,"sine",i*.105));tone(1318,.55,.055,"triangle",.32);}
+   else{tone(196,.35,.10,"triangle");tone(146,.48,.075,"sine",.12);tone(110,.55,.055,"sine",.28);}
+  }catch{}
+ }
  const [points,setPoints]=useState<number|null>(null),[min,setMin]=useState(10),[max,setMax]=useState(1000),[enabled,setEnabled]=useState(true),[winRate,setWinRate]=useState(25);
  const [bet,setBet]=useState("10"),[choice,setChoice]=useState("high"),[rolling,setRolling]=useState(false),[dice,setDice]=useState([1,2,3]),[total,setTotal]=useState<number|null>(null),[payout,setPayout]=useState(0),[message,setMessage]=useState("เลือกเดิมพันแล้วกดเขย่าลูกเต๋า"),[history,setHistory]=useState<Round[]>([]),[ready,setReady]=useState(false);
  async function refresh(){const {data,error}=await supabase.rpc("c8_hilo_get_status");if(error||!data){setMessage(error?.message||"โหลดข้อมูลไม่สำเร็จ");return;}setPoints(Number(data.points));setMin(Number(data.min_bet));setMax(Number(data.max_bet));setEnabled(Boolean(data.enabled));setWinRate(Number(data.win_probability ?? 0.25) * 100);const h=await supabase.rpc("c8_hilo_list_history");if(!h.error)setHistory((h.data||[]) as Round[]);setReady(true);}
  useEffect(()=>{let live=true;(async()=>{const {data}=await supabase.auth.getSession();if(!live)return;if(!data.session){setMessage("กรุณาเข้าสู่ระบบสมาชิกก่อน");return;}await refresh();})();return()=>{live=false};},[]);
- async function play(){const amount=Number(bet);if(!ready||rolling||!enabled)return;if(!Number.isSafeInteger(amount)||amount<min||amount>max){setMessage("เดิมพันต้องอยู่ระหว่าง "+min.toLocaleString()+" ถึง "+max.toLocaleString());return;}if((points||0)<amount){setMessage("แต้มเกมไม่เพียงพอ");return;}setRolling(true);setPayout(0);setMessage("ลูกเต๋ากำลังเขย่า…");let tick=0;const anim=window.setInterval(()=>{setDice([1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)]);tick++;if(tick>=12)window.clearInterval(anim);},75);await new Promise(r=>window.setTimeout(r,1050));const {data,error}=await supabase.rpc("c8_hilo_play",{p_bet:amount,p_bet_type:choice});window.clearInterval(anim);if(error||!data){setMessage(error?.message||"เล่นไม่สำเร็จ");setRolling(false);return;}setDice(data.dice);setTotal(Number(data.total));setPayout(Number(data.payout));setPoints(Number(data.points_after));setMessage(data.won?"ยินดีด้วย! คุณทายถูก":"รอบนี้ยังไม่ถูกรางวัล");const h=await supabase.rpc("c8_hilo_list_history");if(!h.error)setHistory((h.data||[]) as Round[]);setRolling(false);}
+ async function play(){const amount=Number(bet);if(!ready||rolling||!enabled)return;if(!Number.isSafeInteger(amount)||amount<min||amount>max){setMessage("เดิมพันต้องอยู่ระหว่าง "+min.toLocaleString()+" ถึง "+max.toLocaleString());return;}if((points||0)<amount){setMessage("แต้มเกมไม่เพียงพอ");return;}setRolling(true);playSound("start");setPayout(0);setMessage("ลูกเต๋ากำลังเขย่า…");let tick=0;const anim=window.setInterval(()=>{setDice([1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)]);playSound("shake");tick++;if(tick>=12)window.clearInterval(anim);},75);await new Promise(r=>window.setTimeout(r,1050));const {data,error}=await supabase.rpc("c8_hilo_play",{p_bet:amount,p_bet_type:choice});window.clearInterval(anim);if(error||!data){setMessage(error?.message||"เล่นไม่สำเร็จ");setRolling(false);return;}setDice(data.dice);setTotal(Number(data.total));setPayout(Number(data.payout));setPoints(Number(data.points_after));setMessage(data.won?"ยินดีด้วย! คุณทายถูก":"รอบนี้ยังไม่ถูกรางวัล");playSound(data.won?"win":"lose");const h=await supabase.rpc("c8_hilo_list_history");if(!h.error)setHistory((h.data||[]) as Round[]);setRolling(false);}
  const selected=bets.find(x=>x.id===choice)||bets[0];
  return <main className="hilo"><div className="wrap"><a className="back" href="/">← กลับหน้าสมาชิก</a><header><div className="eyebrow">CASINO888 • IMPERIAL TABLE</div><h1>ROYAL <span>HILO</span></h1><p>THE IMPERIAL DICE EXPERIENCE</p><div className="ornament">✦ ━━━━━━━━━ ◆ ━━━━━━━━━ ✦</div></header>
  <section className="table"><div className="table-ring"><div className="table-inner"><div className="table-label">ROLL THE DICE</div><div className="dice-row">{dice.map((d,i)=><div key={i} className={"die "+(rolling?"shake":"")}>{diceFaces[d]}</div>)}</div><div className="total">{total===null?"—":total}<small>{total===null?"รอผลการทอย":"แต้มรวมทั้งสามลูก"}</small></div><div className="status">{message}</div>{payout>0&&<div className="payout">+{payout.toLocaleString()} แต้มเกม</div>}</div></div></section>
