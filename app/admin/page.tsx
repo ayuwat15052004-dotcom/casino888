@@ -181,14 +181,10 @@ export default function AdminPage() {
       ? treasuryResult.data[0]
       : treasuryResult.data;
 
-    if (sampleResult.error) {
-      setError("โหลดรายการสมาชิกจำลองไม่สำเร็จ: " + sampleResult.error.message);
-      setLoading(false);
-      return;
-    }
-
+    // Sample rows are optional display-only data. Never let a sample-table
+    // permission/network error block real members, balances, or history.
     setMembers((memberResult.data || []) as Member[]);
-    setSampleMembers((sampleResult.data || []) as SimulatedMember[]);
+    setSampleMembers(sampleResult.error ? [] : (sampleResult.data || []) as SimulatedMember[]);
     setHistory((historyResult.data || []) as History[]);
     setTreasury((treasuryData || null) as Treasury | null);
     setLoading(false);
@@ -908,16 +904,6 @@ export default function AdminPage() {
           </>
         )}
 
-        <p
-          style={{
-            color: "#64748b",
-            fontSize: 12,
-            marginTop: 30,
-            textAlign: "center",
-          }}
-        >
-          เครดิตเป็นหน่วยเสมือนภายในระบบ ไม่มีมูลค่าเงินสด
-        </p>
       </div>
     </main>
   );
