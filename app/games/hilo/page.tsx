@@ -26,10 +26,27 @@ export default function HiloPage(){
     gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
     osc.connect(gain);gain.connect(ctx.destination);osc.start(now+delay);osc.stop(now+delay+duration+.02);
    };
-   if(kind==="start"){tone(105,.22,.13,"triangle");tone(72,.32,.08,"sine",.08);}
-   else if(kind==="shake"){tone(175+Math.random()*90,.075,.045,"square");tone(82,.11,.035,"triangle",.015);}
-   else if(kind==="win"){[523,659,784,1047].forEach((n,i)=>tone(n,.42,.10,"sine",i*.105));tone(1318,.55,.055,"triangle",.32);}
-   else{tone(196,.35,.10,"triangle");tone(146,.48,.075,"sine",.12);tone(110,.55,.055,"sine",.28);}
+   const rattle=(delay=0,duration=.09,volume=.18)=>{
+    const length=Math.max(1,Math.floor(ctx.sampleRate*duration));
+    const buffer=ctx.createBuffer(1,length,ctx.sampleRate),samples=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)samples[i]=(Math.random()*2-1)*(1-i/length);
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    source.buffer=buffer;filter.type="bandpass";filter.frequency.setValueAtTime(1250+Math.random()*900,now+delay);filter.Q.value=.7;
+    gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(volume,now+delay+.006);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+    source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now+delay);source.stop(now+delay+duration);
+   };
+   if(kind==="start"){
+    tone(92,.28,.16,"triangle");tone(58,.34,.10,"sine",.06);
+    rattle(.02,.18,.22);rattle(.17,.13,.16);
+   }else if(kind==="shake"){
+    rattle(0,.065,.20);tone(145+Math.random()*110,.07,.055,"square");
+   }else if(kind==="win"){
+    [523,659,784,1047,1318].forEach((n,i)=>tone(n,.38,.14,"sine",i*.095));
+    tone(1568,.48,.08,"triangle",.38);
+   }else{
+    tone(196,.35,.12,"triangle");tone(146,.48,.09,"sine",.12);tone(110,.55,.07,"sine",.28);
+   }
   }catch{}
  }
  const [points,setPoints]=useState<number|null>(null),[min,setMin]=useState(10),[max,setMax]=useState(1000),[enabled,setEnabled]=useState(true),[winRate,setWinRate]=useState(25);
