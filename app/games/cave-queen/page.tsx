@@ -245,44 +245,41 @@ export default function CaveQueenPage() {
         <footer className="cq-footer">CAVE QUEEN <span>◆</span> A CASINO888 ORIGINAL CONCEPT</footer>
       </div>
       <style jsx>{`
-        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Cinzel:wght@500;600;700;800&display=swap');
         * { box-sizing: border-box; }
-        .cq-page { min-height:100vh; padding:20px 14px 38px; color:#f8e9c7; background:radial-gradient(ellipse at 50% 8%,#398b72 0,#174c49 27%,#0b2732 66%,#030e18 100%); font-family:'Kanit',Arial,sans-serif; overflow:hidden; }
+        .cq-page { min-height:100vh; padding:20px 14px 38px; color:#fff0cf; background:radial-gradient(ellipse at 50% 0%,#397f69 0,#173f3d 32%,#0b202b 72%,#030b13 100%); font-family:Arial,'Tahoma',sans-serif; overflow:hidden; }
         .cq-shell { max-width:760px; margin:0 auto; }
         .cq-back { color:#b9d8ca; text-decoration:none; font-size:14px; }
-        .cq-heading { text-align:center; padding:18px 0 20px; }
+        .cq-heading { text-align:center; padding:22px 0 24px; }
         .cq-eyebrow { color:#8ed1bd; font:600 10px 'Cinzel',serif; letter-spacing:3px; }
-        h1 { margin:5px 0 0; font:800 clamp(36px,9vw,62px)/1 'Cinzel',serif; letter-spacing:1px; color:#f8d477; text-shadow:0 3px 0 #744317,0 6px 20px #0009; }
+        h1 { margin:7px 0 0; font:900 clamp(38px,10vw,66px)/1 Georgia,serif; letter-spacing:2px; color:#ffe08a; text-shadow:0 2px 0 #71421c,0 5px 0 #3b2918,0 10px 24px #000b; }
         h1 span { color:#f4eee0; }
         .cq-heading p { margin:7px 0 0; color:#d2b67c; letter-spacing:3px; font-size:13px; }
-        .cq-machine { position:relative; overflow:hidden; padding:clamp(10px,3vw,20px); border:3px solid #bd873b; border-radius:25px; background:linear-gradient(145deg,#1a514b,#102e35 52%,#0b252d); box-shadow:0 0 0 5px #3c2819,0 18px 50px #0009,0 0 42px #39d7b52b,inset 0 0 35px #5ac7a51c,inset 0 2px 0 #fff3; }
+        .cq-machine { position:relative; overflow:hidden; padding:clamp(10px,3vw,20px); border:3px solid #d2a34f; border-radius:24px; background:linear-gradient(145deg,#1b554b 0%,#12383a 48%,#0a202a 100%); box-shadow:0 0 0 4px #352719,0 16px 34px #0009,inset 0 1px 0 #fff5,inset 0 0 22px #8ee0bd18; }
         .cq-machine-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 3px 12px; color:#d7c69d; font:600 9px 'Cinzel',serif; letter-spacing:1px; }
         .cq-live { color:#9ce3bb; white-space:nowrap; }.cq-live i { display:inline-block;width:7px;height:7px;border-radius:50%;background:#7be4a6;box-shadow:0 0 9px #7be4a6;margin-right:5px; }
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
         .cq-round { color:#9db8aa; white-space:nowrap; }
-        .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #d3a75d; border-radius:12px; background:linear-gradient(135deg,#071c22,#153b3a); box-shadow:inset 0 0 20px #000b,0 4px 12px #0007; }
+        .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #dfbd70; border-radius:14px; background:linear-gradient(145deg,#06171e,#143d39); box-shadow:inset 0 0 12px #0009,0 4px 10px #0007; }
          .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
-        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:9px; background:radial-gradient(ellipse at 32% 18%,color-mix(in srgb,var(--symbol-tone),#fff 30%),transparent 48%),linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 15%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 2px 2px #ffffff65,inset 0 -9px 15px #0007,0 3px 5px #0009,0 0 9px color-mix(in srgb,var(--symbol-tone),transparent 70%); }
-        .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff35;border-radius:6px;pointer-events:none;box-shadow:inset 0 0 10px #fff2; }\n        .cq-cell:after { content:'';position:absolute;top:-45%;left:-70%;width:45%;height:190%;transform:rotate(28deg);background:linear-gradient(90deg,transparent,#ffffff24,transparent);pointer-events:none; }\n        .cq-cell:hover:after {left:130%;transition:left .45s ease;}\n        .cq-cell-inner { position:relative;z-index:1;filter:drop-shadow(0 4px 3px #000b) drop-shadow(0 0 5px color-mix(in srgb,var(--symbol-tone),transparent 55%)); }\n        .cq-cell span { position:relative;z-index:1; }
-        .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
+        .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 42%); border-radius:9px; background:radial-gradient(ellipse at 32% 18%,color-mix(in srgb,var(--symbol-tone),#fff 28%),transparent 48%),linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 13%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 2px #ffffff55,inset 0 -7px 12px #0006,0 2px 4px #0008; }
+        .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff35;border-radius:6px;pointer-events:none;box-shadow:inset 0 0 10px #fff2; }\n        .cq-cell:after { content:'';position:absolute;top:-45%;left:-70%;width:45%;height:190%;transform:rotate(28deg);background:linear-gradient(90deg,transparent,#ffffff24,transparent);pointer-events:none; }\n        .cq-cell:hover:after {left:130%;transition:left .45s ease;}\n        .cq-cell-inner { position:relative;z-index:1; }\n        .cq-cell span { position:relative;z-index:1; }
+        .cq-cell-inner { width:67%; aspect-ratio:1; }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
-        .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelSettle .24s ease-out both; }
-        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.055s; }
-        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.11s; }
-        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.165s; }
-        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.22s; }
-        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.275s; }
-        .is-spinning .cq-cell { animation:waterDrop .24s cubic-bezier(.2,.72,.22,1) both; }
-        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .11s linear infinite;opacity:.8; }
+        .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffe49a,#a85a1c 78%);color:#fff5c9; }
+        .is-spinning .cq-reel-column { animation:cqReelFlow .58s ease-in-out infinite; will-change:transform; }
+        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.07s; }
+        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.14s; }
+        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.21s; }
+        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.28s; }
+        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.35s; }
+        .is-spinning .cq-cell { animation:none; }
+        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(180deg,transparent 0%,#b9f7e512 48%,transparent 100%);opacity:.7; }
         .cq-reels { position:relative; overflow:hidden; }
-        @keyframes reelSettle { 0%{filter:blur(3px);opacity:.45} 65%{filter:blur(1px);opacity:1} 100%{filter:blur(0);opacity:1} }
-        @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 58%{opacity:.9;filter:blur(2px)} 78%{transform:translateY(7%);opacity:1;filter:blur(0)} 90%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
-        @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }
-        @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
+        @keyframes cqReelFlow { 0%,100%{transform:translateY(-3px)} 50%{transform:translateY(5px)} }
+        
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
-        .cq-bonus-active { animation: bonusPulse .45s ease-in-out 3; }
-        .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20c9; backdrop-filter:blur(3px); border-radius:14px; animation:bonusFade 1.8s ease both; }
+        .cq-bonus-active { outline:1px solid #ffe39a; outline-offset:-7px; }
+        .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20ed; border-radius:14px; animation:bonusFade 1.8s ease both; }
         .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }
         .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }
         .cq-bonus-card strong { display:block; margin:8px 0 3px; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }
@@ -290,17 +287,16 @@ export default function CaveQueenPage() {
         .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }
         @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
         @keyframes bonusFade { 0%,85%{opacity:1}100%{opacity:0;pointer-events:none} }
-        @keyframes bonusPulse { 50%{box-shadow:0 0 0 5px #f4d078,0 0 38px #f4c45c99} }
-        .cq-round-win { margin:9px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;color:#b9d8ca;font-size:11px; }
+                .cq-round-win { margin:9px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;color:#b9d8ca;font-size:11px; }
         .cq-round-win strong { color:#ffe09a;font:700 15px 'Cinzel',serif;white-space:nowrap; }.cq-round-win small {font:500 9px 'Kanit',sans-serif;color:#a9c6b5}
-        .cq-big-win { position:absolute;z-index:9;inset:0;display:grid;place-items:center;padding:18px;background:#031419e8;backdrop-filter:blur(5px); }
+        .cq-big-win { position:absolute;z-index:9;inset:0;display:grid;place-items:center;padding:18px;background:#031419f2; }
         .cq-big-win-card { width:min(96%,460px);padding:30px 16px;text-align:center;border:3px solid #ffe17c;border-radius:22px;background:radial-gradient(ellipse at top,#8b5520,#153b37 72%);box-shadow:0 0 55px #ffcf57aa,inset 0 0 28px #fff2;animation:bonusPop .4s cubic-bezier(.2,1.5,.5,1); }
         .cq-big-win-card span {display:block;color:#fff0b0;font:800 14px Cinzel,serif;letter-spacing:3px;text-shadow:0 0 16px #ffdc70}
         .cq-big-win-card small {display:block;margin:18px 0 5px;color:#d6ebd8;font-size:14px}
         .cq-big-win-card strong {display:block;color:#ffe178;font:800 clamp(48px,14vw,82px)/1.1 Cinzel,serif;text-shadow:0 4px #793b13,0 0 25px #ffd34f;overflow-wrap:anywhere}
         .cq-big-win-card b {display:block;color:#fff0c2;font:700 15px Kanit,sans-serif}
         .cq-big-win-card button {margin-top:22px;padding:10px 32px;border:1px solid #ffe49b;border-radius:24px;background:linear-gradient(#f4d77f,#bd792d);color:#35200c;font:700 14px Kanit,sans-serif;cursor:pointer}
-        .cq-total-overlay { position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:18px;background:#031419df;backdrop-filter:blur(5px); }
+        .cq-total-overlay { position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:18px;background:#031419f0; }
         .cq-total-card { width:min(94%,420px);padding:28px 16px;text-align:center;border:2px solid #f5d16d;border-radius:20px;background:radial-gradient(ellipse at top,#326e57,#102d32 72%);box-shadow:0 0 45px #f5c45c66,inset 0 0 25px #fff1;animation:bonusPop .45s cubic-bezier(.2,1.5,.5,1); }
         .cq-total-card span {display:block;color:#ffe7a4;font:700 11px Cinzel,serif;letter-spacing:2px}
         .cq-total-card small {display:block;margin:16px 0 4px;color:#c5e2d0;font-size:13px}
@@ -314,7 +310,7 @@ export default function CaveQueenPage() {
         .cq-controls { display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;align-items:center;gap:8px;margin-top:16px;padding:12px 8px;border:1px solid #b58a50;border-radius:14px;background:linear-gradient(145deg,#174c4b,#09242e); }
         .cq-wallet,.cq-free { text-align:center;min-width:0; }.cq-wallet small,.cq-free small,.cq-bet small { display:block;color:#9cc4b3;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-wallet strong { display:block;font-size:clamp(13px,3.4vw,20px);color:#ffe09a;white-space:nowrap; }.cq-wallet em {font:600 9px 'Cinzel',serif;color:#9bc7b3}
         .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet-input { width:74px; min-width:0; padding:3px 2px; border:1px solid #b58a50; border-radius:6px; background:#0b292d; color:#ffe09a; font:700 15px "Kanit",sans-serif; text-align:center; outline:none; } .cq-bet-input:disabled { opacity:.6; }.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
-        .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
+        .cq-spin { width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinPulse 1.8s ease-in-out infinite alternate}@keyframes spinPulse {from{transform:scale(1)}to{transform:scale(1.035)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
         .cq-autoplay {display:block;color:#8ee0bb;font:600 7px Cinzel,serif;letter-spacing:1px;animation:glow 1s ease-in-out infinite alternate}.cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
         .cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
