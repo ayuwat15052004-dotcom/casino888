@@ -89,7 +89,8 @@ const button: React.CSSProperties = {
 
 export default function AdminPage() {
   const [active, setActive] = useState("ภาพรวม");
-  const [members, setMembers] = useState<Member[]>([]);\n  const [sampleMembers, setSampleMembers] = useState<SimulatedMember[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [sampleMembers, setSampleMembers] = useState<SimulatedMember[]>([]);
   const [history, setHistory] = useState<History[]>([]);
   const [treasury, setTreasury] = useState<Treasury | null>(null);
   const [selectedUser, setSelectedUser] = useState("");
