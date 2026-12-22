@@ -81,6 +81,7 @@ export default function CaveQueenPage() {
   const [bonusFlash, setBonusFlash] = useState(false);
   const [freeSpinTotal, setFreeSpinTotal] = useState(0);
   const [showFreeSpinResult, setShowFreeSpinResult] = useState(false);
+  const [showBigWin, setShowBigWin] = useState(false);
   const [freeSpinResult, setFreeSpinResult] = useState(0);
   const [publishedRules, setPublishedRules] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
 
@@ -144,6 +145,7 @@ export default function CaveQueenPage() {
         const nextFreeSpins = Number(result.spins_remaining || 0);
         setGrid(next);
         setWin(payout);
+        setShowBigWin(payout > 500);
         setBalance(Number(result.coins_after || 0));
         setFreeSpins(nextFreeSpins);
         setMultiplier(Number(result.multiplier ?? 0));
@@ -169,14 +171,14 @@ export default function CaveQueenPage() {
       } finally {
         setSpinning(false);
       }
-    }, 650);
+    }, 325);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal]);
 
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
     if (spinning || freeSpins <= 0) return;
-    const timer = window.setTimeout(() => { setWin(0); setMessage("กำลังค้นหาสมบัติ..."); setSpinning(true); }, 1950);
+    const timer = window.setTimeout(() => { setWin(0); setMessage("กำลังค้นหาสมบัติ..."); setSpinning(true); }, 975);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins]);
 
@@ -187,6 +189,7 @@ export default function CaveQueenPage() {
       return;
     }
     setWin(0);
+    setShowBigWin(false);
     setMultiplier(0);
     setMessage("กำลังค้นหาสมบัติ...");
     setSpinning(true);
@@ -212,7 +215,7 @@ export default function CaveQueenPage() {
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
               {column.map((cell, row) => {
                 const meta = META[cell.symbol];
-                return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone, animationDelay: `${reel * 0.11 + row * 0.045}s` } as React.CSSProperties}>
+                return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone, animationDelay: `${reel * 0.055 + row * 0.025}s` } as React.CSSProperties}>
                   <div className="cq-cell-inner"><Icon type={cell.symbol} /></div>
                   <span>{meta.value}</span>
                 </div>;
@@ -221,6 +224,7 @@ export default function CaveQueenPage() {
           </div>
           {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ SCATTER ✦</span><strong>SCATTER!</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
           <div className="cq-round-win"><span>รอบนี้ชนะ</span><strong>+{win.toLocaleString()}</strong></div>
+          {showBigWin && <div className="cq-big-win"><div className="cq-big-win-card"><span>✦ BIG WIN ✦</span><small>ยอดชนะรอบนี้</small><strong>+{win.toLocaleString()}</strong><b>เครดิต</b><button onClick={() => setShowBigWin(false)}>รับทราบ</button></div></div>}
           <div className="cq-winbar">
             <span>{message}</span>
             <strong>{win > 0 ? `+${win.toLocaleString()} เครดิต` : freeSpins > 0 ? `ฟรีสปิน ${freeSpins} รอบ` : "GOOD LUCK, EXPLORER!"}</strong>
@@ -263,14 +267,14 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelSettle .48s ease-out both; }
-        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.11s; }
-        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.22s; }
-        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.33s; }
-        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.44s; }
-        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.55s; }
-        .is-spinning .cq-cell { animation:waterDrop .48s cubic-bezier(.2,.72,.22,1) both; }
-        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .22s linear infinite;opacity:.8; }
+        .is-spinning .cq-reel-column { animation:reelSettle .24s ease-out both; }
+        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.055s; }
+        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.11s; }
+        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.165s; }
+        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.22s; }
+        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.275s; }
+        .is-spinning .cq-cell { animation:waterDrop .24s cubic-bezier(.2,.72,.22,1) both; }
+        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .11s linear infinite;opacity:.8; }
         .cq-reels { position:relative; overflow:hidden; }
         @keyframes reelSettle { 0%{filter:blur(3px);opacity:.45} 65%{filter:blur(1px);opacity:1} 100%{filter:blur(0);opacity:1} }
         @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 58%{opacity:.9;filter:blur(2px)} 78%{transform:translateY(7%);opacity:1;filter:blur(0)} 90%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
@@ -289,6 +293,13 @@ export default function CaveQueenPage() {
         @keyframes bonusPulse { 50%{box-shadow:0 0 0 5px #f4d078,0 0 38px #f4c45c99} }
         .cq-round-win { margin:9px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;color:#b9d8ca;font-size:11px; }
         .cq-round-win strong { color:#ffe09a;font:700 15px 'Cinzel',serif;white-space:nowrap; }.cq-round-win small {font:500 9px 'Kanit',sans-serif;color:#a9c6b5}
+        .cq-big-win { position:absolute;z-index:9;inset:0;display:grid;place-items:center;padding:18px;background:#031419e8;backdrop-filter:blur(5px); }
+        .cq-big-win-card { width:min(96%,460px);padding:30px 16px;text-align:center;border:3px solid #ffe17c;border-radius:22px;background:radial-gradient(ellipse at top,#8b5520,#153b37 72%);box-shadow:0 0 55px #ffcf57aa,inset 0 0 28px #fff2;animation:bonusPop .4s cubic-bezier(.2,1.5,.5,1); }
+        .cq-big-win-card span {display:block;color:#fff0b0;font:800 14px Cinzel,serif;letter-spacing:3px;text-shadow:0 0 16px #ffdc70}
+        .cq-big-win-card small {display:block;margin:18px 0 5px;color:#d6ebd8;font-size:14px}
+        .cq-big-win-card strong {display:block;color:#ffe178;font:800 clamp(48px,14vw,82px)/1.1 Cinzel,serif;text-shadow:0 4px #793b13,0 0 25px #ffd34f;overflow-wrap:anywhere}
+        .cq-big-win-card b {display:block;color:#fff0c2;font:700 15px Kanit,sans-serif}
+        .cq-big-win-card button {margin-top:22px;padding:10px 32px;border:1px solid #ffe49b;border-radius:24px;background:linear-gradient(#f4d77f,#bd792d);color:#35200c;font:700 14px Kanit,sans-serif;cursor:pointer}
         .cq-total-overlay { position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:18px;background:#031419df;backdrop-filter:blur(5px); }
         .cq-total-card { width:min(94%,420px);padding:28px 16px;text-align:center;border:2px solid #f5d16d;border-radius:20px;background:radial-gradient(ellipse at top,#326e57,#102d32 72%);box-shadow:0 0 45px #f5c45c66,inset 0 0 25px #fff1;animation:bonusPop .45s cubic-bezier(.2,1.5,.5,1); }
         .cq-total-card span {display:block;color:#ffe7a4;font:700 11px Cinzel,serif;letter-spacing:2px}
