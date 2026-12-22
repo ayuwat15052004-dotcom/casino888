@@ -90,7 +90,6 @@ export default function DragonMahjongPage() {
   useEffect(() => {
     if (!spinning) return;
     const free = freeSpins > 0;
-    playSound("spin");
     const duration = Math.max(450, 2300 / speed);
     const timer = window.setTimeout(async () => {
       try {
@@ -127,7 +126,7 @@ export default function DragonMahjongPage() {
 
   useEffect(() => {
     if (spinning || freeSpins <= 0 || resultOpen) return;
-    const timer = window.setTimeout(() => { setMessage("มังกรกำลังนำทางสู่รางวัล..."); setSpinning(true); }, 1250);
+    const timer = window.setTimeout(() => { playSound("spin"); setMessage("มังกรกำลังนำทางสู่รางวัล..."); setSpinning(true); }, 1250);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins, resultOpen]);
 
@@ -136,7 +135,7 @@ export default function DragonMahjongPage() {
     if (!ready || spinning || freeSpins > 0 || resultOpen) return;
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 5000) { setMessage("กรอกเบทตั้งแต่ 1 ถึง 5,000 เครดิต"); return; }
     if ((balance ?? 0) < amount) { setMessage("เครดิตคงเหลือไม่เพียงพอ"); return; }
-    setWin(0); setMessage("วงล้อกำลังหมุน..."); setSpinning(true);
+    playSound("spin"); setWin(0); setMessage("วงล้อกำลังหมุน..."); setSpinning(true);
   }
 
   return <main className="dm-page">
