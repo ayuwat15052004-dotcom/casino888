@@ -93,34 +93,67 @@ export default function CaveQueenPage() {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
       const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
-      if (ctx.state === "suspended") void ctx.resume();
-      const now = ctx.currentTime;
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(kind === "spin" ? 0.16 : 0.2, now + 0.025);
-      master.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "spin" ? 0.48 : 0.9));
-      master.connect(ctx.destination);
-
-      const notes: Record<typeof kind, number[]> = {
-        spin: [82, 110, 147], stop: [196, 147], win: [392, 523, 659], scatter: [110, 220, 330, 440], free: [262, 392, 523, 784],
+      const play = () => {
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(kind === "spin" ? 0.2 : 0.24, now + 0.025);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "spin" ? 0.55 : 1.0));
+        master.connect(ctx.destination);
+        const notes: Record<typeof kind, number[]> = {
+          spin: [110, 147, 196], stop: [220, 165], win: [392, 523, 659], scatter: [110, 220, 330, 440], free: [262, 392, 523, 784],
+        };
+        notes[kind].forEach((frequency, index) => {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = now + index * (kind === "spin" ? 0.085 : 0.12);
+          oscillator.type = kind === "spin" ? "sawtooth" : "triangle";
+          oscillator.frequency.setValueAtTime(frequency, start);
+          if (kind === "spin") oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.68, start + 0.34);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.8, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+          oscillator.connect(gain);
+          gain.connect(master);
+          oscillator.start(start);
+          oscillator.stop(start + 0.34);
+        });
       };
-      notes[kind].forEach((frequency, index) => {
-        const oscillator = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const start = now + index * (kind === "spin" ? 0.075 : 0.11);
-        oscillator.type = kind === "spin" ? "sawtooth" : "triangle";
-        oscillator.frequency.setValueAtTime(frequency, start);
-        if (kind === "spin") oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.68, start + 0.32);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.7, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
-        oscillator.connect(gain);
-        gain.connect(master);
-        oscillator.start(start);
-        oscillator.stop(start + 0.3);
-      });
+      if (ctx.state === "suspended") {
+        void ctx.resume().then(play).catch(() => {});
+      } else {
+        play();
+      }
     } catch {
       // Audio is optional; a browser audio restriction must never interrupt gameplay.
+    }
+  }
+
+  function enableGameSound() {
+    setSoundOn(true);
+    try {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
+      const playTestTone = () => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(523.25, now);
+        oscillator.frequency.setValueAtTime(659.25, now + 0.12);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.34);
+      };
+      if (ctx.state === "suspended") void ctx.resume().then(playTestTone).catch(() => {});
+      else playTestTone();
+    } catch {
+      // Keep gameplay available if the device does not support Web Audio.
     }
   }
 
@@ -251,7 +284,7 @@ export default function CaveQueenPage() {
             <span className="cq-live"><i /> LIVE PLAY</span>
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
-            <button className="cq-sound-toggle" type="button" onClick={() => setSoundOn((value) => !value)} aria-label={soundOn ? "ปิดเสียงเกม" : "เปิดเสียงเกม"}>{soundOn ? "♫ SOUND ON" : "♪ SOUND OFF"}</button>
+            <button className="cq-sound-toggle" type="button" onClick={() => { if (soundOn) setSoundOn(false); else enableGameSound(); }} aria-label={soundOn ? "ปิดเสียงเกม" : "เปิดเสียงเกม"}>{soundOn ? "♫ SOUND ON" : "♪ SOUND OFF"}</button>
           </div>
           <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
