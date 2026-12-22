@@ -573,8 +573,11 @@ export default function AdminPage() {
                   </div>
 
                   <div style={panel}>
-                    <p style={{ color: "#94a3b8" }}>สมาชิกทั้งหมด</p>
-                    <h2>{members.length.toLocaleString()}</h2>
+                    <p style={{ color: "#94a3b8" }}>รายการสมาชิกในหลังบ้าน</p>
+                    <h2>{(members.length + sampleMembers.length).toLocaleString()}</h2>
+                    <p style={{ color: "#64748b", fontSize: 12 }}>
+                      บัญชีจริง {members.length.toLocaleString()} · รายการจำลอง {sampleMembers.length.toLocaleString()}
+                    </p>
                   </div>
 
                   <div style={panel}>
