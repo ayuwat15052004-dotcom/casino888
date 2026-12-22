@@ -15,6 +15,13 @@ type Member = {
   spin_count: number;
 };
 
+type SimulatedMember = {
+  id: number;
+  display_name: string;
+  phone_placeholder: string;
+  is_simulated: true;
+};
+
 type History = {
   adjustment_id: string;
   member_id: string;
@@ -82,7 +89,7 @@ const button: React.CSSProperties = {
 
 export default function AdminPage() {
   const [active, setActive] = useState("ภาพรวม");
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);\n  const [sampleMembers, setSampleMembers] = useState<SimulatedMember[]>([]);
   const [history, setHistory] = useState<History[]>([]);
   const [treasury, setTreasury] = useState<Treasury | null>(null);
   const [selectedUser, setSelectedUser] = useState("");
@@ -143,11 +150,12 @@ export default function AdminPage() {
       return;
     }
 
-    const [memberResult, historyResult, treasuryResult] =
+    const [memberResult, historyResult, treasuryResult, sampleResult] =
       await Promise.all([
         supabase.rpc("c8_admin_list_slot_members"),
         supabase.rpc("c8_admin_list_slot_adjustments"),
         supabase.rpc("c8_admin_get_treasury_balance"),
+        supabase.from("c8_admin_member_samples").select("id,display_name,phone_placeholder,is_simulated").order("id", { ascending: true }),
       ]);
 
     if (memberResult.error) {
@@ -172,7 +180,14 @@ export default function AdminPage() {
       ? treasuryResult.data[0]
       : treasuryResult.data;
 
+    if (sampleResult.error) {
+      setError("โหลดรายการสมาชิกจำลองไม่สำเร็จ: " + sampleResult.error.message);
+      setLoading(false);
+      return;
+    }
+
     setMembers((memberResult.data || []) as Member[]);
+    setSampleMembers((sampleResult.data || []) as SimulatedMember[]);
     setHistory((historyResult.data || []) as History[]);
     setTreasury((treasuryData || null) as Treasury | null);
     setLoading(false);
@@ -593,7 +608,10 @@ export default function AdminPage() {
 
             {active === "บัญชีสมาชิก" && (
               <section style={panel}>
-                <h3>บัญชีสมาชิก ({members.length})</h3>
+                <h3>บัญชีสมาชิกทั้งหมด ({members.length + sampleMembers.length} รายการ)</h3>
+                <p style={{ color: "#fbbf24", fontSize: 13, marginTop: 4 }}>
+                  สมาชิกจริง {members.length} บัญชี · ข้อมูลจำลอง {sampleMembers.length} รายการ (แยกจากบัญชีจริง ไม่มีการเข้าสู่ระบบหรือทำรายการเครดิต)
+                </p>
                 <div style={{ overflowX: "auto" }}>
                   <table style={tableStyle}>
                     <thead>
@@ -612,25 +630,39 @@ export default function AdminPage() {
                           <td style={tdStyle}>
                             {member.display_name || "ไม่ระบุชื่อ"}
                             {member.display_name === "เฮียบุ๊ค" && (
-                              <span style={{ color: "#38bdf8" }}>
-                                {" "}(@มิน)
-                              </span>
+                              <span style={{ color: "#38bdf8" }}>{" "}(@มิน)</span>
                             )}
                           </td>
-                          <td style={tdStyle}>
-                            {Number(member.coins).toLocaleString()}
-                          </td>
+                          <td style={tdStyle}>{Number(member.coins).toLocaleString()}</td>
                           <td style={tdStyle}>{member.topup_count}</td>
                           <td style={tdStyle}>{member.spin_count}</td>
                           <td style={tdStyle}>{contactsLoading ? "กำลังโหลด..." : (memberContacts[member.user_id]?.phone || "ไม่มีเบอร์ใน Auth")}</td>
-                          <td style={tdStyle}><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button type="button" onClick={() => void assignMemberPhone(member)} style={{ ...button, padding: "7px 10px", background: "#0369a1" }}>กำหนดเบอร์โทร</button><button type="button" onClick={() => void resetMemberPassword(member)} style={{ ...button, padding: "7px 10px", background: "#b45309" }}>ตั้งรหัสผ่านใหม่</button></div></td>
+                          <td style={tdStyle}>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              <button type="button" onClick={() => void assignMemberPhone(member)} style={{ ...button, padding: "7px 10px", background: "#0369a1" }}>กำหนดเบอร์โทร</button>
+                              <button type="button" onClick={() => void resetMemberPassword(member)} style={{ ...button, padding: "7px 10px", background: "#b45309" }}>ตั้งรหัสผ่านใหม่</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {sampleMembers.map((member) => (
+                        <tr key={"sample-" + member.id} style={{ background: "rgba(245,158,11,0.06)" }}>
+                          <td style={tdStyle}>
+                            {member.display_name}
+                            <span style={{ color: "#fbbf24", marginLeft: 8, fontSize: 12 }}>ข้อมูลจำลอง</span>
+                          </td>
+                          <td style={tdStyle}>—</td>
+                          <td style={tdStyle}>—</td>
+                          <td style={tdStyle}>—</td>
+                          <td style={tdStyle}>{member.phone_placeholder}</td>
+                          <td style={{ ...tdStyle, color: "#94a3b8" }}>ไม่มีบัญชีเข้าสู่ระบบ</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {members.length === 0 && <p>ยังไม่มีสมาชิก</p>}
-                <button type="button" onClick={() => void loadMemberContacts()} disabled={contactsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>{contactsLoading ? "กำลังโหลดเบอร์โทร..." : "รีเฟรชเบอร์โทรสมาชิก"}</button>
+                {members.length === 0 && sampleMembers.length === 0 && <p>ยังไม่มีรายการสมาชิก</p>}
+                <button type="button" onClick={() => void loadMemberContacts()} disabled={contactsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>{contactsLoading ? "กำลังโหลดเบอร์โทร..." : "รีเฟรชเบอร์โทรสมาชิกจริง"}</button>
               </section>
             )}
 
