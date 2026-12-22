@@ -1,45 +1,217 @@
 "use client";
 
-import { useState } from "react";
-import { RabbitGame } from "../components/RabbitGame";
-import { RabbitRaceGame } from "../components/RabbitRaceGame";
+import { useEffect, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
+
+const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 
 export default function Home() {
   const [active, setActive] = useState("ภาพรวม");
-  const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ประวัติรายการ"];
+  const [balance, setBalance] = useState<number | null>(null);
+  const [isPersonalAccount, setIsPersonalAccount] = useState(false);
+  const [balanceError, setBalanceError] = useState("กำลังตรวจสอบบัญชี...");
+  const [withdrawBank, setWithdrawBank] = useState("ธนาคารกสิกรไทย");
+  const [withdrawName, setWithdrawName] = useState("");
+  const [withdrawNumber, setWithdrawNumber] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawBusy, setWithdrawBusy] = useState(false);
+  const [withdrawMessage, setWithdrawMessage] = useState("");
+  const [withdrawError, setWithdrawError] = useState("");
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const banks = ["ธนาคารกรุงเทพ","ธนาคารกสิกรไทย","ธนาคารกรุงไทย","ธนาคารไทยพาณิชย์","ธนาคารกรุงศรีอยุธยา","ธนาคารทหารไทยธนชาต","ธนาคารออมสิน","ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร","ธนาคารซีไอเอ็มบีไทย","ธนาคารยูโอบี","ธนาคารเกียรตินาคินภัทร","ธนาคารแลนด์ แอนด์ เฮ้าส์","ธนาคารอาคารสงเคราะห์","ธนาคารอิสลามแห่งประเทศไทย"];
+
+  useEffect(() => {
+    let active = true;
+    let loading = false;
+    let refreshPending = false;
+
+    async function loadBalance() {
+      if (loading) {
+        refreshPending = true;
+        return;
+      }
+      loading = true;
+      refreshPending = false;
+      setBalanceError("กำลังตรวจสอบบัญชี...");
+      try {
+        // Read the persisted browser session first; getUser alone can briefly
+        // return no user while the SSR cookie session is being hydrated.
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (!active) return;
+        if (sessionError) throw sessionError;
+        const user = sessionData.session?.user ?? null;
+
+        if (!user) {
+          setIsPersonalAccount(false);
+          setBalance(null);
+          setBalanceError("ยังไม่ได้เข้าสู่ระบบสมาชิก");
+          return;
+        }
+
+        setIsPersonalAccount(user.id === "dbd19796-7b8f-404d-9c02-a66a52eef039");
+        const { data, error } = await supabase.rpc("c8_cave_queen_get_status");
+        if (!active) return;
+        if (error || !data) throw error || new Error("ไม่พบข้อมูลยอดเงิน");
+        setBalance(Number(data.coins ?? 0));
+        setBalanceError("");
+      } catch (error) {
+        if (!active) return;
+        setBalanceError("โหลดยอดเงินไม่สำเร็จ: " + (error instanceof Error ? error.message : "กรุณาลองใหม่"));
+      } finally {
+        loading = false;
+        // If the page became visible/focused while a request was in flight,
+        // run one more read so the member home cannot keep an older balance.
+        if (active && refreshPending) void loadBalance();
+      }
+    }
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+      void loadBalance();
+    });
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadBalance();
+    };
+    void loadBalance();
+    window.addEventListener("focus", loadBalance);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+      window.removeEventListener("focus", loadBalance);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
+  const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ถอนเงิน", "ประวัติรายการ"];
+
+  async function loadWithdrawals() {
+    const { data, error } = await supabase.rpc("c8_member_list_withdrawals");
+    if (error) { setWithdrawError(error.message); return; }
+    setWithdrawals(Array.isArray(data) ? data : []);
+  }
+
+  async function submitWithdrawal() {
+    setWithdrawError(""); setWithdrawMessage("");
+    const amount = Number(withdrawAmount);
+    if (!withdrawName.trim() || !/^[0-9]{8,20}$/.test(withdrawNumber) || !Number.isSafeInteger(amount) || amount < 100) {
+      setWithdrawError("กรุณากรอกชื่อบัญชี เลขบัญชี 8–20 หลัก และจำนวนถอนขั้นต่ำ 100");
+      return;
+    }
+    setWithdrawBusy(true);
+    const { error } = await supabase.rpc("c8_member_request_withdrawal", {
+      p_bank_name: withdrawBank,
+      p_account_name: withdrawName.trim(),
+      p_account_number: withdrawNumber,
+      p_amount: amount
+    });
+    setWithdrawBusy(false);
+    if (error) { setWithdrawError(error.message); return; }
+    setWithdrawMessage("ส่งคำขอถอนเงินแล้ว");
+    setWithdrawAmount("");
+    await loadWithdrawals();
+    const { data } = await supabase.rpc("c8_cave_queen_get_status");
+    if (data) setBalance(Number(data.coins ?? 0));
+  }
+
+  const navColors = [
+    { bg: "linear-gradient(135deg,#7c3aed,#4c1d95)", color: "#f5eaff", border: "#c4b5fd" },
+    { bg: "linear-gradient(135deg,#0f766e,#134e4a)", color: "#ccfbf1", border: "#5eead4" },
+    { bg: "linear-gradient(135deg,#be123c,#881337)", color: "#ffe4e6", border: "#fda4af" },
+    { bg: "linear-gradient(135deg,#1d4ed8,#1e3a8a)", color: "#dbeafe", border: "#93c5fd" },
+    { bg: "linear-gradient(135deg,#a16207,#713f12)", color: "#fef3c7", border: "#fcd34d" },
+    { bg: "linear-gradient(135deg,#c2410c,#7c2d12)", color: "#ffedd5", border: "#fdba74" },
+    { bg: "linear-gradient(135deg,#0e7490,#164e63)", color: "#cffafe", border: "#67e8f9" },
+  ];
+  const summaryColors = [
+    { bg: "linear-gradient(145deg,#312e81,#1e1b4b)", border: "#818cf8", label: "#c7d2fe", value: "#eef2ff" },
+    { bg: "linear-gradient(145deg,#831843,#500724)", border: "#f472b6", label: "#fbcfe8", value: "#fff1f2" },
+    { bg: "linear-gradient(145deg,#14532d,#052e16)", border: "#4ade80", label: "#bbf7d0", value: "#f0fdf4" },
+  ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0b1120", color: "#f8fafc", padding: 18, fontFamily: "Arial, sans-serif" }}>
-      <header style={{ maxWidth: 1200, margin: "auto" }}>
+    <main style={{ minHeight: "100vh", background: "linear-gradient(125deg,#10152f,#172554,#3b164f,#102f35)", backgroundSize: "300% 300%", animation: "memberHueFlow 18s ease infinite", color: "#f8fafc", padding: 24, fontFamily: "Arial, sans-serif" }}>
+      <style>{`@keyframes memberHueFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }`}</style>
+      <header style={{ maxWidth: 1100, margin: "auto" }}>
         <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
-        <p style={{ color: "#94a3b8" }}>ศูนย์รวมเกมกระต่ายและระบบสมาชิก</p>
-        <nav style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "20px 0" }}>
-          {menu.map(item => (
-            <button key={item} onClick={() => setActive(item)} style={{ padding: 11, borderRadius: 9, background: active === item ? "#0284c7" : "#172033", color: "white", border: "1px solid #334155" }}>{item}</button>
-          ))}
+        <p style={{ color: "#94a3b8" }}>ระบบจัดการบัญชีส่วนบุคคล</p>
+        <nav style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "28px 0" }}>
+          {menu.map((item, index) => {
+            const color = navColors[index];
+            return (
+              <button key={item} onClick={() => { setActive(item); if (item === "ถอนเงิน") void loadWithdrawals(); }} style={{ padding: 11, borderRadius: 9, background: color.bg, color: color.color, border: `1px solid ${color.border}`, fontWeight: 700, boxShadow: active === item ? "0 0 0 2px #ffffff, 0 8px 22px #0008" : "0 4px 12px #0005", transform: active === item ? "translateY(-2px)" : "none" }}>{item}</button>
+            );
+          })}
         </nav>
-        <h2 style={{ marginTop: 8 }}>{active}</h2>
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16, marginBottom: 20 }}>
-          {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map(item => (
-            <div key={item} style={{ background: "#172033", padding: 18, borderRadius: 14, border: "1px solid #334155" }}>
-              <p style={{ color: "#94a3b8", margin: 0 }}>{item}</p>
-              <h2>฿0.00</h2>
+        <section style={{ marginBottom: 22 }}>
+          <div style={{ display: "inline-block", padding: "12px 22px", marginBottom: 12, borderRadius: 14, background: "linear-gradient(100deg,#fef08a,#f9a8d4,#c4b5fd,#93c5fd)", border: "2px solid #fff7ed", boxShadow: "0 0 22px #f9a8d488", color: "#3b0764", fontSize: 22, fontWeight: 900, letterSpacing: 0.4, textShadow: "0 1px 0 #ffffff" }}>
+            🎮 เกมส์ของเฮียบุ๊ค
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#facc15,#fb7185,#a78bfa)", color: "#30104b", textDecoration: "none", fontWeight: 900, border: "1px solid #fef3c7", boxShadow: "0 6px 18px #0006" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
+            <a href="/games/dragon-mahjong" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#fef08a,#f59e0b,#b91c1c)", color: "#3b1609", textDecoration: "none", fontWeight: 900, border: "1px solid #fde68a", boxShadow: "0 6px 18px #0006" }}>🐉 DRAGON MAHJONG 1024 – มังกรทอง</a>
+            <a href="/games/hilo" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#f8e7b2,#b78b45,#264c3b)", color: "#24190c", textDecoration: "none", fontWeight: 900, border: "1px solid #f5d98a", boxShadow: "0 6px 18px #0006" }}>🎲 ROYAL HILO – ไฮโลจักรพรรดิ</a>
+          </div>
+        </section>
+        <a
+          href="https://line.me/ti/p/FFdUTEd3wb"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="ติดต่อแอดมิน @มิน ผ่าน LINE"
+          style={{ position: "fixed", right: 12, bottom: 12, zIndex: 50, display: "flex", alignItems: "center", gap: 6, padding: "8px 11px", borderRadius: 999, background: "linear-gradient(135deg,#06c755,#079447)", color: "#fff", textDecoration: "none", fontWeight: 800, fontSize: 12, border: "1px solid #b7f7ca", boxShadow: "0 4px 14px #0008" }}
+        >
+          <span style={{ fontSize: 15 }}>LINE</span>
+          <span>ติดต่อแอดมิน @มิน</span>
+        </a>
+        <h2>{active}</h2>
+        {balance === null && <p><a href="/member-login" style={{ color: "#38bdf8", textDecoration: "underline" }}>เข้าสู่ระบบสมาชิก (อีเมลหรือเบอร์โทรศัพท์)</a></p>}
+        {active === "ถอนเงิน" && (
+          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16 }}>
+            <div style={{ background: "linear-gradient(145deg,#3b0764,#1e1b4b)", border: "1px solid #c084fc", padding: 22, borderRadius: 14 }}>
+              <h3>ถอนเงิน</h3>
+              <p style={{ color: "#fbbf24" }}>ถอนเงินขั้นต่ำ 100</p>
+              <label>เลือกธนาคาร</label>
+              <select value={withdrawBank} onChange={e => setWithdrawBank(e.target.value)} style={{ display:"block",width:"100%",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }}>
+                {banks.map(bank => <option key={bank} value={bank}>{bank}</option>)}
+              </select>
+              <label>ชื่อบัญชี</label>
+              <input value={withdrawName} onChange={e => setWithdrawName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
+              <label>เลขบัญชี</label>
+              <input inputMode="numeric" value={withdrawNumber} onChange={e => setWithdrawNumber(e.target.value.replace(/\D/g,"").slice(0,20))} placeholder="เลขบัญชีธนาคาร" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
+              <label>จำนวนเงิน</label>
+              <input type="number" min="100" step="1" value={withdrawAmount} onChange={e => setWithdrawAmount(e.target.value)} placeholder="ขั้นต่ำ 100" style={{ display:"block",width:"100%",boxSizing:"border-box",padding:12,margin:"8px 0 16px",borderRadius:8,background:"#0b1120",color:"white",border:"1px solid #475569" }} />
+              {withdrawError && <p style={{ color:"#fca5a5" }}>{withdrawError}</p>}
+              {withdrawMessage && <p style={{ color:"#86efac" }}>{withdrawMessage}</p>}
+              <button disabled={withdrawBusy} onClick={submitWithdrawal} style={{ width:"100%",padding:13,border:0,borderRadius:9,background:"#0284c7",color:"white" }}>{withdrawBusy ? "กำลังส่งคำขอ..." : "ยืนยันถอนเงิน"}</button>
             </div>
-          ))}
+            <div style={{ background: "linear-gradient(145deg,#164e63,#082f49)", border: "1px solid #67e8f9", padding: 22, borderRadius: 14 }}>
+              <h3>ประวัติคำขอถอนเงิน</h3>
+              {withdrawals.length === 0 ? <p style={{color:"#94a3b8"}}>ยังไม่มีคำขอถอนเงิน</p> : withdrawals.map(item => (
+                <div key={item.id} style={{ borderBottom:"1px solid #334155",padding:"12px 0" }}>
+                  <strong>{Number(item.amount).toLocaleString()} เครดิต</strong>
+                  <p style={{margin:"5px 0",color:"#94a3b8"}}>{item.bank_name} · {item.account_number}</p>
+                  <p style={{margin:"5px 0",color:item.status==="approved"?"#86efac":item.status==="rejected"?"#fca5a5":"#fbbf24"}}>{item.status==="pending"?"รอตรวจสอบ":item.status==="approved"?"อนุมัติแล้ว":"ปฏิเสธ"}</p>
+                  <small style={{color:"#94a3b8"}}>{new Date(item.created_at).toLocaleString("th-TH")}</small>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
+          {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map((item, index) => {
+            const color = summaryColors[index];
+            return (
+              <div key={item} style={{ background: color.bg, border: `1px solid ${color.border}`, padding: 22, borderRadius: 14, boxShadow: "0 10px 28px #0005" }}>
+                <p style={{ color: color.label, fontWeight: 700 }}>{item}</p>
+                <h2 style={{ color: color.value }}>{item === "ยอดเงินคงเหลือ" ? (balance === null ? (balanceError || "กำลังโหลด...") : `${balance.toLocaleString()} เครดิต`) : item === "รายรับทั้งหมด" ? (isPersonalAccount ? "฿55,670.00" : "฿0.00") : (isPersonalAccount ? "฿12,321.00" : "฿0.00")}</h2>
+              </div>
+            );
+          })}
         </section>
-        <section style={{ background: "#172033", padding: 18, borderRadius: 14, marginBottom: 20 }}>
-          <h3>เลือกเล่นเกมได้ทันที</h3>
-          <p style={{ color: "#94a3b8", marginBottom: 0 }}>เกมทั้งสองอยู่ในหน้าเดียวกัน ไม่ต้องกดเปลี่ยนหน้า</p>
-        </section>
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,440px),1fr))", gap: 18, alignItems: "start" }}>
-          <div style={{ minWidth: 0, border: "1px solid #334155", borderRadius: 16, overflow: "hidden" }}>
-            <RabbitGame />
-          </div>
-          <div style={{ minWidth: 0, border: "1px solid #334155", borderRadius: 16, overflow: "hidden" }}>
-            <RabbitRaceGame />
-          </div>
+        <section style={{ background: "linear-gradient(120deg,#422006,#7c2d12,#3f1d5a)", border: "1px solid #f59e0b", padding: 22, borderRadius: 14, marginTop: 20 }}>
+          <h3>ยินดีต้อนรับสู่ CASINO888</h3>
+          <p style={{ color: "#94a3b8" }}>จัดการบัญชี ติดตามรายรับรายจ่าย และตรวจสอบยอดเงินของคุณได้ในที่เดียว</p>
+          <p style={{ color: "#fbbf24" }}>สมาชิกสามารถเข้าสู่ระบบด้วยอีเมลหรือเบอร์โทรศัพท์ที่ผูกกับบัญชี เพื่อโหลดข้อมูลยอดเงิน</p>
         </section>
       </header>
-    </div>
+    </main>
   );
 }
