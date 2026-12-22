@@ -78,6 +78,34 @@ export default function CaveQueenPage() {
   const [multiplier, setMultiplier] = useState(0);
   // Keep the same id after an uncertain network response to prevent charging twice.
   const requestIdRef = useRef<string | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  // Synthesized game SFX: no external audio files or autoplay dependency.
+  function playSound(kind: "spin" | "stop" | "win" | "bonus") {
+    try {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
+      if (ctx.state === "suspended") void ctx.resume();
+      const now = ctx.currentTime;
+      const notes = kind === "spin" ? [150, 230, 320] : kind === "stop" ? [115] : kind === "win" ? [440, 660, 880] : [330, 494, 740, 988];
+      notes.forEach((frequency, index) => {
+        const start = now + index * (kind === "spin" ? 0.055 : 0.105);
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = kind === "spin" ? "sawtooth" : "triangle";
+        oscillator.frequency.setValueAtTime(kind === "spin" ? frequency * 1.8 : frequency, start);
+        oscillator.frequency.exponentialRampToValueAtTime(frequency, start + 0.13);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(kind === "bonus" ? 0.13 : 0.075, start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + (kind === "spin" ? 0.24 : 0.34));
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(start);
+        oscillator.stop(start + (kind === "spin" ? 0.25 : 0.36));
+      });
+    } catch { /* Audio is optional; gameplay must continue if the device blocks it. */ }
+  }
   const [bonusFlash, setBonusFlash] = useState(false);
   const [freeSpinTotal, setFreeSpinTotal] = useState(0);
   const [showFreeSpinResult, setShowFreeSpinResult] = useState(false);
@@ -141,6 +169,7 @@ export default function CaveQueenPage() {
         // The server returned a valid, persisted result; the next spin gets a fresh id.
         requestIdRef.current = null;
         const payout = Number(result.payout || 0);
+        playSound(Number(result.free_spins_awarded || 0) > 0 ? "bonus" : payout > 0 ? "win" : "stop");
         const nextFreeSpins = Number(result.spins_remaining || 0);
         setGrid(next);
         setWin(payout);
@@ -186,6 +215,7 @@ export default function CaveQueenPage() {
       setMessage("เครดิตคงเหลือไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
       return;
     }
+    playSound("spin");
     setWin(0);
     setMultiplier(0);
     setMessage("กำลังค้นหาสมบัติ...");
