@@ -84,6 +84,45 @@ export default function CaveQueenPage() {
   const [showBigWin, setShowBigWin] = useState(false);
   const [freeSpinResult, setFreeSpinResult] = useState(0);
   const [publishedRules, setPublishedRules] = useState({ scatter: 4.5, wild: 6, win: 10, m3: 2, m4: 5, m5: 10, m6: 20 });
+  const [soundOn, setSoundOn] = useState(true);
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  function playAdventureSound(kind: "spin" | "stop" | "win" | "scatter" | "free") {
+    if (!soundOn || typeof window === "undefined") return;
+    try {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
+      if (ctx.state === "suspended") void ctx.resume();
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(kind === "spin" ? 0.16 : 0.2, now + 0.025);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "spin" ? 0.48 : 0.9));
+      master.connect(ctx.destination);
+
+      const notes: Record<typeof kind, number[]> = {
+        spin: [82, 110, 147], stop: [196, 147], win: [392, 523, 659], scatter: [110, 220, 330, 440], free: [262, 392, 523, 784],
+      };
+      notes[kind].forEach((frequency, index) => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + index * (kind === "spin" ? 0.075 : 0.11);
+        oscillator.type = kind === "spin" ? "sawtooth" : "triangle";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        if (kind === "spin") oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.68, start + 0.32);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.7, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+        oscillator.connect(gain);
+        gain.connect(master);
+        oscillator.start(start);
+        oscillator.stop(start + 0.3);
+      });
+    } catch {
+      // Audio is optional; a browser audio restriction must never interrupt gameplay.
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -142,6 +181,7 @@ export default function CaveQueenPage() {
         // The server returned a valid, persisted result; the next spin gets a fresh id.
         requestIdRef.current = null;
         const payout = Number(result.payout || 0);
+        playAdventureSound(Number(result.free_spins_awarded || 0) > 0 ? "scatter" : payout > 0 ? "win" : "stop");
         const nextFreeSpins = Number(result.spins_remaining || 0);
         setGrid(next);
         setWin(payout);
@@ -188,6 +228,7 @@ export default function CaveQueenPage() {
       setMessage("เครดิตคงเหลือไม่พอ ลดเดิมพันเพื่อเล่นต่อ");
       return;
     }
+    playAdventureSound("spin");
     setWin(0);
     setShowBigWin(false);
     setMultiplier(0);
@@ -210,6 +251,7 @@ export default function CaveQueenPage() {
             <span className="cq-live"><i /> LIVE PLAY</span>
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
+            <button className="cq-sound-toggle" type="button" onClick={() => setSoundOn((value) => !value)} aria-label={soundOn ? "ปิดเสียงเกม" : "เปิดเสียงเกม"}>{soundOn ? "♫ SOUND ON" : "♪ SOUND OFF"}</button>
           </div>
           <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
@@ -258,7 +300,7 @@ export default function CaveQueenPage() {
         .cq-machine-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 3px 12px; color:#d7c69d; font:600 9px 'Cinzel',serif; letter-spacing:1px; }
         .cq-live { color:#9ce3bb; white-space:nowrap; }.cq-live i { display:inline-block;width:7px;height:7px;border-radius:50%;background:#7be4a6;box-shadow:0 0 9px #7be4a6;margin-right:5px; }
         .cq-ways { color:#f0d08a; text-align:center; }.cq-ways b { color:#4ec4aa; padding:0 3px; }
-        .cq-round { color:#9db8aa; white-space:nowrap; }
+        .cq-round { color:#9db8aa; white-space:nowrap; }.cq-sound-toggle { border:1px solid #b58a50;border-radius:20px;padding:5px 9px;background:#0b292d;color:#ffe09a;font:700 8px Cinzel,serif;letter-spacing:.5px;white-space:nowrap;cursor:pointer; }.cq-sound-toggle:active { transform:scale(.96); }
         .cq-reels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:8px; border:2px solid #dfbd70; border-radius:14px; background:linear-gradient(145deg,#06171e,#143d39); box-shadow:inset 0 0 12px #0009,0 4px 10px #0007; }
          .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
         .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 42%); border-radius:9px; background:radial-gradient(ellipse at 32% 18%,color-mix(in srgb,var(--symbol-tone),#fff 28%),transparent 48%),linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 13%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 1px 2px #ffffff55,inset 0 -7px 12px #0006,0 2px 4px #0008; }
