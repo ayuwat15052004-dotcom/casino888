@@ -25,6 +25,48 @@ export default function DragonMahjongPage() {
   const [resultOpen, setResultOpen] = useState(false);
   const [round, setRound] = useState(0);
   const requestRef = useRef<string | null>(null);
+  const audioRef = useRef<AudioContext | null>(null);
+
+  function playSound(kind: "spin" | "stop" | "win" | "free") {
+    try {
+      const AudioCtor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const ctx = audioRef.current ?? (audioRef.current = new AudioCtor());
+      if (ctx.state === "suspended") void ctx.resume();
+      const now = ctx.currentTime;
+      const tone = (frequency: number, start: number, duration: number, volume: number, wave: OscillatorType = "sine", endFrequency?: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(frequency, now + start);
+        if (endFrequency) osc.frequency.exponentialRampToValueAtTime(endFrequency, now + start + duration);
+        gain.gain.setValueAtTime(0.0001, now + start);
+        gain.gain.exponentialRampToValueAtTime(volume, now + start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + start); osc.stop(now + start + duration + 0.04);
+      };
+      if (kind === "spin") {
+        tone(190, 0, 0.22, 0.055, "triangle", 95);
+        tone(520, 0.08, 0.2, 0.035, "sine", 260);
+        tone(880, 0.28, 0.28, 0.07, "sine", 620);
+        tone(1320, 0.48, 0.32, 0.045, "triangle", 900);
+      } else if (kind === "stop") {
+        tone(740, 0, 0.28, 0.08, "triangle", 520);
+        tone(1110, 0.045, 0.36, 0.045, "sine", 880);
+      } else if (kind === "win") {
+        [523, 659, 784, 1047].forEach((hz, i) => tone(hz, i * 0.085, 0.42, 0.07, "triangle"));
+        tone(1568, 0.3, 0.55, 0.035, "sine", 1175);
+      } else {
+        // Grand golden-dragon free-spin fanfare: impact, rising brass-like chord and bell cascade.
+        tone(72, 0, 0.85, 0.16, "sawtooth", 38);
+        tone(110, 0.04, 0.75, 0.09, "triangle", 55);
+        [130.81, 164.81, 196, 261.63, 329.63].forEach((hz, i) => tone(hz, 0.45 + i * 0.09, 1.65, 0.055, "sawtooth", hz * 1.5));
+        [523, 659, 784, 1047, 1319, 1568].forEach((hz, i) => tone(hz, 1.05 + i * 0.16, 1.2, 0.075, "sine"));
+        tone(1960, 2.0, 1.05, 0.035, "triangle", 1200);
+      }
+    } catch { /* Audio is optional; gameplay must continue if the device blocks sound. */ }
+  }
 
   useEffect(() => {
     let live = true;
@@ -48,6 +90,7 @@ export default function DragonMahjongPage() {
   useEffect(() => {
     if (!spinning) return;
     const free = freeSpins > 0;
+    playSound("spin");
     const duration = Math.max(450, 2300 / speed);
     const timer = window.setTimeout(async () => {
       try {
@@ -65,10 +108,11 @@ export default function DragonMahjongPage() {
         const payout = Number(data.payout || 0);
         const remaining = Number(data.spins_remaining || 0);
         setGrid(next); setWin(payout); setBalance(Number(data.coins_after || 0));
+        playSound(payout > 0 ? "win" : "stop");
         setFreeSpins(remaining); setMultiplier(Number(data.multiplier || 1));
         if (free) setFreeTotal(v => v + payout);
         if (Number(data.free_spins_awarded || 0) > 0) {
-          setFreeTotal(0); setDragon(true);
+          setFreeTotal(0); setDragon(true); playSound("free");
           window.setTimeout(() => setDragon(false), 2600);
           setMessage("มังกรทองปรากฏ! รับฟรีสปิน 12 รอบ");
         } else setMessage(payout > 0 ? "ยินดีด้วย! พบชุดสัญลักษณ์ที่ชนะ" : "ยังไม่ถูกรางวัล ลองหมุนอีกครั้ง");
