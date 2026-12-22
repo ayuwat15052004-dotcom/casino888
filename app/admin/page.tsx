@@ -15,13 +15,6 @@ type Member = {
   spin_count: number;
 };
 
-type SimulatedMember = {
-  id: number;
-  display_name: string;
-  phone_placeholder: string;
-  is_simulated: true;
-};
-
 type History = {
   adjustment_id: string;
   member_id: string;
@@ -90,7 +83,6 @@ const button: React.CSSProperties = {
 export default function AdminPage() {
   const [active, setActive] = useState("ภาพรวม");
   const [members, setMembers] = useState<Member[]>([]);
-  const [sampleMembers, setSampleMembers] = useState<SimulatedMember[]>([]);
   const [history, setHistory] = useState<History[]>([]);
   const [treasury, setTreasury] = useState<Treasury | null>(null);
   const [selectedUser, setSelectedUser] = useState("");
@@ -151,12 +143,11 @@ export default function AdminPage() {
       return;
     }
 
-    const [memberResult, historyResult, treasuryResult, sampleResult] =
+    const [memberResult, historyResult, treasuryResult] =
       await Promise.all([
         supabase.rpc("c8_admin_list_slot_members"),
         supabase.rpc("c8_admin_list_slot_adjustments"),
         supabase.rpc("c8_admin_get_treasury_balance"),
-        supabase.from("c8_admin_member_samples").select("id,display_name,phone_placeholder,is_simulated").order("id", { ascending: true }),
       ]);
 
     if (memberResult.error) {
@@ -181,10 +172,7 @@ export default function AdminPage() {
       ? treasuryResult.data[0]
       : treasuryResult.data;
 
-    // Sample rows are optional display-only data. Never let a sample-table
-    // permission/network error block real members, balances, or history.
     setMembers((memberResult.data || []) as Member[]);
-    setSampleMembers(sampleResult.error ? [] : (sampleResult.data || []) as SimulatedMember[]);
     setHistory((historyResult.data || []) as History[]);
     setTreasury((treasuryData || null) as Treasury | null);
     setLoading(false);
@@ -574,10 +562,8 @@ export default function AdminPage() {
 
                   <div style={panel}>
                     <p style={{ color: "#94a3b8" }}>รายการสมาชิกในหลังบ้าน</p>
-                    <h2>{(members.length + sampleMembers.length).toLocaleString()}</h2>
-                    <p style={{ color: "#64748b", fontSize: 12 }}>
-                      บัญชีจริง {members.length.toLocaleString()} · รายการจำลอง {sampleMembers.length.toLocaleString()}
-                    </p>
+                    <h2>{members.length.toLocaleString()}</h2>
+                    <p style={{ color: "#64748b", fontSize: 12 }}>บัญชีสมาชิกที่มีอยู่ในระบบ</p>
                   </div>
 
                   <div style={panel}>
@@ -608,10 +594,7 @@ export default function AdminPage() {
 
             {active === "บัญชีสมาชิก" && (
               <section style={panel}>
-                <h3>บัญชีสมาชิกทั้งหมด ({members.length + sampleMembers.length} รายการ)</h3>
-                <p style={{ color: "#fbbf24", fontSize: 13, marginTop: 4 }}>
-                  สมาชิกจริง {members.length} บัญชี · ข้อมูลจำลอง {sampleMembers.length} รายการ (แยกจากบัญชีจริง ไม่มีการเข้าสู่ระบบหรือทำรายการเครดิต)
-                </p>
+                <h3>บัญชีสมาชิกทั้งหมด ({members.length} รายการ)</h3>
                 <div style={{ overflowX: "auto" }}>
                   <table style={tableStyle}>
                     <thead>
@@ -645,23 +628,10 @@ export default function AdminPage() {
                           </td>
                         </tr>
                       ))}
-                      {sampleMembers.map((member) => (
-                        <tr key={"sample-" + member.id} style={{ background: "rgba(245,158,11,0.06)" }}>
-                          <td style={tdStyle}>
-                            {member.display_name}
-                            <span style={{ color: "#fbbf24", marginLeft: 8, fontSize: 12 }}>ข้อมูลจำลอง</span>
-                          </td>
-                          <td style={tdStyle}>—</td>
-                          <td style={tdStyle}>—</td>
-                          <td style={tdStyle}>—</td>
-                          <td style={tdStyle}>{member.phone_placeholder}</td>
-                          <td style={{ ...tdStyle, color: "#94a3b8" }}>ไม่มีบัญชีเข้าสู่ระบบ</td>
-                        </tr>
-                      ))}
                     </tbody>
                   </table>
                 </div>
-                {members.length === 0 && sampleMembers.length === 0 && <p>ยังไม่มีรายการสมาชิก</p>}
+                {members.length === 0 && <p>ยังไม่มีรายการสมาชิก</p>}
                 <button type="button" onClick={() => void loadMemberContacts()} disabled={contactsLoading} style={{ ...button, marginTop: 12, background: "#334155" }}>{contactsLoading ? "กำลังโหลดเบอร์โทร..." : "รีเฟรชเบอร์โทรสมาชิกจริง"}</button>
               </section>
             )}
