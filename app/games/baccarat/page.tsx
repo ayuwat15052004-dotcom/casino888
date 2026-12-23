@@ -25,6 +25,9 @@ export default function BaccaratPage() {
   const [selected, setSelected] = useState(25);
   const [bets, setBets] = useState<Record<Side, number>>(emptyBets);
   const [round, setRound] = useState<GameResult | null>(null);
+  const [pendingRound, setPendingRound] = useState<GameResult | null>(null);
+  const [shownPlayer, setShownPlayer] = useState(0);
+  const [shownBanker, setShownBanker] = useState(0);
   const [busy, setBusy] = useState(false);
   const [sound, setSound] = useState(true);
   const [notice, setNotice] = useState("เลือกฝั่งเดิมพัน แล้วกดแจกไพ่");
@@ -49,9 +52,15 @@ export default function BaccaratPage() {
       osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + duration + .03);
     } catch {}
   }
+  function cardSound() {
+    if (!sound || typeof window === "undefined") return;
+    tone(720,.045,"triangle",.055);
+    window.setTimeout(()=>tone(390,.07,"sine",.035),35);
+  }
+  function pause(ms: number) { return new Promise<void>(resolve => window.setTimeout(resolve, ms)); }
   function soundSequence(kind: "chip" | "deal" | "win" | "lose") {
     if (kind === "chip") { tone(480,.1,"triangle"); window.setTimeout(()=>tone(760,.09),55); }
-    if (kind === "deal") { tone(155,.25,"triangle",.14); window.setTimeout(()=>tone(260,.22,"triangle",.11),160); window.setTimeout(()=>tone(390,.18),320); }
+    if (kind === "deal") { tone(125,.32,"triangle",.12); window.setTimeout(()=>tone(185,.26,"triangle",.09),230); }
     if (kind === "win") [523,659,784,1047,1319].forEach((f,i)=>window.setTimeout(()=>tone(f,.34,"triangle",.12),i*115));
     if (kind === "lose") [240,196,147].forEach((f,i)=>window.setTimeout(()=>tone(f,.35,"sawtooth",.08),i*160));
   }
@@ -97,14 +106,24 @@ export default function BaccaratPage() {
         player_total:Number(data.player_total), banker_total:Number(data.banker_total),
         payout:Number(data.payout), bet_total:Number(data.bet_total), balance_after:Number(data.balance_after)
       };
-      setRound(next); setBalance(next.balance_after);
+      setBalance(next.balance_after);
+      setPendingRound(next); setShownPlayer(0); setShownBanker(0);
+      setNotice("กำลังเปิดไพ่… ลุ้นผลไปพร้อมกัน");
+      await pause(550);
+      const cardCount = Math.max(next.player_cards.length, next.banker_cards.length);
+      for (let i = 0; i < cardCount; i++) {
+        if (next.player_cards[i]) { setShownPlayer(i + 1); cardSound(); await pause(720); }
+        if (next.banker_cards[i]) { setShownBanker(i + 1); cardSound(); await pause(720); }
+      }
+      await pause(450);
+      setRound(next);
       if (next.payout > 0) soundSequence("win"); else soundSequence("lose");
       setNotice(next.payout > 0 ? `ผล ${next.winner} · รับเครดิตคืนและรางวัล ${next.payout.toLocaleString()}` : `ผล ${next.winner} · รอบนี้ไม่มีเงินรางวัล`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
     } finally { setBusy(false); requestId.current = null; }
   }
-  function nextRound() { setBets(emptyBets()); setRound(null); setNotice("เลือกเดิมพันสำหรับรอบถัดไป"); }
+  function nextRound() { setBets(emptyBets()); setRound(null); setPendingRound(null); setShownPlayer(0); setShownBanker(0); setNotice("เลือกเดิมพันสำหรับรอบถัดไป"); }
   return <main className="baccarat-shell">
     <style jsx global>{`
       *{box-sizing:border-box}.baccarat-shell{min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#087447 0%,#034b31 48%,#01281d 100%);color:#f8edc5;font-family:Georgia,'Times New Roman',serif;padding:14px 14px 30px;overflow:hidden}
@@ -121,8 +140,8 @@ export default function BaccaratPage() {
     <section className="baccarat-table">
       <div className="baccarat-heading">Baccarat</div>
       <div className="baccarat-labels"><div>PLAYER</div><div>BANKER</div></div>
-      <div className="baccarat-hands"><div className="baccarat-hand">{round?round.player_cards.map((c,i)=><CardFace key={i} card={c}/>):<div className="baccarat-empty">♠</div>}</div><div className="baccarat-hand">{round?round.banker_cards.map((c,i)=><CardFace key={i} card={c}/>):<div className="baccarat-empty">♥</div>}</div></div>
-      <div className="baccarat-score">{points?`PLAYER ${points.player} — BANKER ${points.banker}`:"PLACE YOUR BETS"}</div><div className="baccarat-divider"/>
+      <div className="baccarat-hands"><div className="baccarat-hand">{pendingRound?.player_cards.slice(0,shownPlayer).map((c,i)=><CardFace key={i} card={c}/>) || null}{!pendingRound&&<div className="baccarat-empty">♠</div>}</div><div className="baccarat-hand">{pendingRound?.banker_cards.slice(0,shownBanker).map((c,i)=><CardFace key={i} card={c}/>) || null}{!pendingRound&&<div className="baccarat-empty">♥</div>}</div></div>
+      <div className="baccarat-score">{round?`PLAYER ${round.player_total} — BANKER ${round.banker_total}`:busy?"DEALING…":"PLACE YOUR BETS"}</div><div className="baccarat-divider"/>
       <div className="baccarat-betrow">
         <button className={`baccarat-bet ${bets.PLAYER?"active":""}`} onClick={()=>addBet("PLAYER")}><strong>PLAYER</strong><small>จ่าย {payouts.PLAYER.toFixed(2)} เท่า</small><em>{bets.PLAYER.toLocaleString()}</em></button>
         <button className={`baccarat-bet ${bets.TIE?"active":""}`} onClick={()=>addBet("TIE")}><strong>TIE</strong><small>จ่าย {payouts.TIE.toFixed(2)} เท่า</small><em>{bets.TIE.toLocaleString()}</em></button>
