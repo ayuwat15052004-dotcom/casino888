@@ -1,0 +1,165 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
+
+const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+type Side = "PLAYER" | "BANKER" | "TIE";
+type Card = { rank: string; suit: string; value: number };
+type GameResult = { winner: Side; player_cards: Card[]; banker_cards: Card[]; player_total: number; banker_total: number; payout: number; bet_total: number; balance_after: number };
+const SUITS = ["♠", "♥", "♦", "♣"];
+const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+const CHIPS = [10, 25, 100, 500];
+const emptyBets = (): Record<Side, number> => ({ PLAYER: 0, BANKER: 0, TIE: 0 });
+function cardTotal(cards: Card[]) { return cards.reduce((sum, card) => sum + card.value, 0) % 10; }
+function CardFace({ card }: { card: Card }) {
+  const red = card.suit === "♥" || card.suit === "♦";
+  return <div className={`baccarat-card ${red ? "red" : "black"}`}><b>{card.rank}</b><span>{card.suit}</span><i>{card.suit}</i></div>;
+}
+
+export default function BaccaratPage() {
+  const [balance, setBalance] = useState<number | null>(null);
+  const [minBet, setMinBet] = useState(1);
+  const [maxBet, setMaxBet] = useState(5000);
+  const [payouts, setPayouts] = useState({ PLAYER: 2, BANKER: 1.95, TIE: 9 });
+  const [selected, setSelected] = useState(25);
+  const [bets, setBets] = useState<Record<Side, number>>(emptyBets);
+  const [round, setRound] = useState<GameResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [notice, setNotice] = useState("เลือกฝั่งเดิมพัน แล้วกดแจกไพ่");
+  const [admin, setAdmin] = useState(false);
+  const [settings, setSettings] = useState({ min: "1", max: "5000", player: "2", banker: "1.95", tie: "9" });
+  const [saving, setSaving] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const requestId = useRef<string | null>(null);
+  const betTotal = bets.PLAYER + bets.BANKER + bets.TIE;
+  const points = useMemo(() => round ? { player: round.player_total, banker: round.banker_total } : null, [round]);
+
+  function tone(freq: number, duration = .12, type: OscillatorType = "sine", volume = .1) {
+    if (!sound || typeof window === "undefined") return;
+    try {
+      const Ctx = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      if (!audio.current) audio.current = new Ctx();
+      const ctx = audio.current;
+      if (ctx.state === "suspended") void ctx.resume();
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + .018);
+      gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + duration);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + duration + .03);
+    } catch {}
+  }
+  function soundSequence(kind: "chip" | "deal" | "win" | "lose") {
+    if (kind === "chip") { tone(480,.1,"triangle"); window.setTimeout(()=>tone(760,.09),55); }
+    if (kind === "deal") { tone(155,.25,"triangle",.14); window.setTimeout(()=>tone(260,.22,"triangle",.11),160); window.setTimeout(()=>tone(390,.18),320); }
+    if (kind === "win") [523,659,784,1047,1319].forEach((f,i)=>window.setTimeout(()=>tone(f,.34,"triangle",.12),i*115));
+    if (kind === "lose") [240,196,147].forEach((f,i)=>window.setTimeout(()=>tone(f,.35,"sawtooth",.08),i*160));
+  }
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!auth.user) { setNotice("กรุณาเข้าสู่ระบบสมาชิกก่อนเล่น"); return; }
+      const { data, error } = await supabase.rpc("c8_baccarat_get_status");
+      if (!active) return;
+      if (error || !data) { setNotice(error?.message || "โหลดบัญชีสมาชิกไม่สำเร็จ"); return; }
+      setBalance(Number(data.balance));
+      setMinBet(Number(data.min_bet)); setMaxBet(Number(data.max_bet));
+      setPayouts({ PLAYER:Number(data.player_payout), BANKER:Number(data.banker_payout), TIE:Number(data.tie_payout) });
+      setSettings({min:String(data.min_bet),max:String(data.max_bet),player:String(data.player_payout),banker:String(data.banker_payout),tie:String(data.tie_payout)});
+      const { data: adminData } = await supabase.rpc("c8_baccarat_admin_get_config");
+      if (active && adminData) setAdmin(true);
+    })();
+    return () => { active = false; };
+  }, []);
+
+  function addBet(side: Side) {
+    if (busy || round) return;
+    if (balance === null || balance < betTotal + selected) { setNotice("ยอดเงินคงเหลือไม่เพียงพอ"); tone(145,.2,"square"); return; }
+    if (betTotal + selected > maxBet) { setNotice(`ยอดเดิมพันรวมสูงสุด ${maxBet.toLocaleString()} เครดิต`); return; }
+    setBets(v => ({...v,[side]:v[side]+selected}));
+    setNotice(`เลือกเดิมพัน ${(betTotal+selected).toLocaleString()} เครดิต · ยอดจะถูกหักเมื่อกดแจกไพ่`);
+    soundSequence("chip");
+  }
+  function clearBets() {
+    if (busy || round) return;
+    setBets(emptyBets()); setNotice("ล้างรายการเดิมพันแล้ว"); tone(320);
+  }
+  async function deal() {
+    if (busy || round || betTotal < minBet) { if (betTotal < minBet) setNotice(`เดิมพันรวมขั้นต่ำ ${minBet} เครดิต`); return; }
+    setBusy(true); setNotice("กำลังแจกไพ่และบันทึกผลเดิมพัน..."); soundSequence("deal");
+    requestId.current = crypto.randomUUID();
+    try {
+      const { data, error } = await supabase.rpc("c8_baccarat_play", {
+        p_bets: bets, p_request_id: requestId.current
+      });
+      if (error || !data) throw new Error(error?.message || "บันทึกผลการเดิมพันไม่สำเร็จ");
+      const next: GameResult = {
+        winner:data.winner, player_cards:data.player_cards, banker_cards:data.banker_cards,
+        player_total:Number(data.player_total), banker_total:Number(data.banker_total),
+        payout:Number(data.payout), bet_total:Number(data.bet_total), balance_after:Number(data.balance_after)
+      };
+      setRound(next); setBalance(next.balance_after);
+      if (next.payout > 0) soundSequence("win"); else soundSequence("lose");
+      setNotice(next.payout > 0 ? `ผล ${next.winner} · รับเครดิตคืนและรางวัล ${next.payout.toLocaleString()}` : `ผล ${next.winner} · รอบนี้ไม่มีเงินรางวัล`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
+    } finally { setBusy(false); requestId.current = null; }
+  }
+  function nextRound() { setBets(emptyBets()); setRound(null); setNotice("เลือกเดิมพันสำหรับรอบถัดไป"); }
+  async function saveSettings() {
+    const min=Number(settings.min), max=Number(settings.max), player=Number(settings.player), banker=Number(settings.banker), tie=Number(settings.tie);
+    if (![min,max,player,banker,tie].every(Number.isFinite)) { setNotice("กรุณากรอกค่าตั้งค่าให้ถูกต้อง"); return; }
+    setSaving(true);
+    const { data, error } = await supabase.rpc("c8_baccarat_admin_set_config", {
+      p_min_bet:min,p_max_bet:max,p_player_payout:player,p_banker_payout:banker,p_tie_payout:tie
+    });
+    setSaving(false);
+    if (error) { setNotice(error.message); return; }
+    setMinBet(min);setMaxBet(max);setPayouts({PLAYER:player,BANKER:banker,TIE:tie});setNotice("บันทึกอัตราจ่ายและวงเงินเรียบร้อย");
+  }
+
+  return <main className="baccarat-shell">
+    <style jsx global>{`
+      *{box-sizing:border-box}.baccarat-shell{min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#087447 0%,#034b31 48%,#01281d 100%);color:#f8edc5;font-family:Georgia,'Times New Roman',serif;padding:14px 14px 30px;overflow:hidden}
+      .baccarat-top{max-width:1100px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}.baccarat-brand{font-family:Georgia,serif;font-size:clamp(22px,4.5vw,34px);font-weight:900;letter-spacing:2.5px;color:#fff1b8;background:linear-gradient(180deg,#fffef0 0%,#ffe9a0 30%,#e9bd52 62%,#fff0b5 78%,#a87520 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 #fff2b0) drop-shadow(0 3px 0 #80551a) drop-shadow(0 6px 7px #00150d);text-shadow:0 2px 8px #000}.baccarat-sub{font:800 11px Arial,sans-serif;letter-spacing:3.2px;color:#fff0b8;margin-top:6px;text-shadow:0 1px 0 #8b6728,0 2px 5px #00170f;opacity:.98}.baccarat-tools{display:flex;gap:8px}.baccarat-tools button{border:1px solid #d6b45c;border-radius:9px;background:linear-gradient(#b82b24,#6f100f);color:white;font-size:20px;width:46px;height:42px}
+      .baccarat-table{max-width:1100px;margin:auto;border:10px solid #452111;border-radius:46% 46% 26px 26px/13% 13% 26px 26px;background:radial-gradient(ellipse at 50% 27%,#15915a 0%,#087044 34%,#005033 72%,#002c20 100%);box-shadow:inset 0 0 0 3px #e2c36c,inset 0 8px 22px #b9f0c522,inset 0 -28px 45px #00190f99,0 8px 0 #261108,0 22px 42px #000b;min-height:510px;padding:24px 20px 30px;position:relative;isolation:isolate;overflow:hidden;transform:perspective(1100px) rotateX(1.2deg)}
+      .baccarat-table:before{content:"";position:absolute;inset:9px;border-radius:inherit;pointer-events:none;z-index:-1;background:repeating-linear-gradient(117deg,#ffffff08 0 1px,#001b1208 1px 3px,transparent 3px 6px),radial-gradient(ellipse at 50% 15%,#ffffff12,transparent 58%);box-shadow:inset 0 0 35px #001b1266}
+      .baccarat-table:after{content:"";position:absolute;left:7%;right:7%;bottom:10px;height:2px;background:linear-gradient(90deg,transparent,#d9bd6a99,transparent);pointer-events:none}
+      .baccarat-heading{text-align:center;font-family:Georgia,serif;font-weight:900;font-style:italic;font-size:clamp(30px,6vw,50px);letter-spacing:2px;color:#fff2bd;background:linear-gradient(180deg,#fffdf0 0%,#ffe9a1 35%,#dcae42 68%,#fff0b2 82%,#9b6a1b 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #765018) drop-shadow(0 5px 7px #00180f);text-shadow:0 2px 1px #39250b,0 5px 12px #0009}.baccarat-labels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px auto 0;max-width:720px;text-align:center;color:#fff0b2;font:900 clamp(17px,3vw,21px) Arial,sans-serif;letter-spacing:3px;text-shadow:0 1px 0 #fff5ca,0 3px 0 #98712c,0 5px 8px #001b12}.baccarat-hands{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:720px;margin:10px auto 0;perspective:900px}.baccarat-hand{min-height:140px;display:flex;justify-content:center;align-items:center;gap:8px;border-right:1px solid #d8c47a66}.baccarat-hand:last-child{border:0}.baccarat-card{width:clamp(58px,8vw,84px);height:clamp(88px,12vw,122px);background:linear-gradient(120deg,#fff 0%,#f8f6ec 48%,#d8d3c5 100%);border:1px solid #fff;border-radius:8px;box-shadow:1px 2px 0 #aaa,2px 4px 0 #777,0 9px 16px #00170fc9,inset 0 0 0 2px #ffffffaa;display:flex;flex-direction:column;padding:7px;font:bold 20px Georgia;position:relative;transform:rotateY(-5deg) rotateX(2deg);animation:cardDeal .42s cubic-bezier(.2,.8,.2,1) both}.baccarat-card span{font-size:22px}.baccarat-card i{position:absolute;right:8px;bottom:6px;font-size:26px;font-style:normal}.baccarat-card.red{color:#bd2222}.baccarat-card.black{color:#161616}.baccarat-empty{border:1px solid #d8c47a99;border-radius:10px;width:70px;height:100px;display:grid;place-items:center;color:#d9c47d;font-size:28px;background:linear-gradient(145deg,#ffffff0d,#00190f33);box-shadow:inset 0 0 18px #00190f66,0 6px 14px #00190f66}.baccarat-score{text-align:center;color:#fff7d7;font:900 clamp(18px,3.5vw,24px) Arial,sans-serif;letter-spacing:.7px;margin:2px 0 14px;text-shadow:0 1px 0 #fff,0 3px 0 #89652c,0 5px 8px #000}.baccarat-divider{max-width:760px;margin:0 auto 14px;border-top:1px solid #e3cf8a99;border-bottom:1px solid #d7c17b33;height:12px}
+      .baccarat-betrow{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:12px;max-width:820px;margin:0 auto;perspective:800px}.baccarat-bet{border:1px solid #d8c17c;border-radius:14px;background:linear-gradient(155deg,#128454 0%,#05613e 48%,#023b29 100%);min-height:116px;color:#f6e5a7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;box-shadow:inset 0 2px 3px #ffffff33,inset 0 -10px 18px #001b1266,0 5px 0 #002719,0 9px 14px #00170f99;cursor:pointer;transition:transform .16s,filter .16s}.baccarat-bet:active{transform:translateY(3px);filter:brightness(1.12);box-shadow:inset 0 3px 10px #001b1277,0 2px 0 #002719}.baccarat-bet strong{font:900 clamp(16px,3vw,23px) Arial,sans-serif;letter-spacing:1.5px;color:#fff5cf;text-shadow:0 1px 0 #fff,0 2px 0 #96712f,0 4px 7px #001b12}.baccarat-bet small{font:12px Arial;color:#e4d59b}.baccarat-bet em{font:bold 16px Arial;color:#fff;text-shadow:0 2px 4px #000}.baccarat-bet.active{outline:3px solid #f4d36d;box-shadow:0 0 22px #f5d56a88,inset 0 2px 3px #ffffff33,inset 0 -10px 18px #001b1266,0 5px 0 #002719,0 9px 14px #00170f99}.baccarat-controls{max-width:820px;margin:18px auto 0;display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}.baccarat-chip{width:50px;height:50px;border-radius:50%;border:4px dashed #ffffffb8;box-shadow:inset 0 2px 4px #ffffff66,inset 0 -5px 8px #0008,0 5px 0 #172019,0 8px 12px #0009;color:white;font:bold 13px Arial;cursor:pointer;position:relative;text-shadow:0 1px 3px #000}.baccarat-chip:after{content:"";position:absolute;inset:5px;border:1px solid #ffffff99;border-radius:50%;box-shadow:inset 0 0 5px #0005}.baccarat-chip.active{outline:3px solid #fff2a6;transform:translateY(-5px) rotate(-8deg)}.chip-10{background:radial-gradient(circle at 32% 25%,#ff8580,#b9272b 55%,#590d12)}.chip-25{background:radial-gradient(circle at 32% 25%,#75e4a6,#138c58 55%,#06452b)}.chip-100{background:radial-gradient(circle at 32% 25%,#888,#222 55%,#050505)}.chip-500{background:radial-gradient(circle at 32% 25%,#ffe78a,#d4a51d 55%,#76500a)}.baccarat-action{border:1px solid #e4c46a;border-radius:9px;padding:12px 20px;background:linear-gradient(#b42a22,#68100e);color:#fff;font:bold 14px Arial;letter-spacing:1px;cursor:pointer}.baccarat-action:disabled{opacity:.45;cursor:not-allowed}.baccarat-money{max-width:820px;margin:12px auto 0;display:flex;justify-content:space-between;gap:12px;font:bold 14px Arial;color:#f4df9a}.baccarat-notice{text-align:center;color:#e6d59c;font:12px Arial;margin:14px auto 0;max-width:820px}
+      .baccarat-overlay{position:fixed;inset:0;z-index:20;background:#00170edb;display:grid;place-items:center;padding:20px;animation:fadeIn .25s}.baccarat-result{width:min(92vw,650px);border:4px solid #d7b95e;border-radius:22px;background:linear-gradient(145deg,#075b39,#012d20);box-shadow:0 20px 80px #000b,inset 0 0 30px #d9bd5533;text-align:center;padding:34px 20px;animation:pop .35s}.baccarat-result h2{font-family:Georgia,serif;font-weight:900;font-size:clamp(34px,8vw,66px);margin:0 0 12px;color:#fff1b5;background:linear-gradient(180deg,#fffef0 0%,#ffe9a0 36%,#d7a63d 70%,#fff0b5 86%,#94631a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #765018) drop-shadow(0 5px 8px #000)}.baccarat-result p{font:bold 20px Arial;color:#fff;margin:8px}.baccarat-result button{margin-top:18px}.baccarat-result.loss h2{background:linear-gradient(180deg,#fff2ef 0%,#ffb6a8 42%,#d45b55 72%,#ffe0d8 88%,#76201e 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.baccarat-admin{max-width:820px;margin:18px auto;padding:14px;border:1px solid #b99d59;border-radius:12px;background:#042e22;color:#f5e4b4;font:13px Arial}.baccarat-admin h3{margin:0 0 10px}.baccarat-admin-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.baccarat-admin label{display:flex;flex-direction:column;gap:5px}.baccarat-admin input{width:100%;min-width:0;padding:9px;border-radius:7px;border:1px solid #b9a36d;background:#f7f4e9;color:#1d2b23}@keyframes cardDeal{from{opacity:0;transform:translateY(-24px) rotateY(-28deg) scale(.88)}to{opacity:1;transform:rotateY(-5deg) rotateX(2deg) scale(1)}}@keyframes pop{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+      @media(max-width:600px){.baccarat-shell{padding:10px 8px 22px}.baccarat-table{padding:17px 9px 20px;min-height:425px;border-width:5px;border-radius:34% 34% 18px 18px/8% 8% 18px 18px}.baccarat-hands{gap:2px}.baccarat-hand{min-height:105px}.baccarat-betrow{gap:5px}.baccarat-bet{min-height:92px;border-radius:10px}.baccarat-controls{gap:7px}.baccarat-chip{width:42px;height:42px}.baccarat-action{padding:11px 13px}.baccarat-money{font-size:12px}.baccarat-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    `}</style>
+    <header className="baccarat-top"><div><div className="baccarat-brand">CASINO888 · BACCARAT</div><div className="baccarat-sub">THE IMPERIAL TABLE EXPERIENCE</div></div><div className="baccarat-tools"><button aria-label="เสียง" onClick={()=>setSound(v=>!v)}>{sound?"🔊":"🔇"}</button><button aria-label="กลับ" onClick={()=>history.back()}>✕</button></div></header>
+    <section className="baccarat-table">
+      <div className="baccarat-heading">Baccarat</div>
+      <div className="baccarat-labels"><div>PLAYER</div><div>BANKER</div></div>
+      <div className="baccarat-hands"><div className="baccarat-hand">{round?round.player_cards.map((c,i)=><CardFace key={i} card={c}/>):<div className="baccarat-empty">♠</div>}</div><div className="baccarat-hand">{round?round.banker_cards.map((c,i)=><CardFace key={i} card={c}/>):<div className="baccarat-empty">♥</div>}</div></div>
+      <div className="baccarat-score">{points?`PLAYER ${points.player} — BANKER ${points.banker}`:"PLACE YOUR BETS"}</div><div className="baccarat-divider"/>
+      <div className="baccarat-betrow">
+        <button className={`baccarat-bet ${bets.PLAYER?"active":""}`} onClick={()=>addBet("PLAYER")}><strong>PLAYER</strong><small>จ่าย {payouts.PLAYER.toFixed(2)} เท่า</small><em>{bets.PLAYER.toLocaleString()}</em></button>
+        <button className={`baccarat-bet ${bets.TIE?"active":""}`} onClick={()=>addBet("TIE")}><strong>TIE</strong><small>จ่าย {payouts.TIE.toFixed(2)} เท่า</small><em>{bets.TIE.toLocaleString()}</em></button>
+        <button className={`baccarat-bet ${bets.BANKER?"active":""}`} onClick={()=>addBet("BANKER")}><strong>BANKER</strong><small>จ่าย {payouts.BANKER.toFixed(2)} เท่า</small><em>{bets.BANKER.toLocaleString()}</em></button>
+      </div>
+    </section>
+    <div className="baccarat-money"><span>เดิมพันรวม · {betTotal.toLocaleString()} เครดิต</span><span>ยอดเงินคงเหลือ · {balance===null?"กำลังโหลด":balance.toLocaleString()} เครดิต</span></div>
+    <div className="baccarat-controls">{CHIPS.map(v=><button key={v} className={`baccarat-chip chip-${v} ${selected===v?"active":""}`} onClick={()=>setSelected(v)}>{v}</button>)}
+      <button className="baccarat-action" onClick={clearBets} disabled={busy||betTotal===0||!!round}>ล้างเดิมพัน</button>
+      {round?<button className="baccarat-action" onClick={nextRound}>รอบถัดไป</button>:<button className="baccarat-action" onClick={deal} disabled={busy||betTotal<minBet||balance===null}>{busy?"กำลังแจกไพ่…":"แจกไพ่"}</button>}
+    </div>
+    <p className="baccarat-notice">{notice}</p>
+    {admin&&<section className="baccarat-admin"><h3>ตั้งค่าผู้ดูแล · วงเงินและอัตราจ่าย</h3><div className="baccarat-admin-grid">
+      <label>เดิมพันต่ำสุด<input value={settings.min} onChange={e=>setSettings(v=>({...v,min:e.target.value}))}/></label>
+      <label>เดิมพันสูงสุด<input value={settings.max} onChange={e=>setSettings(v=>({...v,max:e.target.value}))}/></label>
+      <label>PLAYER เท่า<input value={settings.player} onChange={e=>setSettings(v=>({...v,player:e.target.value}))}/></label>
+      <label>BANKER เท่า<input value={settings.banker} onChange={e=>setSettings(v=>({...v,banker:e.target.value}))}/></label>
+      <label>TIE เท่า<input value={settings.tie} onChange={e=>setSettings(v=>({...v,tie:e.target.value}))}/></label>
+    </div><button className="baccarat-action" style={{marginTop:10}} onClick={saveSettings} disabled={saving}>{saving?"กำลังบันทึก…":"บันทึกการตั้งค่า"}</button></section>}
+    {round&&<div className="baccarat-overlay"><div className={`baccarat-result ${bets[round.winner]>0?"":"loss"}`}><h2>{bets[round.winner]>0?"ยินดีด้วย คุณชนะ!":"อ่อนแอก็แพ้ไป"}</h2><p>{round.winner==="PLAYER"?"PLAYER WINS":round.winner==="BANKER"?"BANKER WINS":"TIE GAME"}</p><p>PLAYER {round.player_total} · BANKER {round.banker_total}</p><p>รับเครดิต {round.payout.toLocaleString()} · คงเหลือ {round.balance_after.toLocaleString()}</p><button className="baccarat-action" onClick={nextRound}>เล่นรอบต่อไป</button></div></div>}
+  </main>;
+}
