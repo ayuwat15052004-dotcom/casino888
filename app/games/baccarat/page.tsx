@@ -28,9 +28,6 @@ export default function BaccaratPage() {
   const [busy, setBusy] = useState(false);
   const [sound, setSound] = useState(true);
   const [notice, setNotice] = useState("เลือกฝั่งเดิมพัน แล้วกดแจกไพ่");
-  const [admin, setAdmin] = useState(false);
-  const [settings, setSettings] = useState({ min: "1", max: "5000", player: "2", banker: "1.95", tie: "9" });
-  const [saving, setSaving] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const requestId = useRef<string | null>(null);
   const betTotal = bets.PLAYER + bets.BANKER + bets.TIE;
@@ -70,9 +67,6 @@ export default function BaccaratPage() {
       setBalance(Number(data.balance));
       setMinBet(Number(data.min_bet)); setMaxBet(Number(data.max_bet));
       setPayouts({ PLAYER:Number(data.player_payout), BANKER:Number(data.banker_payout), TIE:Number(data.tie_payout) });
-      setSettings({min:String(data.min_bet),max:String(data.max_bet),player:String(data.player_payout),banker:String(data.banker_payout),tie:String(data.tie_payout)});
-      const { data: adminData } = await supabase.rpc("c8_baccarat_admin_get_config");
-      if (active && adminData) setAdmin(true);
     })();
     return () => { active = false; };
   }, []);
@@ -111,18 +105,6 @@ export default function BaccaratPage() {
     } finally { setBusy(false); requestId.current = null; }
   }
   function nextRound() { setBets(emptyBets()); setRound(null); setNotice("เลือกเดิมพันสำหรับรอบถัดไป"); }
-  async function saveSettings() {
-    const min=Number(settings.min), max=Number(settings.max), player=Number(settings.player), banker=Number(settings.banker), tie=Number(settings.tie);
-    if (![min,max,player,banker,tie].every(Number.isFinite)) { setNotice("กรุณากรอกค่าตั้งค่าให้ถูกต้อง"); return; }
-    setSaving(true);
-    const { data, error } = await supabase.rpc("c8_baccarat_admin_set_config", {
-      p_min_bet:min,p_max_bet:max,p_player_payout:player,p_banker_payout:banker,p_tie_payout:tie
-    });
-    setSaving(false);
-    if (error) { setNotice(error.message); return; }
-    setMinBet(min);setMaxBet(max);setPayouts({PLAYER:player,BANKER:banker,TIE:tie});setNotice("บันทึกอัตราจ่ายและวงเงินเรียบร้อย");
-  }
-
   return <main className="baccarat-shell">
     <style jsx global>{`
       *{box-sizing:border-box}.baccarat-shell{min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#087447 0%,#034b31 48%,#01281d 100%);color:#f8edc5;font-family:Georgia,'Times New Roman',serif;padding:14px 14px 30px;overflow:hidden}
@@ -153,13 +135,6 @@ export default function BaccaratPage() {
       {round?<button className="baccarat-action" onClick={nextRound}>รอบถัดไป</button>:<button className="baccarat-action" onClick={deal} disabled={busy||betTotal<minBet||balance===null}>{busy?"กำลังแจกไพ่…":"แจกไพ่"}</button>}
     </div>
     <p className="baccarat-notice">{notice}</p>
-    {admin&&<section className="baccarat-admin"><h3>ตั้งค่าผู้ดูแล · วงเงินและอัตราจ่าย</h3><div className="baccarat-admin-grid">
-      <label>เดิมพันต่ำสุด<input value={settings.min} onChange={e=>setSettings(v=>({...v,min:e.target.value}))}/></label>
-      <label>เดิมพันสูงสุด<input value={settings.max} onChange={e=>setSettings(v=>({...v,max:e.target.value}))}/></label>
-      <label>PLAYER เท่า<input value={settings.player} onChange={e=>setSettings(v=>({...v,player:e.target.value}))}/></label>
-      <label>BANKER เท่า<input value={settings.banker} onChange={e=>setSettings(v=>({...v,banker:e.target.value}))}/></label>
-      <label>TIE เท่า<input value={settings.tie} onChange={e=>setSettings(v=>({...v,tie:e.target.value}))}/></label>
-    </div><button className="baccarat-action" style={{marginTop:10}} onClick={saveSettings} disabled={saving}>{saving?"กำลังบันทึก…":"บันทึกการตั้งค่า"}</button></section>}
     {round&&<div className="baccarat-overlay"><div className={`baccarat-result ${bets[round.winner]>0?"":"loss"}`}><h2>{bets[round.winner]>0?"ยินดีด้วย คุณชนะ!":"อ่อนแอก็แพ้ไป"}</h2><p>{round.winner==="PLAYER"?"PLAYER WINS":round.winner==="BANKER"?"BANKER WINS":"TIE GAME"}</p><p>PLAYER {round.player_total} · BANKER {round.banker_total}</p><p>รับเครดิต {round.payout.toLocaleString()} · คงเหลือ {round.balance_after.toLocaleString()}</p><button className="baccarat-action" onClick={nextRound}>เล่นรอบต่อไป</button></div></div>}
   </main>;
 }
