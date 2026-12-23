@@ -106,6 +106,8 @@ export default function AdminPage() {
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
   const [hiloConfig, setHiloConfig] = useState({ enabled: true, min: 10, max: 1000, winRate: 25 });
   const [hiloLoading, setHiloLoading] = useState(false);
+  const [baccaratConfig, setBaccaratConfig] = useState({ min: 1, max: 5000, player: 2, banker: 1.95, tie: 9 });
+  const [baccaratConfigLoading, setBaccaratConfigLoading] = useState(false);
 
 
   const menu = [
@@ -119,6 +121,7 @@ export default function AdminPage() {
     "ปรับอัตราแพ้ชนะ สาวถ้ำ",
     "ปรับอัตราแพ้ชนะ มังกร",
     "ปรับอัตราชนะ ไฮโล",
+    "ปรับเกมส์บาคาร่า",
   ];
 
   async function loadData() {
@@ -291,6 +294,26 @@ export default function AdminPage() {
     setMessage("บันทึกการตั้งค่าไฮโลแล้ว");
     await loadHiloConfig();
   }
+  async function loadBaccaratConfig() {
+    setBaccaratConfigLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_baccarat_admin_get_config");
+    setBaccaratConfigLoading(false);
+    if (rpcError || !data) { setError("โหลดค่าบาคาราไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล")); return; }
+    setBaccaratConfig({ min: Number(data.min_bet), max: Number(data.max_bet), player: Number(data.player_payout), banker: Number(data.banker_payout), tie: Number(data.tie_payout) });
+  }
+
+  async function saveBaccaratConfig() {
+    setError(""); setMessage("");
+    const { min, max, player, banker, tie } = baccaratConfig;
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 1000000 || ![player, banker, tie].every(v => Number.isFinite(v) && v > 0 && v <= 100)) { setError("กรุณาตรวจสอบวงเงินเดิมพันและอัตราจ่าย"); return; }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_baccarat_admin_set_config", { p_min_bet: min, p_max_bet: max, p_player_payout: player, p_banker_payout: banker, p_tie_payout: tie });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกการตั้งค่าบาคาราไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกการตั้งค่าบาคาราแล้ว");
+    await loadBaccaratConfig();
+  }
+
   async function loadMemberContacts() {
     setContactsLoading(true);
     try {
@@ -484,6 +507,7 @@ export default function AdminPage() {
                 if (item === "ปรับอัตราแพ้ชนะ สาวถ้ำ") void loadGameConfig();
                 if (item === "ปรับอัตราแพ้ชนะ มังกร") void loadDragonConfig();
                 if (item === "ปรับอัตราชนะ ไฮโล") void loadHiloConfig();
+                if (item === "ปรับเกมส์บาคาร่า") void loadBaccaratConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
@@ -785,6 +809,24 @@ export default function AdminPage() {
                   <input type="number" min="0" max="100" step="0.1" value={hiloConfig.winRate} onChange={e => setHiloConfig(v => ({ ...v, winRate: Number(e.target.value) }))} style={field} />
                   <p style={{ color: "#fbbf24", fontSize: 13 }}>ปรับได้ 0–100% มีผลกับรอบใหม่ และแสดงเป็นโหมดแต้มเกม</p>
                   <button type="button" disabled={saving || hiloLoading} onClick={() => void saveHiloConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าไฮโล"}</button>
+                </>}
+              </section>
+            )}
+            {active === "ปรับเกมส์บาคาร่า" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ปรับเกมส์บาคาร่า · วงเงินและอัตราจ่าย</h3>
+                {baccaratConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>เดิมพันต่ำสุด</label>
+                  <input type="number" min="1" max="1000000" step="1" value={baccaratConfig.min} onChange={e => setBaccaratConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
+                  <label>เดิมพันสูงสุด</label>
+                  <input type="number" min="1" max="1000000" step="1" value={baccaratConfig.max} onChange={e => setBaccaratConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
+                  <label>PLAYER เท่า</label>
+                  <input type="number" min="0.01" max="100" step="0.01" value={baccaratConfig.player} onChange={e => setBaccaratConfig(v => ({ ...v, player: Number(e.target.value) }))} style={field} />
+                  <label>BANKER เท่า</label>
+                  <input type="number" min="0.01" max="100" step="0.01" value={baccaratConfig.banker} onChange={e => setBaccaratConfig(v => ({ ...v, banker: Number(e.target.value) }))} style={field} />
+                  <label>TIE เท่า</label>
+                  <input type="number" min="0.01" max="100" step="0.01" value={baccaratConfig.tie} onChange={e => setBaccaratConfig(v => ({ ...v, tie: Number(e.target.value) }))} style={field} />
+                  <button type="button" disabled={saving || baccaratConfigLoading} onClick={() => void saveBaccaratConfig()} style={{ ...button, width: "100%", marginTop: 12, background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าบาคารา"}</button>
                 </>}
               </section>
             )}
