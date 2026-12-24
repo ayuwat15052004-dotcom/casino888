@@ -70,7 +70,7 @@ begin
     values(v_uid,v_account_id,v_account_name,'increase',v_payout,v_balance-p_bet,v_after,'game','Four Lights payout');
   end if;
   v_result := jsonb_build_object('selection',p_selection,'bet',p_bet,'lights',to_jsonb(v_lights),'payout',v_payout,'multiplier',v_multiplier,'balance_after',trunc(v_after),'replay',false);
-  insert into public.c8_four_lights_history(user_id,request_id,selection,bet_amount,lights,payout,balance_after) values(v_uid,p_request_id,v_selection,v_bet,v_lights,v_payout,v_after);
+  insert into public.c8_four_lights_history(user_id,request_id,selection,bet_amount,lights,payout,balance_after) values(v_uid,p_request_id,p_selection,p_bet,v_lights,v_payout,v_after);
   return v_result;
 end;
 $$;
