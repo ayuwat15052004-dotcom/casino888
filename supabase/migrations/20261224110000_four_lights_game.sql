@@ -53,7 +53,7 @@ begin
     elsif v_roll < 0.765 then v_symbol := 'orange_big';
     elsif v_roll < 0.865 then v_symbol := 'bell_small';
     elsif v_roll < 0.915 then v_symbol := 'bell_big';
-    elsif v_roll < 0.995 then v_symbol := 'star_small';
+    elsif v_roll < 0.975 then v_symbol := 'star_small';
     else v_symbol := 'star_big'; end if;
     v_lights := array_append(v_lights,v_symbol);
   end loop;
