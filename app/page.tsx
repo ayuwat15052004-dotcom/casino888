@@ -145,12 +145,24 @@ export default function Home() {
           <div style={{ display: "inline-block", padding: "12px 22px", marginBottom: 12, borderRadius: 14, background: "linear-gradient(100deg,#fef08a,#f9a8d4,#c4b5fd,#93c5fd)", border: "2px solid #fff7ed", boxShadow: "0 0 22px #f9a8d488", color: "#3b0764", fontSize: 22, fontWeight: 900, letterSpacing: 0.4, textShadow: "0 1px 0 #ffffff" }}>
             🎮 เกมส์ของเฮียบุ๊ค
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <a href="/games/cave-queen" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#facc15,#fb7185,#a78bfa)", color: "#30104b", textDecoration: "none", fontWeight: 900, border: "1px solid #fef3c7", boxShadow: "0 6px 18px #0006" }}>👑 CAVE QUEEN – สาวถ้ำมหาสมบัติ</a>
-            <a href="/games/dragon-mahjong" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#fef08a,#f59e0b,#b91c1c)", color: "#3b1609", textDecoration: "none", fontWeight: 900, border: "1px solid #fde68a", boxShadow: "0 6px 18px #0006" }}>🐉 DRAGON MAHJONG 1024 – มังกรทอง</a>
-            <a href="/games/hilo" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#f8e7b2,#b78b45,#264c3b)", color: "#24190c", textDecoration: "none", fontWeight: 900, border: "1px solid #f5d98a", boxShadow: "0 6px 18px #0006" }}>🎲 ROYAL HILO – ไฮโลจักรพรรดิ</a>
-            <a href="/games/four-lights" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#fff2b0,#e6b84d,#7c4a16)", color: "#2d1b08", textDecoration: "none", fontWeight: 900, border: "1px solid #f7df94", boxShadow: "0 6px 18px #0006" }}>💡 LUCKY FOUR – 4 ดวงนำโชค</a>
-            <a href="/games/baccarat" style={{ display: "inline-block", padding: "13px 18px", borderRadius: 10, background: "linear-gradient(135deg,#fff1b8,#d7aa4a,#80551a)", color: "#2b1b08", textDecoration: "none", fontWeight: 900, border: "1px solid #f7df94", boxShadow: "0 6px 18px #0006" }}>♠️ CASINO888 · BACCARAT – บาคาร่าโต๊ะจักรพรรดิ</a>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, width: "100%" }}>
+            {[
+              { href: "/games/cave-queen", image: "/game-covers/cave-queen.svg", title: "CAVE QUEEN", subtitle: "สาวถ้ำมหาสมบัติ", accent: "#f7c85b" },
+              { href: "/games/dragon-mahjong", image: "/game-covers/dragon-mahjong.svg", title: "DRAGON MAHJONG 1024", subtitle: "มังกรทอง", accent: "#f5bd4e" },
+              { href: "/games/hilo", image: "/game-covers/royal-hilo.svg", title: "ROYAL HILO", subtitle: "ไฮโลจักรพรรดิ", accent: "#d7c18a" },
+              { href: "/games/four-lights", image: "/game-covers/lucky-four.svg", title: "LUCKY FOUR", subtitle: "4 ดวงนำโชค", accent: "#f5d36e" },
+              { href: "/games/baccarat", image: "/game-covers/baccarat.svg", title: "IMPERIAL BACCARAT", subtitle: "บาคาร่าโต๊ะจักรพรรดิ", accent: "#d7b45f" },
+            ].map((game) => (
+              <a key={game.href} href={game.href} style={{ minWidth: 0, overflow: "hidden", display: "block", borderRadius: 14, background: "linear-gradient(155deg,#261b48,#111827)", border: "1px solid #ffffff45", boxShadow: "0 7px 18px #0007", color: "#fff7df", textDecoration: "none" }}>
+                <div style={{ position: "relative", width: "100%", aspectRatio: "1.42 / 1", overflow: "hidden", background: "#17132b" }}>
+                  <img src={game.image} alt={game.title} loading="lazy" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+                </div>
+                <div style={{ padding: "10px 9px 12px", borderTop: `2px solid ${game.accent}` }}>
+                  <div style={{ fontSize: 13, lineHeight: 1.25, fontWeight: 900, overflowWrap: "anywhere" }}>{game.title}</div>
+                  <div style={{ marginTop: 4, color: "#d8cbea", fontSize: 12 }}>{game.subtitle}</div>
+                </div>
+              </a>
+            ))}
           </div>
         </section>
         <a
