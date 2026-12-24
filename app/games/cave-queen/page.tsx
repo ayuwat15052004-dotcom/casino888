@@ -217,12 +217,12 @@ export default function CaveQueenPage() {
     const usedFreeSpin = freeSpins > 0;
     const timer = window.setTimeout(async () => {
       try {
-        const { data, error } = await supabase.rpc("c8_cave_queen_play", {
+        const { data, error } = await supabase.rpc("c8_cave_queen_play_cascade", {
           p_bet: bet,
           p_request_id: requestIdRef.current ?? (requestIdRef.current = crypto.randomUUID()),
         });
         if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลเกมได้");
-        const result = data as { reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number };
+        const result = data as { reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number; cascade_frames?: { reels: number[]; payout: number; stage: number }[]; cascade_count?: number };
         const symbolNames: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "wild", "scatter", "coin", "letter"];
         if (!Array.isArray(result.reels) || result.reels.length !== 30) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
         const next = Array.from({ length: 6 }, (_, reel) =>
@@ -237,6 +237,20 @@ export default function CaveQueenPage() {
         const payout = Number(result.payout || 0);
         playSound(Number(result.free_spins_awarded || 0) > 0 ? "bonus" : payout > 0 ? "win" : "stop");
         const nextFreeSpins = Number(result.spins_remaining || 0);
+        const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
+        for (const frame of cascadeFrames) {
+          if (!Array.isArray(frame.reels) || frame.reels.length !== 30) continue;
+          const frameGrid = Array.from({ length: 6 }, (_, reel) =>
+            Array.from({ length: 5 }, (_, row) => ({
+              symbol: symbolNames[Number(frame.reels[reel * 5 + row]) - 1],
+              id: frame.stage * 100 + reel * 5 + row,
+            }))
+          );
+          if (frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) {
+            setGrid(frameGrid);
+            await new Promise((resolve) => window.setTimeout(resolve, 360));
+          }
+        }
         setGrid(next);
         setWin(payout);
         setBalance(Number(result.coins_after || 0));
