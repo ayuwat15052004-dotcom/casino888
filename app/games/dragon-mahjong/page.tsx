@@ -93,7 +93,7 @@ export default function DragonMahjongPage() {
     const duration = Math.max(450, 2300 / speed);
     const timer = window.setTimeout(async () => {
       try {
-        const { data, error } = await supabase.rpc("c8_dragon_mahjong_play", {
+        const { data, error } = await supabase.rpc("c8_dragon_mahjong_play_cascade", {
           p_bet: Number(bet),
           p_request_id: requestRef.current ?? (requestRef.current = crypto.randomUUID()),
         });
@@ -106,6 +106,16 @@ export default function DragonMahjongPage() {
         })));
         const payout = Number(data.payout || 0);
         const remaining = Number(data.spins_remaining || 0);
+        const cascadeFrames = Array.isArray(data.cascade_frames) ? data.cascade_frames as { reels: number[]; payout: number; stage: number }[] : [];
+        for (const frame of cascadeFrames) {
+          if (!Array.isArray(frame.reels) || frame.reels.length !== 20) continue;
+          const frameGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({
+            symbol: names[Number(frame.reels[c * 4 + r]) - 1] || "🀄",
+            id: frame.stage * 100 + c * 4 + r,
+          })));
+          setGrid(frameGrid);
+          await new Promise((resolve) => window.setTimeout(resolve, 360));
+        }
         setGrid(next); setWin(payout); setBalance(Number(data.coins_after || 0));
         playSound(payout > 0 ? "win" : "stop");
         setFreeSpins(remaining); setMultiplier(Number(data.multiplier || 1));
