@@ -129,7 +129,7 @@ export default function Home() {
 
   return (
     <main style={{ minHeight: "100vh", background: "linear-gradient(125deg,#10152f,#172554,#3b164f,#102f35)", backgroundSize: "300% 300%", animation: "memberHueFlow 18s ease infinite", color: "#f8fafc", padding: 24, fontFamily: "Arial, sans-serif" }}>
-      <style>{`@keyframes memberHueFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }`}</style>
+      <style>{`@keyframes memberHueFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } } @keyframes coverFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } } @keyframes coverShine { 0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; } 20% { opacity: .55; } 55%,100% { transform: translateX(160%) skewX(-18deg); opacity: 0; } } .game-cover-card { position: relative; overflow: hidden; display: block; min-width: 0; border-radius: 14px; border: 1px solid #fcd34d; box-shadow: 0 7px 20px #0008, 0 0 12px #fbbf2433; animation: coverFloat 5s ease-in-out infinite; } .game-cover-card:nth-child(2n) { animation-delay: -2.5s; } .game-cover-card::after { content: \"\"; pointer-events: none; position: absolute; inset: -20% auto -20% -35%; width: 35%; background: linear-gradient(90deg,transparent,#fff9,transparent); animation: coverShine 7s ease-in-out infinite; } .game-cover-art { width: 100%; background-repeat: no-repeat; background-color: #241044; } @media (prefers-reduced-motion: reduce) { .game-cover-card, .game-cover-card::after { animation: none; } }`}</style>
       <header style={{ maxWidth: 1100, margin: "auto" }}>
         <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
         <p style={{ color: "#94a3b8" }}>ระบบจัดการบัญชีส่วนบุคคล</p>
@@ -145,22 +145,16 @@ export default function Home() {
           <div style={{ display: "inline-block", padding: "12px 22px", marginBottom: 12, borderRadius: 14, background: "linear-gradient(100deg,#fef08a,#f9a8d4,#c4b5fd,#93c5fd)", border: "2px solid #fff7ed", boxShadow: "0 0 22px #f9a8d488", color: "#3b0764", fontSize: 22, fontWeight: 900, letterSpacing: 0.4, textShadow: "0 1px 0 #ffffff" }}>
             🎮 เกมส์ของเฮียบุ๊ค
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, width: "100%" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, width: "100%", alignItems: "start" }}>
             {[
-              { href: "/games/cave-queen", image: "/game-covers/cave-queen.svg", title: "CAVE QUEEN", subtitle: "สาวถ้ำมหาสมบัติ", accent: "#f7c85b" },
-              { href: "/games/dragon-mahjong", image: "/game-covers/dragon-mahjong.svg", title: "DRAGON MAHJONG 1024", subtitle: "มังกรทอง", accent: "#f5bd4e" },
-              { href: "/games/hilo", image: "/game-covers/royal-hilo.svg", title: "ROYAL HILO", subtitle: "ไฮโลจักรพรรดิ", accent: "#d7c18a" },
-              { href: "/games/four-lights", image: "/game-covers/lucky-four.svg", title: "LUCKY FOUR", subtitle: "4 ดวงนำโชค", accent: "#f5d36e" },
-              { href: "/games/baccarat", image: "/game-covers/baccarat.svg", title: "IMPERIAL BACCARAT", subtitle: "บาคาร่าโต๊ะจักรพรรดิ", accent: "#d7b45f" },
+              { href: "/games/cave-queen", title: "CAVE QUEEN", position: "0% 0%" },
+              { href: "/games/dragon-mahjong", title: "DRAGON MAHJONG 1024", position: "100% 0%" },
+              { href: "/games/hilo", title: "ROYAL HILO", position: "0% 56%" },
+              { href: "/games/four-lights", title: "LUCKY FOUR", position: "100% 56%" },
+              { href: "/games/baccarat", title: "IMPERIAL BACCARAT", position: "center bottom", wide: true },
             ].map((game) => (
-              <a key={game.href} href={game.href} style={{ minWidth: 0, overflow: "hidden", display: "block", borderRadius: 14, background: "linear-gradient(155deg,#261b48,#111827)", border: "1px solid #ffffff45", boxShadow: "0 7px 18px #0007", color: "#fff7df", textDecoration: "none" }}>
-                <div style={{ position: "relative", width: "100%", aspectRatio: "1.42 / 1", overflow: "hidden", background: "#17132b" }}>
-                  <img src={game.image} alt={game.title} loading="lazy" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
-                </div>
-                <div style={{ padding: "10px 9px 12px", borderTop: `2px solid ${game.accent}` }}>
-                  <div style={{ fontSize: 13, lineHeight: 1.25, fontWeight: 900, overflowWrap: "anywhere" }}>{game.title}</div>
-                  <div style={{ marginTop: 4, color: "#d8cbea", fontSize: 12 }}>{game.subtitle}</div>
-                </div>
+              <a key={game.href} href={game.href} className="game-cover-card" aria-label={game.title} style={{ gridColumn: game.wide ? "1 / -1" : "auto" }}>
+                <div className="game-cover-art" role="img" aria-label={game.title} style={{ aspectRatio: game.wide ? "3.42 / 1" : "1.22 / 1", backgroundImage: "url('/game-covers/game-covers-collage.webp')", backgroundSize: game.wide ? "100% auto" : "200% 280%", backgroundPosition: game.position }} />
               </a>
             ))}
           </div>
