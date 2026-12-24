@@ -27,11 +27,11 @@ const LIGHT_POSITIONS = ["top", "right", "bottom", "left"];
 export default function FourLightsPage() {
   const [balance, setBalance] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
-  const [selected, setSelected] = useState("watermelon_small");
+  const [selected, setSelected] = useState<string[]>(["watermelon_small"]);
   const [bet, setBet] = useState("10");
   const [spinning, setSpinning] = useState(false);
   const [lights, setLights] = useState<string[]>([]);
-  const [message, setMessage] = useState("เลือกสัญลักษณ์ที่ต้องการเดิมพัน แล้วกดหมุน");
+  const [message, setMessage] = useState("เลือกได้หลายสัญลักษณ์ แล้วกดหมุน");
   const [payout, setPayout] = useState<number | null>(null);
   const [round, setRound] = useState(0);
 
@@ -57,14 +57,14 @@ export default function FourLightsPage() {
   }, []);
 
   async function spin() {
-    const amount = Number(bet);
+    const amount = Number(bet) * selected.length;
     if (!ready || spinning) return;
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 500) {
       setMessage("เดิมพันได้ตั้งแต่ 1 ถึง 500 เครดิต");
       return;
     }
     if ((balance ?? 0) < amount) {
-      setMessage("เครดิตคงเหลือไม่เพียงพอ");
+      setMessage("เครดิตคงเหลือไม่เพียงพอ (เดิมพันรวม ${amount.toLocaleString("th-TH")} เครดิต)");
       return;
     }
     setSpinning(true);
@@ -77,7 +77,7 @@ export default function FourLightsPage() {
     await new Promise(resolve => window.setTimeout(resolve, 1850));
     try {
       const { data, error } = await supabase.rpc("c8_four_lights_play", {
-        p_selection: selected,
+        p_selection: selected.join(","),
         p_bet: amount,
         p_request_id: requestId,
       });
@@ -89,9 +89,9 @@ export default function FourLightsPage() {
       setBalance(Number(result.balance_after));
       setPayout(Number(result.payout));
       setRound(value => value + 1);
-      const hit = result.lights.includes(selected);
+      const hit = result.lights.some(id => selected.includes(id));
       setMessage(hit
-        ? `ยินดีด้วย! ตรงกับ ${PICKS.find(p => p.id === selected)?.label} รับ ${Number(result.payout).toLocaleString()} เครดิต`
+        ? `ยินดีด้วย! ตรงกับ ${PICKS.filter(p => selected.includes(p.id)).map(p => p.label).join(", ")} รับ ${Number(result.payout).toLocaleString()} เครดิต`
         : "ไม่ตรงกับสัญลักษณ์ที่เลือก รอบนี้ไม่ได้รับรางวัล");
     } catch (error) {
       window.clearInterval(timer);
@@ -101,7 +101,8 @@ export default function FourLightsPage() {
     }
   }
 
-  const chosen = PICKS.find(p => p.id === selected) ?? PICKS[0];
+  const chosen = PICKS.find(p => p.id === selected[0]) ?? PICKS[0];
+  const chosenPicks = PICKS.filter(p => selected.includes(p.id));
   const iconFor = (id: string) => PICKS.find(p => p.id === id);
   return (
     <main className="fl-page">
@@ -124,7 +125,7 @@ export default function FourLightsPage() {
             </div>
             {LIGHT_POSITIONS.map((position, i) => {
               const result = iconFor(lights[i] ?? "");
-              const match = !spinning && Boolean(result && result.id === selected);
+              const match = !spinning && Boolean(result && selected.includes(result.id));
               return <div key={position} className={`fl-light fl-${position} ${spinning ? "fl-flashing" : ""} ${match ? "fl-hit" : ""}`}>
                 {result ? <><span>{result.icon === "BAR" ? "BAR" : result.icon}</span><small>{result.short}</small></> : <><span>✦</span><small>LIGHT {i + 1}</small></>}
               </div>;
@@ -139,9 +140,9 @@ export default function FourLightsPage() {
         </section>
 
         <section className="fl-controls">
-          <div className="fl-section-head"><span>01 / CHOOSE SYMBOL</span><b>เลือกสัญลักษณ์เดิมพัน</b></div>
+          <div className="fl-section-head"><span>01 / CHOOSE SYMBOL</span><b>เลือกสัญลักษณ์เดิมพันได้หลายตัว</b><small style={{color:"#c4b28d"}}>แตะเพื่อเลือกหรือยกเลิก • คิดเดิมพันแยกตัว</small></div>
           <div className="fl-picks">
-            {PICKS.map(p => <button type="button" key={p.id} disabled={spinning || !ready} onClick={() => { setSelected(p.id); setPayout(null); }} className={`fl-pick ${selected === p.id ? "selected" : ""} ${p.id === "bar" ? "fl-bar-pick" : ""}`}>
+            {PICKS.map(p => <button type="button" key={p.id} disabled={spinning || !ready} onClick={() => { setSelected(current => current.includes(p.id) ? (current.length > 1 ? current.filter(id => id !== p.id) : current) : [...current, p.id]); setPayout(null); }} className={`fl-pick ${selected.includes(p.id) ? "selected" : ""} ${p.id === "bar" ? "fl-bar-pick" : ""}`}>
               <span className="fl-pick-icon">{p.icon}</span><b>{p.label}</b><em>×{p.multiplier}</em>
             </button>)}
           </div>
@@ -153,9 +154,9 @@ export default function FourLightsPage() {
               <button type="button" disabled={spinning} onClick={() => setBet(String(Math.min(500, Number(bet || 0) + 1)))}>+</button>
             </div>
             <button className="fl-spin" type="button" disabled={!ready || spinning} onClick={spin}>{spinning ? "ไฟกำลังวิ่ง..." : "✦ หมุน ✦"}</button>
-            <small>ขั้นต่ำ 1 · สูงสุด 500 เครดิต</small>
+            <small>เดิมพันต่อตัว ขั้นต่ำ 1 · สูงสุด 500 เครดิต</small>
             <div className="fl-quick">{[10, 20, 50, 100, 500].map(n => <button type="button" key={n} disabled={spinning} onClick={() => setBet(String(n))}>{n}</button>)}</div>
-            <div className="fl-preview">เลือก <b>{chosen.label}</b> · หากถูกรับ <b>{chosen.multiplier} เท่า</b> ของเดิมพัน</div>
+            <div className="fl-preview">เลือก {chosenPicks.length} สัญลักษณ์ · เดิมพันตัวละ <b>{Number(bet || 0).toLocaleString("th-TH")}</b> · รวม <b>{(Number(bet || 0) * chosenPicks.length).toLocaleString("th-TH")}</b> เครดิต</div>
           </div>
           <div className={`fl-message ${payout && payout > 0 ? "fl-win" : ""}`}>{message}</div>
           {payout !== null && payout > 0 && <div className="fl-payout">+{payout.toLocaleString("th-TH")} เครดิต</div>}
