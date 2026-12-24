@@ -68,6 +68,7 @@ function makeGrid(): Cell[][] {
 export default function CaveQueenPage() {
   const [grid, setGrid] = useState<Cell[][]>(() => makeGrid());
   const [spinning, setSpinning] = useState(false);
+  const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
   const [bet, setBet] = useState(10);
   const [balance, setBalance] = useState(0);
   const [accountReady, setAccountReady] = useState(false);
@@ -247,11 +248,18 @@ export default function CaveQueenPage() {
             }))
           );
           if (frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) {
+            setCascadePhase("win");
+            await new Promise((resolve) => window.setTimeout(resolve, 620));
+            setCascadePhase("clear");
+            await new Promise((resolve) => window.setTimeout(resolve, 420));
             setGrid(frameGrid);
-            await new Promise((resolve) => window.setTimeout(resolve, 360));
+            setCascadePhase("drop");
+            await new Promise((resolve) => window.setTimeout(resolve, 560));
+            setCascadePhase("idle");
           }
         }
         setGrid(next);
+        setCascadePhase("idle");
         setWin(payout);
         setBalance(Number(result.coins_after || 0));
         setFreeSpins(nextFreeSpins);
@@ -318,7 +326,8 @@ export default function CaveQueenPage() {
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
           </div>
-          <div className={`cq-reels ${spinning ? "is-spinning" : ""}`}>
+          <div className={`cq-reels ${spinning ? "is-spinning" : ""} cq-cascade-${cascadePhase}`}>
+            {cascadePhase === "win" && <div className="cq-cascade-callout">✦ WIN! ✦</div>}
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
               {column.map((cell, row) => {
                 const meta = META[cell.symbol];
@@ -382,6 +391,13 @@ export default function CaveQueenPage() {
         .is-spinning .cq-cell { animation:waterDrop .48s cubic-bezier(.2,.72,.22,1) both; }
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .22s linear infinite;opacity:.8; }
         .cq-reels { position:relative; overflow:hidden; }
+        .cq-cascade-win .cq-cell { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
+        .cq-cascade-clear .cq-cell { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }
+        .cq-cascade-drop .cq-cell { animation: waterDrop .56s cubic-bezier(.18,.72,.3,1) both; }
+        .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
+        @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
+        @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:blur(7px)} }
+        @keyframes cqWinLabel { 0%{opacity:0;transform:translate(-50%,-50%) scale(.55)} 35%{opacity:1;transform:translate(-50%,-50%) scale(1.12)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1)} }
         @keyframes reelSettle { 0%{filter:blur(3px);opacity:.45} 65%{filter:blur(1px);opacity:1} 100%{filter:blur(0);opacity:1} }
         @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 58%{opacity:.9;filter:blur(2px)} 78%{transform:translateY(7%);opacity:1;filter:blur(0)} 90%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
         @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }
