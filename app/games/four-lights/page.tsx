@@ -59,8 +59,8 @@ export default function FourLightsPage() {
   async function spin() {
     const amount = Number(bet) * selected.length;
     if (!ready || spinning) return;
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 500) {
-      setMessage("เดิมพันได้ตั้งแต่ 1 ถึง 500 เครดิต");
+    if (!Number.isSafeInteger(Number(bet)) || Number(bet) < 1 || Number(bet) > 500 || !Number.isSafeInteger(amount)) {
+      setMessage("เดิมพันต่อตัวได้ตั้งแต่ 1 ถึง 500 เครดิต");
       return;
     }
     if ((balance ?? 0) < amount) {
