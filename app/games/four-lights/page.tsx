@@ -152,10 +152,10 @@ export default function FourLightsPage() {
               <input id="fl-bet" type="number" inputMode="numeric" min="1" max="500" value={bet} onChange={e => setBet(e.target.value)} />
               <button type="button" disabled={spinning} onClick={() => setBet(String(Math.min(500, Number(bet || 0) + 1)))}>+</button>
             </div>
+            <button className="fl-spin" type="button" disabled={!ready || spinning} onClick={spin}>{spinning ? "ไฟกำลังวิ่ง..." : "✦ หมุน ✦"}</button>
             <small>ขั้นต่ำ 1 · สูงสุด 500 เครดิต</small>
             <div className="fl-quick">{[10, 20, 50, 100, 500].map(n => <button type="button" key={n} disabled={spinning} onClick={() => setBet(String(n))}>{n}</button>)}</div>
             <div className="fl-preview">เลือก <b>{chosen.label}</b> · หากถูกรับ <b>{chosen.multiplier} เท่า</b> ของเดิมพัน</div>
-            <button className="fl-spin" type="button" disabled={!ready || spinning} onClick={spin}>{spinning ? "ไฟกำลังวิ่ง..." : "✦ หมุนไฟทั้ง 4 ดวง ✦"}</button>
           </div>
           <div className={`fl-message ${payout && payout > 0 ? "fl-win" : ""}`}>{message}</div>
           {payout !== null && payout > 0 && <div className="fl-payout">+{payout.toLocaleString("th-TH")} เครดิต</div>}
