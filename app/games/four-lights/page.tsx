@@ -91,7 +91,7 @@ export default function FourLightsPage() {
       setRound(value => value + 1);
       const hit = result.lights.some(id => selected.includes(id));
       setMessage(hit
-        ? `ยินดีด้วย! ตรงกับ ${PICKS.filter(p => selected.includes(p.id)).map(p => p.label).join(", ")} รับ ${Number(result.payout).toLocaleString()} เครดิต`
+        ? `ยินดีด้วย! ตรงกับ ${PICKS.filter(p => result.lights.includes(p.id) && selected.includes(p.id)).map(p => p.label).join(", ")} รับ ${Number(result.payout).toLocaleString()} เครดิต`
         : "ไม่ตรงกับสัญลักษณ์ที่เลือก รอบนี้ไม่ได้รับรางวัล");
     } catch (error) {
       window.clearInterval(timer);
