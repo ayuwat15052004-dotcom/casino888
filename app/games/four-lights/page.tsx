@@ -139,6 +139,8 @@ export default function FourLightsPage() {
           <div className="fl-wallet-icon">♛</div>
         </section>
 
+        <button className="fl-spin" type="button" style={{ margin: "12px 0 15px" }} disabled={!ready || spinning} onClick={spin}>{spinning ? "ไฟกำลังวิ่ง..." : "✦ หมุน ✦"}</button>
+
         <section className="fl-controls">
           <div className="fl-section-head"><span>01 / CHOOSE SYMBOL</span><b>เลือกสัญลักษณ์เดิมพันได้หลายตัว</b><small style={{color:"#c4b28d"}}>แตะเพื่อเลือกหรือยกเลิก • คิดเดิมพันแยกตัว</small></div>
           <div className="fl-picks">
@@ -156,7 +158,7 @@ export default function FourLightsPage() {
             <small>เดิมพันต่อตัว ขั้นต่ำ 1 · สูงสุด 500 เครดิต</small>
             <div className="fl-quick">{[10, 20, 50, 100, 500].map(n => <button type="button" key={n} disabled={spinning} onClick={() => setBet(String(n))}>{n}</button>)}</div>
             <div className="fl-preview">เลือก {chosenPicks.length} สัญลักษณ์ · เดิมพันตัวละ <b>{Number(bet || 0).toLocaleString("th-TH")}</b> · รวม <b>{(Number(bet || 0) * chosenPicks.length).toLocaleString("th-TH")}</b> เครดิต</div>
-            <button className="fl-spin" type="button" disabled={!ready || spinning} onClick={spin}>{spinning ? "ไฟกำลังวิ่ง..." : "✦ หมุน ✦"}</button>
+            
           </div>
           <div className={`fl-message ${payout && payout > 0 ? "fl-win" : ""}`}>{message}</div>
           {payout !== null && payout > 0 && <div className="fl-payout">+{payout.toLocaleString("th-TH")} เครดิต</div>}
