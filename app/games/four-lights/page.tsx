@@ -64,7 +64,7 @@ export default function FourLightsPage() {
       return;
     }
     if ((balance ?? 0) < amount) {
-      setMessage("เครดิตคงเหลือไม่เพียงพอ (เดิมพันรวม ${amount.toLocaleString("th-TH")} เครดิต)");
+      setMessage(`เครดิตคงเหลือไม่เพียงพอ (เดิมพันรวม ${amount.toLocaleString("th-TH")} เครดิต)`);
       return;
     }
     setSpinning(true);
@@ -78,7 +78,7 @@ export default function FourLightsPage() {
     try {
       const { data, error } = await supabase.rpc("c8_four_lights_play", {
         p_selection: selected.join(","),
-        p_bet: amount,
+        p_bet: Number(bet),
         p_request_id: requestId,
       });
       window.clearInterval(timer);
