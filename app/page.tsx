@@ -147,21 +147,14 @@ export default function Home() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, width: "100%", alignItems: "start" }}>
             {[
-              { href: "/games/cave-queen", title: "CAVE QUEEN • สาวถ้ำ", image: "/game-covers/cave-queen.svg" },
-              { href: "/games/dragon-mahjong", title: "DRAGON MAHJONG 1024", image: "/game-covers/dragon-mahjong.svg" },
-              { href: "/games/hilo", title: "ROYAL HILO • ไฮโล", image: "/game-covers/royal-hilo.svg" },
-              { href: "/games/four-lights", title: "LUCKY FOUR • 4 ดวงนำโชค", image: "/game-covers/lucky-four.svg" },
-              { href: "/games/baccarat", title: "IMPERIAL BACCARAT • บาคาร่า", image: "/game-covers/baccarat.svg", wide: true },
+              { href: "/games/cave-queen", title: "CAVE QUEEN • สาวถ้ำ", position: "0% 0%" },
+              { href: "/games/dragon-mahjong", title: "DRAGON MAHJONG 1024", position: "100% 0%" },
+              { href: "/games/hilo", title: "ROYAL HILO • ไฮโล", position: "0% 56%" },
+              { href: "/games/four-lights", title: "LUCKY FOUR • 4 ดวงนำโชค", position: "100% 56%" },
+              { href: "/games/baccarat", title: "IMPERIAL BACCARAT • บาคาร่า", position: "center bottom", wide: true },
             ].map((game) => (
               <a key={game.href} href={game.href} className="game-cover-card" aria-label={game.title} style={{ gridColumn: game.wide ? "1 / -1" : "auto" }}>
-                <img
-                  className="game-cover-art"
-                  src={game.image}
-                  alt={game.title}
-                  loading="eager"
-                  decoding="async"
-                  style={{ display: "block", width: "100%", height: "auto", aspectRatio: "600 / 420", objectFit: "cover" }}
-                />
+                <div className="game-cover-art" role="img" aria-label={game.title} style={{ aspectRatio: game.wide ? "3.42 / 1" : "1.22 / 1", backgroundImage: "url('/game-covers/game-covers-collage.webp')", backgroundSize: game.wide ? "100% auto" : "200% 280%", backgroundPosition: game.position }} />
               </a>
             ))}
           </div>
