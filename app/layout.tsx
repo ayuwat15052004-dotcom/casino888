@@ -12,13 +12,13 @@ export const metadata: Metadata = {
     siteName: "CASINO888",
     title: "CASINO888 • เข้าสู่ระบบสมาชิก",
     description: "เข้าสู่ระบบสมาชิก CASINO888",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "กระต่ายแสนซน • CASINO888" }],
+    images: [{ url: "/casino888-share.jpg", width: 320, height: 168, alt: "คาสิโน 888" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "CASINO888 • เข้าสู่ระบบสมาชิก",
     description: "เข้าสู่ระบบสมาชิก CASINO888",
-    images: ["/opengraph-image"],
+    images: ["/casino888-share.jpg"],
   },
 };
 
