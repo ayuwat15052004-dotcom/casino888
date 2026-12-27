@@ -318,7 +318,7 @@ export default function AdminPage() {
   async function saveBaccaratConfig() {
     setError(""); setMessage("");
     const { min, max, player, banker, tie } = baccaratConfig;
-    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 1000000 || ![player, banker, tie].every(v => Number.isFinite(v) && v > 0 && v <= 100)) { setError("กรุณาตรวจสอบวงเงินเดิมพันและอัตราจ่าย"); return; }
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 1000000000 || ![player, banker, tie].every(v => Number.isFinite(v) && v > 0 && v <= 100)) { setError("กรุณาตรวจสอบวงเงินเดิมพันและอัตราจ่าย"); return; }
     setSaving(true);
     const { error: rpcError } = await supabase.rpc("c8_baccarat_admin_set_config", { p_min_bet: min, p_max_bet: max, p_player_payout: player, p_banker_payout: banker, p_tie_payout: tie });
     setSaving(false);
@@ -875,9 +875,9 @@ export default function AdminPage() {
                 <h3>ปรับเกมส์บาคาร่า · วงเงินและอัตราจ่าย</h3>
                 {baccaratConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
                   <label>เดิมพันต่ำสุด</label>
-                  <input type="number" min="1" max="1000000" step="1" value={baccaratConfig.min} onChange={e => setBaccaratConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
+                  <input type="number" min="1" max="1000000000" step="1" value={baccaratConfig.min} onChange={e => setBaccaratConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
                   <label>เดิมพันสูงสุด</label>
-                  <input type="number" min="1" max="1000000" step="1" value={baccaratConfig.max} onChange={e => setBaccaratConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
+                  <input type="number" min="1" max="1000000000" step="1" value={baccaratConfig.max} onChange={e => setBaccaratConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
                   <h3 style={{marginTop:22}}>กติกาผลไพ่และสถิติ</h3>
                   <p style={{color:"#cbd5e1",lineHeight:1.7}}>ผล PLAYER / BANKER / TIE เกิดจากการสุ่มไพ่ตามกติกาบาคารา ไม่สามารถกำหนดเปอร์เซ็นต์ชนะรายสมาชิกหรือบังคับผลตามฝั่งเดิมพันได้ สถิติด้านล่างแสดงผลที่เกิดขึ้นจริง</p>
                   <label>PLAYER เท่า</label>
