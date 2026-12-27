@@ -132,7 +132,8 @@ export default function DragonMahjongPage() {
         playSound(payout > 0 ? "win" : "stop");
         setFreeSpins(remaining); setMultiplier(Number(data.multiplier || 1));
         if (free) setFreeTotal(v => v + payout);
-        if (Number(data.connector_count || 0) > 0) setMessage(`ตัวเชื่อม ${data.connector_count} ตัว รับโบนัส ${Number(data.connector_bonus || 0).toLocaleString()} เครดิต`);\n        if (Number(data.free_spins_awarded || 0) > 0) {
+        if (Number(data.connector_count || 0) > 0) setMessage(`ตัวเชื่อม ${data.connector_count} ตัว รับโบนัส ${Number(data.connector_bonus || 0).toLocaleString()} เครดิต`);
+        if (Number(data.free_spins_awarded || 0) > 0) {
           setFreeTotal(0); setDragon(true); playSound("free");
           window.setTimeout(() => setDragon(false), 2600);
           setMessage("มังกรทองปรากฏ! รับฟรีสปิน 12 รอบ");
