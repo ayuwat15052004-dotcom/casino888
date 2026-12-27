@@ -111,6 +111,8 @@ export default function AdminPage() {
   const [baccaratConfigLoading, setBaccaratConfigLoading] = useState(false);
   const [gameMaintenance, setGameMaintenance] = useState<GameMaintenance[]>([]);
   const [gameMaintenanceLoading, setGameMaintenanceLoading] = useState(false);
+  const [fourLightsWinRate, setFourLightsWinRate] = useState(25);
+  const [fourLightsConfigLoading, setFourLightsConfigLoading] = useState(false);
 
 
   const menu = [
@@ -125,6 +127,7 @@ export default function AdminPage() {
     "ปรับอัตราแพ้ชนะ มังกร",
     "ปรับอัตราชนะ ไฮโล",
     "ปรับเกมส์บาคาร่า",
+    "ปรับอัตราชนะ 4 ดวงนำโชค",
     "จัดการสถานะเกม",
   ];
 
@@ -316,6 +319,25 @@ export default function AdminPage() {
     if (rpcError) { setError("บันทึกการตั้งค่าบาคาราไม่สำเร็จ: " + rpcError.message); return; }
     setMessage("บันทึกการตั้งค่าบาคาราแล้ว");
     await loadBaccaratConfig();
+  }
+
+  async function loadFourLightsConfig() {
+    setFourLightsConfigLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_admin_get_four_lights_config");
+    setFourLightsConfigLoading(false);
+    if (rpcError || !data) { setError("โหลดอัตราชนะ Lucky Four ไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล")); return; }
+    setFourLightsWinRate(Number(data.win_probability ?? 0.25) * 100);
+  }
+
+  async function saveFourLightsConfig() {
+    setError(""); setMessage("");
+    if (!Number.isFinite(fourLightsWinRate) || fourLightsWinRate < 0 || fourLightsWinRate > 100) { setError("อัตราชนะต้องอยู่ระหว่าง 0–100%"); return; }
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_admin_set_four_lights_config", { p_win_probability: fourLightsWinRate / 100 });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกอัตราชนะ Lucky Four ไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage("บันทึกอัตราชนะ Lucky Four แล้ว มีผลกับรอบถัดไป");
+    await loadFourLightsConfig();
   }
 
   async function loadGameMaintenance() {
@@ -533,6 +555,7 @@ export default function AdminPage() {
                 if (item === "ปรับอัตราแพ้ชนะ มังกร") void loadDragonConfig();
                 if (item === "ปรับอัตราชนะ ไฮโล") void loadHiloConfig();
                 if (item === "ปรับเกมส์บาคาร่า") void loadBaccaratConfig();
+                if (item === "ปรับอัตราชนะ 4 ดวงนำโชค") void loadFourLightsConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
                 if (item === "จัดการสถานะเกม") void loadGameMaintenance();
               }}
@@ -856,6 +879,19 @@ export default function AdminPage() {
                 </>}
               </section>
             )}
+            {active === "ปรับอัตราชนะ 4 ดวงนำโชค" && (
+              <section style={{ ...panel, maxWidth: 650 }}>
+                <h3>ตั้งค่าเกม LUCKY FOUR • 4 ดวงนำโชค</h3>
+                <p style={{ color: "#94a3b8" }}>กำหนดโอกาสที่รอบหนึ่งจะมีอย่างน้อยหนึ่งดวงตรงกับสัญลักษณ์ที่สมาชิกเลือก ค่าแสดงในหน้าเกมสมาชิก และมีผลกับรอบใหม่หลังบันทึก</p>
+                {fourLightsConfigLoading ? <p>กำลังโหลดค่าปัจจุบัน...</p> : <>
+                  <label>โอกาสชนะต่อรอบ (%)</label>
+                  <input type="number" min="0" max="100" step="1" value={fourLightsWinRate} onChange={e => setFourLightsWinRate(Number(e.target.value))} style={field} />
+                  <p style={{ color: "#fbbf24", fontSize: 13 }}>ปรับได้ตั้งแต่ 0–100% · ค่าเริ่มต้น 25% · 0% คือไม่มีสัญลักษณ์ตรง และ 100% คือมีอย่างน้อยหนึ่งดวงตรงทุกครั้ง</p>
+                  <button type="button" disabled={saving || fourLightsConfigLoading} onClick={() => void saveFourLightsConfig()} style={{ ...button, width: "100%", background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราชนะ Lucky Four"}</button>
+                </>}
+              </section>
+            )}
+
             {active === "จัดการสถานะเกม" && (
               <section style={{ ...panel, maxWidth: 900 }}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
