@@ -459,7 +459,7 @@ export default function CaveQueenPage() {
         .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }
         .cq-bonus-card strong { display:block; margin:8px 0 3px; color:#fff1a3; font:800 clamp(27px,7vw,54px) Cinzel,serif; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 8px #ffd34f,0 0 22px #ffb21c,0 4px 2px #4a2400; animation:cqGoldGlow 1s ease-in-out infinite alternate; }
         .cq-bonus-card .cq-scatter-stack { display:flex; flex-direction:column; align-items:center; gap:0; margin:7px auto 9px; line-height:.88; font-size:clamp(18px,5vw,31px); letter-spacing:.12em; white-space:normal; }
-        .cq-bonus-card .cq-scatter-stack span { color:#fff4b0; font:800 inherit Cinzel,serif; letter-spacing:.12em; line-height:.95; text-shadow:0 0 7px #fff1a6,0 0 16px #ffd34f,0 2px 2px #4a2400; animation:cqGoldGlow 1s ease-in-out infinite alternate; }
+        .cq-bonus-card .cq-scatter-stack span { color:#fff4b0; font-family:Cinzel,serif; font-weight:800; letter-spacing:.12em; line-height:.95; text-shadow:0 0 7px #fff1a6,0 0 16px #ffd34f,0 2px 2px #4a2400; animation:cqGoldGlow 1s ease-in-out infinite alternate; }
         .cq-bonus-card b { display:block;margin:0 0 10px;color:#ffdc7a;font:700 17px Cinzel,serif;letter-spacing:2px;text-shadow:0 0 12px #ffcf57; }
         .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }
         @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
