@@ -109,7 +109,7 @@ export default function AdminPage() {
   const [hiloLoading, setHiloLoading] = useState(false);
   const [baccaratConfig, setBaccaratConfig] = useState({ min: 1, max: 5000, player: 2, banker: 1.95, tie: 9 });
   const [baccaratConfigLoading, setBaccaratConfigLoading] = useState(false);
-  const [baccaratStats, setBaccaratStats] = useState({ total_rounds: 0, player_rounds: 0, banker_rounds: 0, tie_rounds: 0, member_win_rounds: 0, member_win_rate: 0 });
+  const [baccaratStats, setBaccaratStats] = useState({ total_rounds: 0, player_rounds: 0, banker_rounds: 0, tie_rounds: 0 });
   const [baccaratStatsLoading, setBaccaratStatsLoading] = useState(false);
   const [gameMaintenance, setGameMaintenance] = useState<GameMaintenance[]>([]);
   const [gameMaintenanceLoading, setGameMaintenanceLoading] = useState(false);
@@ -897,7 +897,12 @@ export default function AdminPage() {
                       <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>BANKER ชนะ</small><h2 style={{margin:"6px 0",color:"#fca5a5"}}>{Number(baccaratStats.banker_rounds).toLocaleString()}</h2></div>
                       <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>TIE</small><h2 style={{margin:"6px 0",color:"#fde68a"}}>{Number(baccaratStats.tie_rounds).toLocaleString()}</h2></div>
                     </div>
-                    <p style={{marginBottom:0,color:"#cbd5e1"}}>สัดส่วนผล PLAYER + BANKER + TIE: <strong style={{color:"#fbbf24"}}>{Number(baccaratStats.member_win_rate).toFixed(2)}%</strong> ของรอบทั้งหมดมีผลแพ้ชนะ/เสมอที่บันทึกไว้</p>
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10,marginTop:12}}>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>PLAYER · สัดส่วนผล</small><h3 style={{margin:"6px 0",color:"#86efac"}}>{baccaratStats.total_rounds ? (Number(baccaratStats.player_rounds) / Number(baccaratStats.total_rounds) * 100).toFixed(2) : "0.00"}%</h3></div>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>BANKER · สัดส่วนผล</small><h3 style={{margin:"6px 0",color:"#fca5a5"}}>{baccaratStats.total_rounds ? (Number(baccaratStats.banker_rounds) / Number(baccaratStats.total_rounds) * 100).toFixed(2) : "0.00"}%</h3></div>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>TIE · สัดส่วนผล</small><h3 style={{margin:"6px 0",color:"#fde68a"}}>{baccaratStats.total_rounds ? (Number(baccaratStats.tie_rounds) / Number(baccaratStats.total_rounds) * 100).toFixed(2) : "0.00"}%</h3></div>
+                    </div>
+                    <p style={{marginBottom:0,color:"#94a3b8",fontSize:12}}>แสดงสัดส่วนจากผลที่เกิดขึ้นจริงในประวัติ ไม่ใช่การกำหนดผลล่วงหน้า · อัตราจ่ายและกติกาเป็นไปตามค่าที่ประกาศให้ผู้เล่นทราบ</p>
                   </>}
                 </div>
                 </>}
