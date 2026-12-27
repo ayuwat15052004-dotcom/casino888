@@ -16,7 +16,7 @@ const META: Record<SymbolName, { label: string; value: string; tone: string }> =
   crown: { label: "มงกุฎ", value: "CROWN", tone: "#d88bd5" },
   temple: { label: "วิหาร", value: "TEMPLE", tone: "#c8a16c" },
   wild: { label: "WILD", value: "WILD", tone: "#f3c85d" },
-  scatter: { label: "SCATTER", value: "BONUS", tone: "#e9a63c" },
+  scatter: { label: "SCATTER", value: "SCATTER", tone: "#ffd34f" },
   coin: { label: "เหรียญทอง", value: "GOLD", tone: "#e9bb50" },
   letter: { label: "อักษรโบราณ", value: "RUNE", tone: "#9a9bc9" },
 };
@@ -383,7 +383,7 @@ export default function CaveQueenPage() {
               })}
             </div>)}
           </div>
-          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ SCATTER ✦</span><strong>SCATTER!</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
+          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ ✦ ✦ BONUS ✦ ✦ ✦</span><strong>ＳＣＡＴＴＥＲ</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
           <div className="cq-round-win"><span>รอบนี้ชนะ</span><strong>+{win.toLocaleString()}</strong></div>
           <div className="cq-winbar">
             <span>{message}</span>
@@ -430,7 +430,7 @@ export default function CaveQueenPage() {
         .cq-cell { position:relative; min-width:0; aspect-ratio:1/1.08; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; border:1px solid color-mix(in srgb,var(--symbol-tone),#241a13 45%); border-radius:9px; background:radial-gradient(ellipse at 32% 18%,color-mix(in srgb,var(--symbol-tone),#fff 30%),transparent 48%),linear-gradient(145deg,color-mix(in srgb,var(--symbol-tone),#fff 15%),color-mix(in srgb,var(--symbol-tone),#071b25 76%)); color:var(--symbol-tone); box-shadow:inset 0 2px 2px #ffffff65,inset 0 -9px 15px #0007,0 3px 5px #0009,0 0 9px color-mix(in srgb,var(--symbol-tone),transparent 70%); }
         .cq-cell:before { content:'';position:absolute;inset:3px;border:1px solid #ffffff35;border-radius:6px;pointer-events:none;box-shadow:inset 0 0 10px #fff2; }\n        .cq-cell:after { content:'';position:absolute;top:-45%;left:-70%;width:45%;height:190%;transform:rotate(28deg);background:linear-gradient(90deg,transparent,#ffffff24,transparent);pointer-events:none; }\n        .cq-cell:hover:after {left:130%;transition:left .45s ease;}\n        .cq-cell-inner { position:relative;z-index:1;filter:drop-shadow(0 4px 3px #000b) drop-shadow(0 0 5px color-mix(in srgb,var(--symbol-tone),transparent 55%)); }\n        .cq-cell span { position:relative;z-index:1; }
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
-        .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
+        .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }.cq-cell.cq-scatter{border:1px solid #ffe37a;background:radial-gradient(ellipse at 50% 25%,#fff4b8,#b97916 65%,#4b2a09);box-shadow:0 0 10px #ffd34f,inset 0 0 14px #fff3;animation:cqGoldGlow 1.4s ease-in-out infinite alternate}.cq-cell.cq-scatter span{font-size:clamp(5px,1.2vw,8px);letter-spacing:.2px;color:#fff8c8;text-shadow:0 0 7px #fff1a6,0 1px 2px #4b2200}.cq-cell.cq-scatter .cq-cell-inner{filter:drop-shadow(0 0 7px #fff1a6)}@keyframes cqGoldGlow{from{filter:brightness(1);box-shadow:0 0 7px #ffcf43,inset 0 0 8px #fff3}to{filter:brightness(1.35);box-shadow:0 0 18px #ffdf62,inset 0 0 18px #fff8}}
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
         .is-spinning .cq-reel-column { animation:reelSettle .62s cubic-bezier(.16,.72,.22,1) both; }
         .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.11s; }
@@ -457,7 +457,7 @@ export default function CaveQueenPage() {
         .cq-bonus-overlay { position:absolute; z-index:5; inset:48px 8px 100px; display:grid; place-items:center; background:#061a20c9; backdrop-filter:blur(3px); border-radius:14px; animation:bonusFade 1.8s ease both; }
         .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }
         .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }
-        .cq-bonus-card strong { display:block; margin:8px 0 3px; color:#fff1b9; font:800 clamp(25px,7vw,42px) Cinzel,serif; text-shadow:0 3px #793e14,0 0 18px #ffdb76; }
+        .cq-bonus-card strong { display:block; margin:8px 0 3px; color:#fff1a3; font:800 clamp(27px,7vw,54px) Cinzel,serif; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 8px #ffd34f,0 0 22px #ffb21c,0 4px 2px #4a2400; animation:cqGoldGlow 1s ease-in-out infinite alternate; }
         .cq-bonus-card b { display:block;margin:0 0 10px;color:#ffdc7a;font:700 17px Cinzel,serif;letter-spacing:2px;text-shadow:0 0 12px #ffcf57; }
         .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }
         @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
