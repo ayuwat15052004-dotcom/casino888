@@ -12,6 +12,10 @@ const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
 const CHIPS = [10, 25, 100, 500];
 const emptyBets = (): Record<Side, number> => ({ PLAYER: 0, BANKER: 0, TIE: 0 });
 function cardTotal(cards: Card[]) { return cards.reduce((sum, card) => sum + card.value, 0) % 10; }
+function chip(amount: number, color: "red" | "green" | "gold") {
+  if (!amount) return null;
+  return <span className={`baccarat-table-chip ${color}`}><i>♛</i><small>{amount.toLocaleString()}</small></span>;
+}
 function CardFace({ card, revealed }: { card: Card; revealed: boolean }) {
   const red = card.suit === "♥" || card.suit === "♦";
   return <div className={`baccarat-card ${revealed ? "revealed" : "face-down"} ${red ? "red" : "black"}`}>
