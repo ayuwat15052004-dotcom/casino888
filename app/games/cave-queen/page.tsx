@@ -68,6 +68,8 @@ function makeGrid(): Cell[][] {
 export default function CaveQueenPage() {
   const [grid, setGrid] = useState<Cell[][]>(() => makeGrid());
   const [spinning, setSpinning] = useState(false);
+  const [autoCountInput, setAutoCountInput] = useState("20");
+  const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [spinFlash, setSpinFlash] = useState(false);
   const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
   const [bet, setBet] = useState(10);
@@ -80,6 +82,7 @@ export default function CaveQueenPage() {
   const [multiplier, setMultiplier] = useState(0);
   // Keep the same id after an uncertain network response to prevent charging twice.
   const requestIdRef = useRef<string | null>(null);
+  const autoSpinsRemainingRef = useRef(0);
   const audioContextRef = useRef<AudioContext | null>(null);
 
   // Synthesized SFX. The free-spin unlock gets a cinematic temple-awakening fanfare.
@@ -285,6 +288,10 @@ export default function CaveQueenPage() {
       } catch (error) {
         setMessage("บันทึกผลเกมไม่สำเร็จ: " + (error instanceof Error ? error.message : "กรุณาลองใหม่"));
       } finally {
+        if (!usedFreeSpin && autoSpinsRemainingRef.current > 0) {
+          autoSpinsRemainingRef.current -= 1;
+          setAutoSpinsRemaining(autoSpinsRemainingRef.current);
+        }
         setSpinning(false);
       }
     }, 560);
@@ -297,6 +304,39 @@ export default function CaveQueenPage() {
     const timer = window.setTimeout(() => { setWin(0); setMessage("กำลังค้นหาสมบัติ..."); setSpinning(true); }, 1250);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins]);
+
+  useEffect(() => {
+    if (!accountReady || spinning || freeSpins > 0 || showFreeSpinResult || autoSpinsRemaining <= 0) return;
+    const timer = window.setTimeout(() => {
+      setSpinFlash(true);
+      window.setTimeout(() => setSpinFlash(false), 900);
+      playSound("spin");
+      setWin(0);
+      setMultiplier(0);
+      setMessage("กำลังค้นหาสมบัติ...");
+      setSpinning(true);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [accountReady, spinning, freeSpins, showFreeSpinResult, autoSpinsRemaining]);
+
+  function startAutoSpin() {
+    const count = Number(autoCountInput);
+    if (!accountReady || spinning || freeSpins > 0 || showFreeSpinResult) return;
+    if (!Number.isSafeInteger(count) || count < 1 || count > 999999) {
+      setMessage("กรุณากำหนดจำนวนหมุน 1–999,999 รอบ");
+      return;
+    }
+    if (balance < bet) { setMessage("เครดิตคงเหลือไม่พอ ลดเดิมพันเพื่อเล่นต่อ"); return; }
+    autoSpinsRemainingRef.current = count;
+    setAutoSpinsRemaining(count);
+    setMessage(`เริ่มหมุนอัตโนมัติ ${count.toLocaleString()} รอบ`);
+  }
+
+  function stopAutoSpin() {
+    autoSpinsRemainingRef.current = 0;
+    setAutoSpinsRemaining(0);
+    setMessage("หยุดหมุนอัตโนมัติแล้ว");
+  }
 
   function spin() {
     if (!accountReady || spinning || freeSpins > 0 || showFreeSpinResult) return;
@@ -357,6 +397,11 @@ export default function CaveQueenPage() {
             </div>
             <button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
+          </div>
+          <div className="cq-auto-panel">
+            <label htmlFor="cq-auto-count">หมุนอัตโนมัติ · จำนวนรอบ</label>
+            <input id="cq-auto-count" type="number" min="1" max="999999" step="1" value={autoCountInput} disabled={autoSpinsRemaining > 0 || spinning} onChange={(e) => setAutoCountInput(e.target.value)} />
+            <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
           </div>
           <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = {publishedRules.m3}×/{publishedRules.m4}×/{publishedRules.m5}×/{publishedRules.m6}×</span><span>SCATTER {publishedRules.scatter}% • WILD {publishedRules.wild}% ต่อช่อง</span><span>โอกาสออกชุดจ่ายรางวัล {publishedRules.win}% ต่อรอบ</span><span>MEMBER CREDITS</span></div>
         </section>
@@ -434,10 +479,10 @@ export default function CaveQueenPage() {
         .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet-input { width:74px; min-width:0; padding:3px 2px; border:1px solid #b58a50; border-radius:6px; background:#0b292d; color:#ffe09a; font:700 15px "Kanit",sans-serif; text-align:center; outline:none; } .cq-bet-input:disabled { opacity:.6; }.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
         .cq-spin { position:relative;isolation:isolate;overflow:visible;width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:before,.cq-spin:after {content:"";position:absolute;inset:-7px;border:2px solid #ffe69a;border-radius:50%;opacity:0;pointer-events:none;z-index:-1}.cq-spin-burst:before {animation:cqSpinRing .85s ease-out both}.cq-spin-burst:after {inset:-15px;border-color:#fff3b5;box-shadow:0 0 18px #ffd66b,0 0 38px #ffb52f;animation:cqSpinFlash .72s ease-out both}.cq-spin-burst {animation:cqSpinPress .9s ease-out both!important}.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@keyframes cqSpinRing{0%{transform:scale(.72);opacity:.95}100%{transform:scale(2.65);opacity:0}}@keyframes cqSpinFlash{0%{transform:scale(.7);opacity:1}55%{opacity:.75}100%{transform:scale(1.8);opacity:0}}@keyframes cqSpinPress{0%,100%{filter:brightness(1)}18%{filter:brightness(1.8) drop-shadow(0 0 18px #fff0a6)}45%{filter:brightness(1.35) drop-shadow(0 0 25px #ffc247)}}
         .cq-autoplay {display:block;color:#8ee0bb;font:600 7px Cinzel,serif;letter-spacing:1px;animation:glow 1s ease-in-out infinite alternate}.cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
-        .cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
+        .cq-auto-panel{display:grid;grid-template-columns:1fr 92px 1.2fr;align-items:center;gap:8px;margin-top:10px;padding:9px;border:1px solid #b58a50;border-radius:12px;background:#09242ecc}.cq-auto-panel label{font-size:11px;color:#f6d995}.cq-auto-panel input{width:100%;min-width:0;height:38px;padding:0 7px;border:1px solid #b58a50;border-radius:8px;background:#0b292d;color:#ffe09a;text-align:center;font:700 15px Kanit,sans-serif}.cq-auto-panel button{min-height:38px;border:1px solid #f4d27c;border-radius:9px;background:linear-gradient(135deg,#e9bd60,#9a511c);color:#2e1a0c;font:700 12px Kanit,sans-serif}.cq-auto-panel button:disabled{opacity:.55}.cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
         .cq-footer {padding:22px 0 0;text-align:center;color:#7da99b;font:600 9px 'Cinzel',serif;letter-spacing:2px}.cq-footer span {color:#d4a64d;padding:0 6px}
-        @media(max-width:440px){.cq-page{padding:14px 8px 28px}.cq-machine{padding:8px;border-width:2px}.cq-reels{gap:3px;padding:5px}.cq-controls{gap:3px;padding:10px 4px}.cq-winbar{flex-direction:column;gap:2px}.cq-machine-top{font-size:8px}.cq-ways{letter-spacing:0}}
+        @media(max-width:440px){.cq-page{padding:14px 8px 28px}.cq-machine{padding:8px;border-width:2px}.cq-reels{gap:3px;padding:5px}.cq-controls{gap:3px;padding:10px 4px}.cq-auto-panel{grid-template-columns:1fr 78px;gap:6px}.cq-auto-panel button{grid-column:1/-1}.cq-winbar{flex-direction:column;gap:2px}.cq-machine-top{font-size:8px}.cq-ways{letter-spacing:0}}
       `}</style>
     </main>
   );
