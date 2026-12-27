@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+type PublicGameStatus = { game_key: string; is_open: boolean; maintenance_message: string };
 
 export default function Home() {
   const [active, setActive] = useState("ภาพรวม");
   const [balance, setBalance] = useState<number | null>(null);
+  const [gameStatuses, setGameStatuses] = useState<PublicGameStatus[]>([]);
   const [isPersonalAccount, setIsPersonalAccount] = useState(false);
   const [balanceError, setBalanceError] = useState("กำลังตรวจสอบบัญชี...");
   const [withdrawBank, setWithdrawBank] = useState("ธนาคารกสิกรไทย");
@@ -81,6 +83,22 @@ export default function Home() {
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    async function loadGameStatuses() {
+      const { data } = await supabase.rpc("c8_game_maintenance_public");
+      if (active && Array.isArray(data)) setGameStatuses(data as PublicGameStatus[]);
+    }
+    void loadGameStatuses();
+    timer = setInterval(() => { if (document.visibilityState === "visible") void loadGameStatuses(); }, 15000);
+    window.addEventListener("focus", loadGameStatuses);
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+      window.removeEventListener("focus", loadGameStatuses);
+    };
+  }, []);
   const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ถอนเงิน", "ประวัติรายการ"];
 
   async function loadWithdrawals() {
@@ -147,15 +165,22 @@ export default function Home() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, width: "100%", alignItems: "start" }}>
             {[
-              { href: "/games/cave-queen", title: "CAVE QUEEN • สาวถ้ำ", position: "0% 0%" },
-              { href: "/games/dragon-mahjong", title: "DRAGON MAHJONG 1024", position: "100% 0%" },
-              { href: "/games/hilo", title: "ROYAL HILO • ไฮโล", position: "0% 56%" },
-              { href: "/games/four-lights", title: "LUCKY FOUR • 4 ดวงนำโชค", position: "100% 56%" },
-              { href: "/games/baccarat", title: "IMPERIAL BACCARAT • บาคาร่า", position: "center bottom", wide: true },
+              { href: "/games/cave-queen", gameKey: "cave-queen", title: "CAVE QUEEN • สาวถ้ำ", position: "0% 0%" },
+              { href: "/games/dragon-mahjong", gameKey: "dragon-mahjong", title: "DRAGON MAHJONG 1024", position: "100% 0%" },
+              { href: "/games/hilo", gameKey: "hilo", title: "ROYAL HILO • ไฮโล", position: "0% 56%" },
+              { href: "/games/four-lights", gameKey: "four-lights", title: "LUCKY FOUR • 4 ดวงนำโชค", position: "100% 56%" },
+              { href: "/games/baccarat", gameKey: "baccarat", title: "IMPERIAL BACCARAT • บาคาร่า", position: "center bottom", wide: true },
             ].map((game) => (
-              <a key={game.href} href={game.href} className="game-cover-card" aria-label={game.title} style={{ gridColumn: game.wide ? "1 / -1" : "auto" }}>
-                <div className="game-cover-art" role="img" aria-label={game.title} style={{ aspectRatio: game.wide ? "3.42 / 1" : "1.22 / 1", backgroundImage: "url('/game-covers/game-covers-collage.webp')", backgroundSize: game.wide ? "100% auto" : "200% 280%", backgroundPosition: game.position }} />
-              </a>
+              {(() => {
+              const status = gameStatuses.find(item => item.game_key === game.gameKey);
+              const closed = status?.is_open === false;
+              return (
+                <a key={game.href} href={game.href} onClick={event => { if (closed) event.preventDefault(); }} aria-disabled={closed} className="game-cover-card" aria-label={game.title} style={{ gridColumn: game.wide ? "1 / -1" : "auto", cursor: closed ? "not-allowed" : "pointer", filter: closed ? "grayscale(.85)" : "none" }}>
+                  <div className="game-cover-art" role="img" aria-label={game.title} style={{ aspectRatio: game.wide ? "3.42 / 1" : "1.22 / 1", backgroundImage: "url('/game-covers/game-covers-collage.webp')", backgroundSize: game.wide ? "100% auto" : "200% 280%", backgroundPosition: game.position }} />
+                  {closed && <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:12,textAlign:"center",background:"#090b18dd",color:"#fbbf24",fontWeight:900}}><span style={{fontSize:18}}>🛠 ปิดปรับปรุง</span><span style={{fontSize:12,color:"#fff"}}>{status?.maintenance_message}</span></div>}
+                </a>
+              );
+            })()}
             ))}
           </div>
         </section>
