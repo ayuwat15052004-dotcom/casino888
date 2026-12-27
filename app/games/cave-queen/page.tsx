@@ -286,6 +286,8 @@ export default function CaveQueenPage() {
         }
         setRound((current) => current + 1);
       } catch (error) {
+        autoSpinsRemainingRef.current = 0;
+        setAutoSpinsRemaining(0);
         setMessage("บันทึกผลเกมไม่สำเร็จ: " + (error instanceof Error ? error.message : "กรุณาลองใหม่"));
       } finally {
         if (!usedFreeSpin && autoSpinsRemainingRef.current > 0) {
@@ -401,7 +403,7 @@ export default function CaveQueenPage() {
           <div className="cq-auto-panel">
             <label htmlFor="cq-auto-count">หมุนอัตโนมัติ · จำนวนรอบ</label>
             <input id="cq-auto-count" type="number" min="1" max="999999" step="1" value={autoCountInput} disabled={autoSpinsRemaining > 0 || spinning} onChange={(e) => setAutoCountInput(e.target.value)} />
-            <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
+            <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!accountReady || (autoSpinsRemaining <= 0 && (spinning || freeSpins > 0 || showFreeSpinResult))}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
           </div>
           <div className="cq-rules"><span><b>SCATTER</b> 4+ = 12 FREE SPINS</span><span><b>WILD</b> substitutes symbols</span><span>3/4/5/6 MATCH = {publishedRules.m3}×/{publishedRules.m4}×/{publishedRules.m5}×/{publishedRules.m6}×</span><span>SCATTER {publishedRules.scatter}% • WILD {publishedRules.wild}% ต่อช่อง</span><span>โอกาสออกชุดจ่ายรางวัล {publishedRules.win}% ต่อรอบ</span><span>MEMBER CREDITS</span></div>
         </section>
