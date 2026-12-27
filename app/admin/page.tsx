@@ -539,7 +539,34 @@ export default function AdminPage() {
     >
       <div style={{ maxWidth: 1100, margin: "auto" }}>
         <header>
-          <h1 style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, position: "relative", margin: "8px 0 14px", padding: "12px 20px", borderRadius: 24, border: "3px double #ffe7a3", outline: "1px solid rgba(255,220,120,.5)", outlineOffset: 3, background: "radial-gradient(circle at 12% 18%, rgba(255,245,190,.3), transparent 24%), radial-gradient(circle at 88% 82%, rgba(255,226,130,.26), transparent 25%), linear-gradient(115deg, #321329 0%, #7c2d3b 32%, #b45309 68%, #f6c453 100%)", color: "#fff6cf", fontSize: "clamp(28px, 7vw, 38px)", fontWeight: 900, letterSpacing: 3, textShadow: "0 2px 4px #451a03, 0 0 14px rgba(255,230,150,.9)", boxShadow: "0 0 0 5px rgba(250,204,21,.12), inset 0 0 0 2px rgba(255,244,190,.2), 0 8px 24px rgba(180,83,9,.4)" }}><span aria-hidden="true" style={{ color: "#ffe7a3", fontSize: 22, textShadow: "0 0 9px #fff1b8" }}>❀✧</span><span>CASINO888</span><span aria-hidden="true" style={{ color: "#ffe7a3", fontSize: 22, textShadow: "0 0 9px #fff1b8" }}>✧❀</span></h1>
+          <h1 className="casino-title"><span className="casino-sparkle casino-sparkle-left" aria-hidden="true">✦</span><span className="casino-flower" aria-hidden="true">✿</span><span className="casino-word">CASINO888</span><span className="casino-flower" aria-hidden="true">✿</span><span className="casino-sparkle casino-sparkle-right" aria-hidden="true">✦</span></h1>
+          <style jsx>{`
+            .casino-title {
+              display: inline-flex; align-items: center; justify-content: center; gap: clamp(7px, 2vw, 13px);
+              position: relative; isolation: isolate; overflow: hidden;
+              margin: 12px 0 18px; padding: 13px clamp(15px, 4vw, 26px);
+              border-radius: 22px; border: 1px solid rgba(255,224,153,.95);
+              outline: 1px solid rgba(222,190,255,.42); outline-offset: 4px;
+              background: linear-gradient(120deg,#17131d 0%,#30202c 32%,#332b1c 68%,#17131d 100%);
+              color: #fff2ce; font-size: clamp(27px, 7vw, 39px); font-weight: 900; letter-spacing: clamp(2px, .6vw, 4px);
+              text-shadow: 0 0 7px rgba(255,230,177,.7), 0 2px 3px #090909;
+              box-shadow: 0 0 0 3px rgba(218,181,111,.13), inset 0 0 0 1px rgba(255,255,255,.12), 0 7px 24px rgba(0,0,0,.55);
+              animation: casino-breathe 3.8s ease-in-out infinite;
+            }
+            .casino-title:before {
+              content: ""; position: absolute; z-index: -1; inset: -45% auto -45% -35%; width: 24%;
+              transform: rotate(22deg); background: linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);
+              animation: casino-shimmer 5.5s ease-in-out infinite;
+            }
+            .casino-word { position: relative; z-index: 1; }
+            .casino-flower { color: #f4c6d8; font-size: clamp(15px, 4vw, 21px); text-shadow: 0 0 9px rgba(255,191,218,.8); animation: casino-twinkle 2.8s ease-in-out infinite; }
+            .casino-sparkle { color: #f6d98e; font-size: 15px; text-shadow: 0 0 9px #f6d98e; animation: casino-twinkle 2.2s ease-in-out infinite; }
+            .casino-sparkle-right { animation-delay: 1.1s; }
+            @keyframes casino-shimmer { 0%,35% { left:-35%; opacity:0; } 48% { opacity:1; } 70%,100% { left:125%; opacity:0; } }
+            @keyframes casino-twinkle { 0%,100% { opacity:.65; transform:scale(.88) rotate(-8deg); } 50% { opacity:1; transform:scale(1.16) rotate(8deg); } }
+            @keyframes casino-breathe { 0%,100% { box-shadow:0 0 0 3px rgba(218,181,111,.12), inset 0 0 0 1px rgba(255,255,255,.12), 0 7px 24px rgba(0,0,0,.55); } 50% { box-shadow:0 0 0 4px rgba(218,181,111,.2), inset 0 0 0 1px rgba(255,255,255,.2), 0 0 25px rgba(225,190,132,.22); } }
+            @media (prefers-reduced-motion: reduce) { .casino-title,.casino-title:before,.casino-flower,.casino-sparkle { animation:none; } }
+          `}</style>
           <p style={{ color: "#ffffff", background: "#000000", display: "inline-block", padding: "8px 14px", borderRadius: 8, border: "1px solid #333333" }}>ระบบผู้ดูแลระบบ</p>
         </header>
 
