@@ -109,6 +109,7 @@ export default function AdminPage() {
   const [hiloLoading, setHiloLoading] = useState(false);
   const [baccaratConfig, setBaccaratConfig] = useState({ min: 1, max: 5000, player: 2, banker: 1.95, tie: 9 });
   const [baccaratConfigLoading, setBaccaratConfigLoading] = useState(false);
+  const [baccaratDisclosedRate, setBaccaratDisclosedRate] = useState(25);
   const [baccaratStats, setBaccaratStats] = useState({ total_rounds: 0, player_rounds: 0, banker_rounds: 0, tie_rounds: 0 });
   const [baccaratStatsLoading, setBaccaratStatsLoading] = useState(false);
   const [gameMaintenance, setGameMaintenance] = useState<GameMaintenance[]>([]);
@@ -309,6 +310,7 @@ export default function AdminPage() {
     setBaccaratConfigLoading(false);
     if (rpcError || !data) { setError("โหลดค่าบาคาราไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล")); return; }
     setBaccaratConfig({ min: Number(data.min_bet), max: Number(data.max_bet), player: Number(data.player_payout), banker: Number(data.banker_payout), tie: Number(data.tie_payout) });
+    setBaccaratDisclosedRate(Number(data.disclosed_win_rate ?? 25));
     setBaccaratStatsLoading(true);
     const { data: stats, error: statsError } = await supabase.rpc("c8_baccarat_admin_get_stats");
     setBaccaratStatsLoading(false);
@@ -878,6 +880,20 @@ export default function AdminPage() {
                   <input type="number" min="1" max="1000000" step="1" value={baccaratConfig.min} onChange={e => setBaccaratConfig(v => ({ ...v, min: Number(e.target.value) }))} style={field} />
                   <label>เดิมพันสูงสุด</label>
                   <input type="number" min="1" max="1000000" step="1" value={baccaratConfig.max} onChange={e => setBaccaratConfig(v => ({ ...v, max: Number(e.target.value) }))} style={field} />
+                  <h3 style={{marginTop:22}}>ตั้งค่าอัตราชนะที่ประกาศให้สมาชิกเห็น</h3>
+                  <p style={{color:"#94a3b8"}}>ค่านี้เป็นข้อมูลเปิดเผยประกอบกติกาเท่านั้น ไม่เปลี่ยนการสุ่มไพ่หรือบังคับผล PLAYER/BANKER/TIE</p>
+                  <label>อัตราชนะที่ประกาศ (%)</label>
+                  <input type="number" min="0" max="100" step="1" value={baccaratDisclosedRate} onChange={e => setBaccaratDisclosedRate(Number(e.target.value))} style={field} />
+                  <p style={{color:"#fbbf24",fontSize:13}}>ปรับได้ตั้งแต่ 0–100% · สมาชิกจะเห็นค่านี้ในหน้าบาคารา</p>
+                  <button type="button" disabled={saving || baccaratConfigLoading} onClick={async () => {
+                    if (!Number.isFinite(baccaratDisclosedRate) || baccaratDisclosedRate < 0 || baccaratDisclosedRate > 100) { setError("อัตราที่ประกาศต้องอยู่ระหว่าง 0–100%"); return; }
+                    setError(""); setMessage(""); setSaving(true);
+                    const { error: rateError } = await supabase.rpc("c8_baccarat_admin_set_disclosed_win_rate", { p_rate: baccaratDisclosedRate });
+                    setSaving(false);
+                    if (rateError) { setError("บันทึกอัตราที่ประกาศไม่สำเร็จ: " + rateError.message); return; }
+                    setMessage("บันทึกอัตราที่ประกาศให้สมาชิกเห็นแล้ว");
+                    await loadBaccaratConfig();
+                  }} style={{...button,width:"100%",background:"#15803d",marginBottom:18,opacity:saving?0.6:1}}>{saving ? "กำลังบันทึก..." : "บันทึกอัตราชนะบาคาร่า"}</button>
                   <label>PLAYER เท่า</label>
                   <input type="number" min="0.01" max="100" step="0.01" value={baccaratConfig.player} onChange={e => setBaccaratConfig(v => ({ ...v, player: Number(e.target.value) }))} style={field} />
                   <label>BANKER เท่า</label>
