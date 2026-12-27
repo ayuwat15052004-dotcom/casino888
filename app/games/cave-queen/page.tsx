@@ -5,10 +5,10 @@ import { createBrowserClient } from "@supabase/ssr";
 
 const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 
-type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter";
+type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter" | "maskRune" | "jadeTotem" | "scarab" | "ancientEye";
 type Cell = { symbol: SymbolName; id: number };
 
-const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "wild", "scatter"];
+const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "maskRune", "jadeTotem", "scarab", "ancientEye", "wild", "scatter"];
 const META: Record<SymbolName, { label: string; value: string; tone: string }> = {
   mask: { label: "หน้ากาก", value: "MASK", tone: "#38b7a5" },
   idol: { label: "เทวรูป", value: "IDOL", tone: "#e7ae45" },
@@ -19,13 +19,17 @@ const META: Record<SymbolName, { label: string; value: string; tone: string }> =
   scatter: { label: "SCATTER", value: "SCATTER", tone: "#ffd34f" },
   coin: { label: "เหรียญทอง", value: "GOLD", tone: "#e9bb50" },
   letter: { label: "อักษรโบราณ", value: "RUNE", tone: "#9a9bc9" },
+  maskRune: { label: "หน้ากากรูน", value: "RUNE MASK", tone: "#4bd2c4" },
+  jadeTotem: { label: "หยกโบราณ", value: "JADE", tone: "#7ed7a0" },
+  scarab: { label: "แมลงสคารับ", value: "SCARAB", tone: "#67b6d8" },
+  ancientEye: { label: "ดวงตาโบราณ", value: "ANCIENT EYE", tone: "#d59be8" },
 };
 
 function pickSymbol(): SymbolName {
   const r = Math.random();
   if (r < 0.045) return "scatter";
   if (r < 0.105) return "wild";
-  return SYMBOLS[Math.floor(Math.random() * 9)];
+  return SYMBOLS[Math.floor(Math.random() * 13)];
 }
 
 function calculateDemoPayout(grid: Cell[][], bet: number): number {
@@ -59,6 +63,15 @@ function Icon({ type }: { type: SymbolName }) {
     case "coin": return <svg viewBox="0 0 64 64" {...common}><circle cx="32" cy="32" r="25" fill="currentColor" opacity=".2"/><circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="18"/><path d="M39 22c-3-4-13-4-15 2-3 8 16 6 16 14-1 7-13 8-19 3m11-25v32"/></svg>;
     default: return <svg viewBox="0 0 64 64" {...common}><path d="M16 12h32M22 12v40m20-40v40M12 52h40M14 28h36M22 40h20" /><path d="m26 20 6 6 6-6m-12 20 6-6 6 6"/></svg>;
   }
+}
+
+function visualVariant(symbol: SymbolName, index: number): SymbolName {
+  if (symbol === "wild" || symbol === "scatter") return symbol;
+  const variants: Partial<Record<SymbolName, SymbolName[]>> = {
+    mask: ["mask", "maskRune"], idol: ["idol", "jadeTotem"], gem: ["gem", "scarab"], crown: ["crown", "ancientEye"],
+  };
+  const choices = variants[symbol];
+  return choices ? choices[index % choices.length] : symbol;
 }
 
 function makeGrid(): Cell[][] {
@@ -232,7 +245,7 @@ export default function CaveQueenPage() {
         if (!Array.isArray(result.reels) || result.reels.length !== 30) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
         const next = Array.from({ length: 6 }, (_, reel) =>
           Array.from({ length: 5 }, (_, row) => ({
-            symbol: symbolNames[Number(result.reels![reel * 5 + row]) - 1],
+            symbol: visualVariant(symbolNames[Number(result.reels![reel * 5 + row]) - 1], reel * 5 + row),
             id: reel * 5 + row,
           }))
         );
@@ -247,7 +260,7 @@ export default function CaveQueenPage() {
           if (!Array.isArray(frame.reels) || frame.reels.length !== 30) continue;
           const frameGrid = Array.from({ length: 6 }, (_, reel) =>
             Array.from({ length: 5 }, (_, row) => ({
-              symbol: symbolNames[Number(frame.reels[reel * 5 + row]) - 1],
+              symbol: visualVariant(symbolNames[Number(frame.reels[reel * 5 + row]) - 1], reel * 5 + row + frame.stage),
               id: frame.stage * 100 + reel * 5 + row,
             }))
           );
