@@ -26,6 +26,7 @@ export default function BaccaratPage() {
   const [balance, setBalance] = useState<number | null>(null);
   const [minBet, setMinBet] = useState(1);
   const [maxBet, setMaxBet] = useState(5000);
+  const [disclosedWinRate, setDisclosedWinRate] = useState(25);
   const [payouts, setPayouts] = useState({ PLAYER: 2, BANKER: 1.95, TIE: 9 });
   const [selected, setSelected] = useState(25);
   const [allInMode, setAllInMode] = useState(false);
@@ -81,6 +82,7 @@ export default function BaccaratPage() {
       if (error || !data) { setNotice(error?.message || "โหลดบัญชีสมาชิกไม่สำเร็จ"); return; }
       setBalance(Number(data.balance));
       setMinBet(Number(data.min_bet)); setMaxBet(Number(data.max_bet));
+      setDisclosedWinRate(Number(data.disclosed_win_rate ?? 25));
       setPayouts({ PLAYER:Number(data.player_payout), BANKER:Number(data.banker_payout), TIE:Number(data.tie_payout) });
     })();
     return () => { active = false; };
@@ -154,7 +156,7 @@ export default function BaccaratPage() {
       .baccarat-overlay{position:fixed;inset:0;z-index:20;background:#00170edb;display:grid;place-items:center;padding:20px;animation:fadeIn .25s}.baccarat-result{width:min(92vw,650px);border:4px solid #d7b95e;border-radius:22px;background:linear-gradient(145deg,#075b39,#012d20);box-shadow:0 20px 80px #000b,inset 0 0 30px #d9bd5533;text-align:center;padding:34px 20px;animation:pop .35s}.baccarat-result h2{font-family:Georgia,serif;font-weight:900;font-size:clamp(34px,8vw,66px);margin:0 0 12px;color:#fff1b5;background:linear-gradient(180deg,#fffef0 0%,#ffe9a0 36%,#d7a63d 70%,#fff0b5 86%,#94631a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #765018) drop-shadow(0 5px 8px #000)}.baccarat-result p{font:bold 20px Arial;color:#fff;margin:8px}.baccarat-result button{margin-top:18px}.baccarat-result.loss h2{background:linear-gradient(180deg,#fff2ef 0%,#ffb6a8 42%,#d45b55 72%,#ffe0d8 88%,#76201e 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.baccarat-admin{max-width:820px;margin:18px auto;padding:14px;border:1px solid #b99d59;border-radius:12px;background:#042e22;color:#f5e4b4;font:13px Arial}.baccarat-admin h3{margin:0 0 10px}.baccarat-admin-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.baccarat-admin label{display:flex;flex-direction:column;gap:5px}.baccarat-admin input{width:100%;min-width:0;padding:9px;border-radius:7px;border:1px solid #b9a36d;background:#f7f4e9;color:#1d2b23}@keyframes cardDeal{from{opacity:0;transform:translateY(-24px) rotateY(-28deg) scale(.88)}to{opacity:1;transform:rotateY(-5deg) rotateX(2deg) scale(1)}}@keyframes pop{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}
       @media(max-width:600px){.baccarat-shell{padding:10px 8px 22px}.baccarat-table{padding:17px 9px 20px;min-height:425px;border-width:5px;border-radius:34% 34% 18px 18px/8% 8% 18px 18px}.baccarat-hands{gap:2px}.baccarat-hand{min-height:105px}.baccarat-betrow{gap:5px}.baccarat-bet{min-height:92px;border-radius:10px}.baccarat-controls{gap:7px}.baccarat-chip{width:42px;height:42px}.baccarat-action{padding:11px 13px}.baccarat-money{font-size:12px}.baccarat-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     `}</style>
-    <div style={{maxWidth:1100,margin:"0 auto 12px",padding:"10px 14px",border:"1px solid #d6b45b",borderRadius:10,background:"rgba(0,0,0,.25)",color:"#ffe8a0",fontFamily:"Arial,sans-serif",fontSize:13}}>ผล PLAYER / BANKER / TIE มาจากการสุ่มไพ่ตามกติกาบาคารา ผลแต่ละรอบเป็นอิสระ ไม่มีการกำหนดผลตามฝั่งเดิมพัน</div>
+    <div style={{maxWidth:1100,margin:"0 auto 12px",padding:"10px 14px",border:"1px solid #d6b45b",borderRadius:10,background:"rgba(0,0,0,.25)",color:"#ffe8a0",fontFamily:"Arial,sans-serif",fontSize:13}}>อัตราชนะเดิมพันสุทธิที่ผู้ดูแลกำหนด: <b style={{fontSize:18}}>{disclosedWinRate.toLocaleString("th-TH",{maximumFractionDigits:1})}%</b> · โอกาสไม่ชนะ {(100-disclosedWinRate).toLocaleString("th-TH",{maximumFractionDigits:1})}% · อัตรานี้ใช้กับรอบใหม่หลังบันทึกการตั้งค่า</div>
     <header className="baccarat-top"><div><div className="baccarat-brand">CASINO888 · BACCARAT</div><div className="baccarat-sub">THE IMPERIAL TABLE EXPERIENCE</div></div><div className="baccarat-tools"><button aria-label="เสียง" onClick={()=>setSound(v=>!v)}>{sound?"🔊":"🔇"}</button><button aria-label="กลับ" onClick={()=>history.back()}>✕</button></div></header>
     <section className="baccarat-table">
       <div className="baccarat-heading">Baccarat</div>
