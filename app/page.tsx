@@ -179,7 +179,7 @@ export default function Home() {
                   {closed && <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:12,textAlign:"center",background:"#090b18dd",color:"#fbbf24",fontWeight:900}}><span style={{fontSize:18}}>🛠 ปิดปรับปรุง</span><span style={{fontSize:12,color:"#fff"}}>{status?.maintenance_message}</span></div>}
                 </a>
               );
-            })}}
+            })}
           </div>
         </section>
         <a
