@@ -8,7 +8,8 @@ const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, proc
 type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter" | "maskRune" | "jadeTotem" | "scarab" | "ancientEye" | "link";
 type Cell = { symbol: SymbolName; id: number };
 
-const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "maskRune", "jadeTotem", "scarab", "ancientEye", "wild", "scatter"];\nconst SYMBOL_ART: Record<SymbolName, string[]> = { mask:["🎭","👹","🗿"], idol:["🧝","🧞","🪬"], gem:["💎","🔮","💠"], crown:["👑","⚜️"], temple:["🏛️","⛩️","🛕"], coin:["🪙","💰","🏵️"], letter:["📜","🔠","🪶"], maskRune:["🎴","🧿"], jadeTotem:["🪷","🍀"], scarab:["🪲","🦋"], ancientEye:["👁️","🌟"], wild:["🌠","✨"], scatter:["☀️","🌞"], link:["🔗"] };
+const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "maskRune", "jadeTotem", "scarab", "ancientEye", "wild", "scatter"];
+const SYMBOL_ART: Record<SymbolName, string[]> = { mask:["🎭","👹","🗿"], idol:["🧝","🧞","🪬"], gem:["💎","🔮","💠"], crown:["👑","⚜️"], temple:["🏛️","⛩️","🛕"], coin:["🪙","💰","🏵️"], letter:["📜","🔠","🪶"], maskRune:["🎴","🧿"], jadeTotem:["🪷","🍀"], scarab:["🪲","🦋"], ancientEye:["👁️","🌟"], wild:["🌠","✨"], scatter:["☀️","🌞"], link:["🔗"] };
 const META: Record<SymbolName, { label: string; value: string; tone: string }> = {
   mask: { label: "หน้ากาก", value: "MASK", tone: "#38b7a5" },
   idol: { label: "เทวรูป", value: "IDOL", tone: "#e7ae45" },
@@ -22,7 +23,8 @@ const META: Record<SymbolName, { label: string; value: string; tone: string }> =
   maskRune: { label: "หน้ากากรูน", value: "RUNE MASK", tone: "#4bd2c4" },
   jadeTotem: { label: "หยกโบราณ", value: "JADE", tone: "#7ed7a0" },
   scarab: { label: "แมลงสคารับ", value: "SCARAB", tone: "#67b6d8" },
-  ancientEye: { label: "ดวงตาโบราณ", value: "ANCIENT EYE", tone: "#d59be8" },\n  link: { label: "ตัวเชื่อม", value: "LINK BONUS", tone: "#70f5ff" },
+  ancientEye: { label: "ดวงตาโบราณ", value: "ANCIENT EYE", tone: "#d59be8" },
+  link: { label: "ตัวเชื่อม", value: "LINK BONUS", tone: "#70f5ff" },
 };
 
 function pickSymbol(): SymbolName {
