@@ -569,28 +569,30 @@ export default function AdminPage() {
               }}
               style={{
                 ...button,
-                background:
-                  item === "ปรับอัตราชนะ ไฮโล" ? "linear-gradient(135deg, #fff176 0%, #facc15 45%, #d97706 100%)"
-                    : item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#d4a017"
-                    : item === "บัญชีสมาชิก" || item === "หักเครดิต" ? "#b91c1c"
-                    : item === "สร้างสมาชิก" || item === "เพิ่มเครดิต" ? "#15803d"
-                    : item === "ประวัติรายการ" ? "#1d4ed8"
-                    : item === "คำขอถอนเงิน" ? "#92400e"
-                    : item === "ปรับเกมส์บาคาร่า" ? "#b91c1c"
-                    : item === "ปรับอัตราชนะ 4 ดวงนำโชค" ? "#15803d"
-                    : item === "จัดการสถานะเกม" ? "#b91c1c"
-                    : active === item ? "#0284c7" : "#172033",
-                color: item === "ปรับอัตราชนะ ไฮโล" || item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#422006" : "#ffffff",
-                border:
-                  item === "ปรับอัตราชนะ ไฮโล" ? "1px solid #fef08a"
-                    : item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "1px solid #facc15"
-                    : item === "บัญชีสมาชิก" || item === "หักเครดิต" || item === "ปรับเกมส์บาคาร่า" || item === "จัดการสถานะเกม" ? "1px solid #ef4444"
-                    : item === "สร้างสมาชิก" || item === "เพิ่มเครดิต" || item === "ปรับอัตราชนะ 4 ดวงนำโชค" ? "1px solid #22c55e"
-                    : item === "ประวัติรายการ" ? "1px solid #3b82f6"
-                    : item === "คำขอถอนเงิน" ? "1px solid #b45309"
-                    : "1px solid #334155",
-                boxShadow: item === "ปรับอัตราชนะ ไฮโล" ? "0 0 8px #facc15, 0 0 18px #eab308, inset 0 0 10px rgba(255,255,255,0.28)" : undefined,
-                textShadow: item === "ปรับอัตราชนะ ไฮโล" ? "0 0 8px rgba(255,245,157,0.9)" : undefined,
+                background: ({
+                  "ภาพรวม": "linear-gradient(135deg,#2563eb,#06b6d4)",
+                  "บัญชีสมาชิก": "linear-gradient(135deg,#be123c,#f43f5e)",
+                  "สร้างสมาชิก": "linear-gradient(135deg,#047857,#22c55e)",
+                  "เพิ่มเครดิต": "linear-gradient(135deg,#15803d,#84cc16)",
+                  "หักเครดิต": "linear-gradient(135deg,#991b1b,#ef4444)",
+                  "ประวัติรายการ": "linear-gradient(135deg,#1d4ed8,#6366f1)",
+                  "คำขอถอนเงิน": "linear-gradient(135deg,#92400e,#f59e0b)",
+                  "ปรับอัตราแพ้ชนะ สาวถ้ำ": "linear-gradient(135deg,#78350f,#f59e0b,#fef3c7)",
+                  "ปรับอัตราแพ้ชนะ มังกร": "linear-gradient(135deg,#7f1d1d,#dc2626,#f97316)",
+                  "ปรับอัตราชนะ ไฮโล": "linear-gradient(135deg,#fef08a,#facc15,#d97706)",
+                  "ปรับเกมส์บาคาร่า": "linear-gradient(135deg,#7f1d1d,#dc2626,#fda4af)",
+                  "ปรับอัตราชนะ 4 ดวงนำโชค": "linear-gradient(135deg,#6b21a8,#a855f7,#ec4899)",
+                  "จัดการสถานะเกม": "linear-gradient(135deg,#334155,#64748b,#0f172a)",
+                } as Record<string,string>)[item] || "linear-gradient(135deg,#334155,#475569)",
+                color: item === "ปรับอัตราชนะ ไฮโล" ? "#422006" : "#ffffff",
+                border: active === item ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.28)",
+                boxShadow: active === item
+                  ? "0 0 0 2px rgba(255,215,0,0.75), 0 7px 22px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.35)"
+                  : "0 3px 10px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.22)",
+                transform: active === item ? "translateY(-2px)" : "none",
+                fontWeight: 800,
+                letterSpacing: "0.1px",
+                textShadow: item === "ปรับอัตราชนะ ไฮโล" ? "0 1px 2px rgba(255,255,255,0.55)" : "0 1px 3px rgba(0,0,0,0.45)",
               }}
             >
               {item}
