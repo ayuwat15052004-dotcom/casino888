@@ -530,7 +530,7 @@ export default function AdminPage() {
     <main
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(135deg, #3b0a0a 0%, #7f1d1d 28%, #b45309 58%, #d4a017 78%, #450a0a 100%)",
+        background: "linear-gradient(135deg, #050505 0%, #111111 38%, #1b1b1b 68%, #080808 100%)",
         backgroundAttachment: "fixed",
         color: "#fff7ed",
         padding: 20,
