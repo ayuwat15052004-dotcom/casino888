@@ -249,12 +249,12 @@ export default function CaveQueenPage() {
           );
           if (frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) {
             setCascadePhase("win");
-            await new Promise((resolve) => window.setTimeout(resolve, 620));
+            await new Promise((resolve) => window.setTimeout(resolve, 280));
             setCascadePhase("clear");
-            await new Promise((resolve) => window.setTimeout(resolve, 420));
+            await new Promise((resolve) => window.setTimeout(resolve, 140));
             setGrid(frameGrid);
             setCascadePhase("drop");
-            await new Promise((resolve) => window.setTimeout(resolve, 560));
+            await new Promise((resolve) => window.setTimeout(resolve, 300));
             setCascadePhase("idle");
           }
         }
@@ -286,14 +286,14 @@ export default function CaveQueenPage() {
       } finally {
         setSpinning(false);
       }
-    }, 650);
+    }, 560);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal]);
 
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
     if (spinning || freeSpins <= 0) return;
-    const timer = window.setTimeout(() => { setWin(0); setMessage("กำลังค้นหาสมบัติ..."); setSpinning(true); }, 1950);
+    const timer = window.setTimeout(() => { setWin(0); setMessage("กำลังค้นหาสมบัติ..."); setSpinning(true); }, 1250);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins]);
 
@@ -382,14 +382,14 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelSettle .48s ease-out both; }
+        .is-spinning .cq-reel-column { animation:reelSettle .62s cubic-bezier(.16,.72,.22,1) both; }
         .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.11s; }
         .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.22s; }
         .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.33s; }
         .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.44s; }
         .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.55s; }
-        .is-spinning .cq-cell { animation:waterDrop .48s cubic-bezier(.2,.72,.22,1) both; }
-        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .22s linear infinite;opacity:.8; }
+        .is-spinning .cq-cell { animation:waterDrop .62s cubic-bezier(.16,.72,.22,1) both; }
+        .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
         .cq-cascade-clear .cq-cell { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }
@@ -398,9 +398,9 @@ export default function CaveQueenPage() {
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
         @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:blur(7px)} }
         @keyframes cqWinLabel { 0%{opacity:0;transform:translate(-50%,-50%) scale(.55)} 35%{opacity:1;transform:translate(-50%,-50%) scale(1.12)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1)} }
-        @keyframes reelSettle { 0%{filter:blur(3px);opacity:.45} 65%{filter:blur(1px);opacity:1} 100%{filter:blur(0);opacity:1} }
+        @keyframes reelSettle { 0%{transform:translateY(-9px);filter:blur(2px);opacity:.55} 55%{transform:translateY(3px);filter:blur(.6px);opacity:1} 78%{transform:translateY(-2px)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
         @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 58%{opacity:.9;filter:blur(2px)} 78%{transform:translateY(7%);opacity:1;filter:blur(0)} 90%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
-        @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }
+        @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }\n        @media (prefers-reduced-motion: reduce) { .is-spinning .cq-reel-column,.is-spinning .cq-cell,.cq-reels.is-spinning:after,.cq-spin:not(:disabled),.cq-scatter { animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
         .cq-bonus-active { animation: bonusPulse .45s ease-in-out 3; }
