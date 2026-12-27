@@ -383,7 +383,7 @@ export default function CaveQueenPage() {
               })}
             </div>)}
           </div>
-          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ ✦ ✦ BONUS ✦ ✦ ✦</span><strong>ＳＣＡＴＴＥＲ</strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
+          {bonusFlash && <div className="cq-bonus-overlay"><div className="cq-bonus-card"><span>✦ ✦ ✦ BONUS ✦ ✦ ✦</span><strong className="cq-scatter-stack"><span>SCATTER</span><span>SCATTER</span><span>SCATTER</span><span>SCATTER</span></strong><b>12 FREE SPINS</b><small>THE TEMPLE HAS AWAKENED</small></div></div>}
           <div className="cq-round-win"><span>รอบนี้ชนะ</span><strong>+{win.toLocaleString()}</strong></div>
           <div className="cq-winbar">
             <span>{message}</span>
@@ -458,6 +458,8 @@ export default function CaveQueenPage() {
         .cq-bonus-card { width:min(90%,360px); padding:24px 12px; text-align:center; border:2px solid #ffdc7b; border-radius:16px; background:linear-gradient(145deg,#8b4b1d,#193f3a 75%); box-shadow:0 0 35px #f6c45c99,inset 0 0 20px #fff2; animation:bonusPop .35s cubic-bezier(.2,1.5,.5,1); }
         .cq-bonus-card span { display:block; color:#ffe6a0; font:700 11px Cinzel,serif; letter-spacing:2px; }
         .cq-bonus-card strong { display:block; margin:8px 0 3px; color:#fff1a3; font:800 clamp(27px,7vw,54px) Cinzel,serif; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 8px #ffd34f,0 0 22px #ffb21c,0 4px 2px #4a2400; animation:cqGoldGlow 1s ease-in-out infinite alternate; }
+        .cq-bonus-card .cq-scatter-stack { display:flex; flex-direction:column; align-items:center; gap:0; margin:7px auto 9px; line-height:.88; font-size:clamp(18px,5vw,31px); letter-spacing:.12em; white-space:normal; }
+        .cq-bonus-card .cq-scatter-stack span { color:#fff4b0; font:800 inherit Cinzel,serif; letter-spacing:.12em; line-height:.95; text-shadow:0 0 7px #fff1a6,0 0 16px #ffd34f,0 2px 2px #4a2400; animation:cqGoldGlow 1s ease-in-out infinite alternate; }
         .cq-bonus-card b { display:block;margin:0 0 10px;color:#ffdc7a;font:700 17px Cinzel,serif;letter-spacing:2px;text-shadow:0 0 12px #ffcf57; }
         .cq-bonus-card small { color:#bde0c9; font:600 9px Cinzel,serif; letter-spacing:1px; }
         @keyframes bonusPop { from{transform:scale(.5) rotate(-5deg);opacity:0}to{transform:scale(1);opacity:1} }
