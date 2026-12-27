@@ -138,6 +138,8 @@ export default function DragonMahjongPage() {
         setRound(v => v + 1);
         if (free && remaining === 0) setResultOpen(true);
       } catch (e) {
+        autoSpinsRemainingRef.current = 0;
+        setAutoSpinsRemaining(0);
         setMessage("เกิดข้อผิดพลาด: " + (e instanceof Error ? e.message : "กรุณาลองใหม่"));
       } finally {
         if (!free && autoSpinsRemainingRef.current > 0) {
@@ -216,7 +218,7 @@ export default function DragonMahjongPage() {
         <div className="dm-auto-panel">
           <label htmlFor="dm-auto-count">หมุนอัตโนมัติ · จำนวนรอบ</label>
           <input id="dm-auto-count" type="number" min="1" max="999999" step="1" value={autoCountInput} disabled={autoSpinsRemaining > 0 || spinning} onChange={e => setAutoCountInput(e.target.value)} />
-          <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!ready || spinning || freeSpins > 0 || resultOpen}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
+          <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!ready || (autoSpinsRemaining <= 0 && (spinning || freeSpins > 0 || resultOpen))}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
         </div>
         <div className="dm-speed"><label htmlFor="speed">ความเร็วหมุน <b>{speed.toFixed(1)}×</b></label><input id="speed" type="range" min="0.5" max="3" step="0.1" value={speed} onChange={e => setSpeed(Number(e.target.value))} /><div><span>ช้า</span><span>เร็ว</span></div></div>
         <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–5,000 เครดิต</span></div>
