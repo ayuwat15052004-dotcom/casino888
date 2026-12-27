@@ -539,7 +539,7 @@ export default function AdminPage() {
     >
       <div style={{ maxWidth: 1100, margin: "auto" }}>
         <header>
-          <h1 style={{ color: "#38bdf8" }}>CASINO888</h1>
+          <h1 style={{ display: "inline-block", margin: "8px 0 14px", padding: "12px 24px", borderRadius: 16, border: "1px solid #facc15", background: "linear-gradient(110deg, #111827 0%, #7c2d12 42%, #b45309 72%, #facc15 100%)", color: "#fff7cc", fontSize: 34, fontWeight: 900, letterSpacing: 3, textShadow: "0 2px 4px #451a03, 0 0 14px rgba(250,204,21,.8)", boxShadow: "0 0 0 2px rgba(250,204,21,.16), 0 8px 24px rgba(180,83,9,.35)" }}>CASINO888</h1>
           <p style={{ color: "#ffffff", background: "#000000", display: "inline-block", padding: "8px 14px", borderRadius: 8, border: "1px solid #333333" }}>ระบบผู้ดูแลระบบ</p>
         </header>
 
