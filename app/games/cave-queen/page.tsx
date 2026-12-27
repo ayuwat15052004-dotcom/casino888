@@ -5,10 +5,10 @@ import { createBrowserClient } from "@supabase/ssr";
 
 const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 
-type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter" | "maskRune" | "jadeTotem" | "scarab" | "ancientEye";
+type SymbolName = "mask" | "idol" | "gem" | "crown" | "temple" | "wild" | "scatter" | "coin" | "letter" | "maskRune" | "jadeTotem" | "scarab" | "ancientEye" | "link";
 type Cell = { symbol: SymbolName; id: number };
 
-const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "maskRune", "jadeTotem", "scarab", "ancientEye", "wild", "scatter"];
+const SYMBOLS: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "coin", "letter", "letter", "letter", "maskRune", "jadeTotem", "scarab", "ancientEye", "wild", "scatter"];\nconst SYMBOL_ART: Record<SymbolName, string[]> = { mask:["🎭","👹","🗿"], idol:["🧝","🧞","🪬"], gem:["💎","🔮","💠"], crown:["👑","⚜️"], temple:["🏛️","⛩️","🛕"], coin:["🪙","💰","🏵️"], letter:["📜","🔠","🪶"], maskRune:["🎴","🧿"], jadeTotem:["🪷","🍀"], scarab:["🪲","🦋"], ancientEye:["👁️","🌟"], wild:["🌠","✨"], scatter:["☀️","🌞"], link:["🔗"] };
 const META: Record<SymbolName, { label: string; value: string; tone: string }> = {
   mask: { label: "หน้ากาก", value: "MASK", tone: "#38b7a5" },
   idol: { label: "เทวรูป", value: "IDOL", tone: "#e7ae45" },
@@ -22,7 +22,7 @@ const META: Record<SymbolName, { label: string; value: string; tone: string }> =
   maskRune: { label: "หน้ากากรูน", value: "RUNE MASK", tone: "#4bd2c4" },
   jadeTotem: { label: "หยกโบราณ", value: "JADE", tone: "#7ed7a0" },
   scarab: { label: "แมลงสคารับ", value: "SCARAB", tone: "#67b6d8" },
-  ancientEye: { label: "ดวงตาโบราณ", value: "ANCIENT EYE", tone: "#d59be8" },
+  ancientEye: { label: "ดวงตาโบราณ", value: "ANCIENT EYE", tone: "#d59be8" },\n  link: { label: "ตัวเชื่อม", value: "LINK BONUS", tone: "#70f5ff" },
 };
 
 function pickSymbol(): SymbolName {
@@ -241,7 +241,7 @@ export default function CaveQueenPage() {
         });
         if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลเกมได้");
         const result = data as { reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number; cascade_frames?: { reels: number[]; payout: number; stage: number }[]; cascade_count?: number };
-        const symbolNames: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "wild", "scatter", "coin", "letter"];
+        const symbolNames: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "wild", "scatter", "coin", "letter", "link"];
         if (!Array.isArray(result.reels) || result.reels.length !== 30) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
         const next = Array.from({ length: 6 }, (_, reel) =>
           Array.from({ length: 5 }, (_, row) => ({
@@ -390,7 +390,7 @@ export default function CaveQueenPage() {
               {column.map((cell, row) => {
                 const meta = META[cell.symbol];
                 return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone, animationDelay: `${reel * 0.11 + row * 0.045}s` } as React.CSSProperties}>
-                  <div className="cq-cell-inner"><Icon type={cell.symbol} /></div>
+                  <div className="cq-cell-inner"><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
                   <span>{meta.value}</span>
                 </div>;
               })}
