@@ -109,6 +109,8 @@ export default function AdminPage() {
   const [hiloLoading, setHiloLoading] = useState(false);
   const [baccaratConfig, setBaccaratConfig] = useState({ min: 1, max: 5000, player: 2, banker: 1.95, tie: 9 });
   const [baccaratConfigLoading, setBaccaratConfigLoading] = useState(false);
+  const [baccaratStats, setBaccaratStats] = useState({ total_rounds: 0, player_rounds: 0, banker_rounds: 0, tie_rounds: 0, member_win_rounds: 0, member_win_rate: 0 });
+  const [baccaratStatsLoading, setBaccaratStatsLoading] = useState(false);
   const [gameMaintenance, setGameMaintenance] = useState<GameMaintenance[]>([]);
   const [gameMaintenanceLoading, setGameMaintenanceLoading] = useState(false);
   const [fourLightsWinRate, setFourLightsWinRate] = useState(25);
@@ -307,6 +309,10 @@ export default function AdminPage() {
     setBaccaratConfigLoading(false);
     if (rpcError || !data) { setError("โหลดค่าบาคาราไม่สำเร็จ: " + (rpcError?.message || "ไม่พบข้อมูล")); return; }
     setBaccaratConfig({ min: Number(data.min_bet), max: Number(data.max_bet), player: Number(data.player_payout), banker: Number(data.banker_payout), tie: Number(data.tie_payout) });
+    setBaccaratStatsLoading(true);
+    const { data: stats, error: statsError } = await supabase.rpc("c8_baccarat_admin_get_stats");
+    setBaccaratStatsLoading(false);
+    if (!statsError && stats) setBaccaratStats(stats);
   }
 
   async function saveBaccaratConfig() {
@@ -879,6 +885,21 @@ export default function AdminPage() {
                   <label>TIE เท่า</label>
                   <input type="number" min="0.01" max="100" step="0.01" value={baccaratConfig.tie} onChange={e => setBaccaratConfig(v => ({ ...v, tie: Number(e.target.value) }))} style={field} />
                   <button type="button" disabled={saving || baccaratConfigLoading} onClick={() => void saveBaccaratConfig()} style={{ ...button, width: "100%", marginTop: 12, background: "#15803d", opacity: saving ? 0.6 : 1 }}>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าบาคารา"}</button>
+                <div style={{ marginTop: 22, padding: 16, borderRadius: 12, border: "1px solid #475569", background: "#111827" }}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                    <h3 style={{margin:0}}>ภาพรวมผลเกมบาคาร่า</h3>
+                    <button type="button" onClick={() => void loadBaccaratConfig()} disabled={baccaratStatsLoading} style={{...button,background:"#334155"}}>{baccaratStatsLoading ? "กำลังโหลด..." : "รีเฟรชสถิติ"}</button>
+                  </div>
+                  {baccaratStatsLoading ? <p>กำลังโหลดสถิติ...</p> : <>
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10,marginTop:14}}>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>จำนวนรอบทั้งหมด</small><h2 style={{margin:"6px 0"}}>{Number(baccaratStats.total_rounds).toLocaleString()}</h2></div>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>PLAYER ชนะ</small><h2 style={{margin:"6px 0",color:"#86efac"}}>{Number(baccaratStats.player_rounds).toLocaleString()}</h2></div>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>BANKER ชนะ</small><h2 style={{margin:"6px 0",color:"#fca5a5"}}>{Number(baccaratStats.banker_rounds).toLocaleString()}</h2></div>
+                      <div style={{padding:12,background:"#0b1120",borderRadius:10}}><small>TIE</small><h2 style={{margin:"6px 0",color:"#fde68a"}}>{Number(baccaratStats.tie_rounds).toLocaleString()}</h2></div>
+                    </div>
+                    <p style={{marginBottom:0,color:"#cbd5e1"}}>สัดส่วนผล PLAYER + BANKER + TIE: <strong style={{color:"#fbbf24"}}>{Number(baccaratStats.member_win_rate).toFixed(2)}%</strong> ของรอบทั้งหมดมีผลแพ้ชนะ/เสมอที่บันทึกไว้</p>
+                  </>}
+                </div>
                 </>}
               </section>
             )}
