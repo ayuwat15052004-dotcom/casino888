@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 type MemberContact = { id: string; phone: string | null; display_name: string | null; };
+type GameMaintenance = { game_key: string; game_name: string; is_open: boolean; maintenance_message: string; updated_at: string | null; };
 
 type Member = {
   user_id: string;
@@ -108,6 +109,8 @@ export default function AdminPage() {
   const [hiloLoading, setHiloLoading] = useState(false);
   const [baccaratConfig, setBaccaratConfig] = useState({ min: 1, max: 5000, player: 2, banker: 1.95, tie: 9 });
   const [baccaratConfigLoading, setBaccaratConfigLoading] = useState(false);
+  const [gameMaintenance, setGameMaintenance] = useState<GameMaintenance[]>([]);
+  const [gameMaintenanceLoading, setGameMaintenanceLoading] = useState(false);
 
 
   const menu = [
@@ -122,6 +125,7 @@ export default function AdminPage() {
     "ปรับอัตราแพ้ชนะ มังกร",
     "ปรับอัตราชนะ ไฮโล",
     "ปรับเกมส์บาคาร่า",
+    "จัดการสถานะเกม",
   ];
 
   async function loadData() {
@@ -312,6 +316,27 @@ export default function AdminPage() {
     if (rpcError) { setError("บันทึกการตั้งค่าบาคาราไม่สำเร็จ: " + rpcError.message); return; }
     setMessage("บันทึกการตั้งค่าบาคาราแล้ว");
     await loadBaccaratConfig();
+  }
+
+  async function loadGameMaintenance() {
+    setGameMaintenanceLoading(true);
+    const { data, error: rpcError } = await supabase.rpc("c8_game_maintenance_list");
+    setGameMaintenanceLoading(false);
+    if (rpcError) { setError("โหลดสถานะเกมไม่สำเร็จ: " + rpcError.message); return; }
+    setGameMaintenance(Array.isArray(data) ? data as GameMaintenance[] : []);
+  }
+
+  async function saveGameMaintenance(game: GameMaintenance, isOpen: boolean) {
+    setError(""); setMessage(""); setSaving(true);
+    const { error: rpcError } = await supabase.rpc("c8_game_maintenance_set", {
+      p_game_key: game.game_key,
+      p_is_open: isOpen,
+      p_message: game.maintenance_message
+    });
+    setSaving(false);
+    if (rpcError) { setError("บันทึกสถานะเกมไม่สำเร็จ: " + rpcError.message); return; }
+    setMessage(isOpen ? "เปิดให้บริการ " + game.game_name + " แล้ว" : "ปิดปรับปรุง " + game.game_name + " แล้ว");
+    await loadGameMaintenance();
   }
 
   async function loadMemberContacts() {
@@ -509,6 +534,7 @@ export default function AdminPage() {
                 if (item === "ปรับอัตราชนะ ไฮโล") void loadHiloConfig();
                 if (item === "ปรับเกมส์บาคาร่า") void loadBaccaratConfig();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
+                if (item === "จัดการสถานะเกม") void loadGameMaintenance();
               }}
               style={{
                 ...button,
@@ -830,6 +856,36 @@ export default function AdminPage() {
                 </>}
               </section>
             )}
+            {active === "จัดการสถานะเกม" && (
+              <section style={{ ...panel, maxWidth: 900 }}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+                  <div>
+                    <h3 style={{marginBottom:6}}>จัดการเปิด–ปิดปรับปรุงเกม</h3>
+                    <p style={{color:"#94a3b8",marginTop:0}}>แต่ละเกมควบคุมแยกกัน เกมใหม่ที่เพิ่ม RPC ตามรูปแบบ c8_[ชื่อเกม]_play จะปรากฏในรายการอัตโนมัติ</p>
+                  </div>
+                  <button type="button" onClick={() => void loadGameMaintenance()} disabled={gameMaintenanceLoading} style={{...button,background:"#334155"}}>{gameMaintenanceLoading ? "กำลังโหลด..." : "รีเฟรชรายการเกม"}</button>
+                </div>
+                {gameMaintenanceLoading ? <p>กำลังโหลดสถานะเกม...</p> : gameMaintenance.length === 0 ? <p style={{color:"#94a3b8"}}>ยังไม่พบเกมที่ลงทะเบียน</p> : (
+                  <div style={{display:"grid",gap:12}}>
+                    {gameMaintenance.map(game => (
+                      <div key={game.game_key} style={{background:"#0b1120",border:"1px solid #334155",borderRadius:12,padding:16}}>
+                        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                          <strong>{game.game_name}</strong>
+                          <span style={{color:game.is_open?"#86efac":"#fca5a5",fontWeight:800}}>{game.is_open ? "● เปิดให้บริการ" : "● ปิดปรับปรุง"}</span>
+                        </div>
+                        <label style={{display:"block",marginTop:12}}>ข้อความแจ้งสมาชิกเมื่อปิดเกม</label>
+                        <textarea value={game.maintenance_message} onChange={e => setGameMaintenance(current => current.map(item => item.game_key === game.game_key ? {...item,maintenance_message:e.target.value} : item))} rows={2} style={{...field,resize:"vertical",marginBottom:10}} />
+                        <button type="button" disabled={saving} onClick={() => void saveGameMaintenance(game,!game.is_open)} style={{...button,width:"100%",background:game.is_open?"#b91c1c":"#15803d",opacity:saving?0.6:1}}>
+                          {saving ? "กำลังบันทึก..." : game.is_open ? "ปิดปรับปรุงเกมนี้" : "เปิดให้บริการเกมนี้"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p style={{color:"#94a3b8",fontSize:12,marginTop:14}}>เมื่อปิดเกม ระบบจะปฏิเสธคำสั่งเล่นจากฐานข้อมูลด้วย ไม่ใช่แค่ซ่อนปุ่มบนหน้าเว็บ</p>
+              </section>
+            )}
+
             {active === "คำขอถอนเงิน" && (
               <section style={panel}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
