@@ -104,7 +104,7 @@ export default function Home() {
       window.removeEventListener("focus", loadGameStatuses);
     };
   }, []);
-  const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "โอนเงิน", "ถอนเงิน", "ประวัติรายการ"];
+  const menu = ["ภาพรวม", "บัญชีของฉัน", "รายรับ", "รายจ่าย", "ฝากเงิน", "ถอนเงิน", "ประวัติรายการ"];
 
   async function loadWithdrawals() {
     const { data, error } = await supabase.rpc("c8_member_list_withdrawals");
@@ -231,6 +231,7 @@ export default function Home() {
             </div>
           </section>
         )}
+        {active !== "ฝากเงิน" && (
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
           {["ยอดเงินคงเหลือ", "รายรับทั้งหมด", "รายจ่ายทั้งหมด"].map((item, index) => {
             const color = summaryColors[index];
@@ -247,6 +248,7 @@ export default function Home() {
           <p style={{ color: "#94a3b8" }}>จัดการบัญชี ติดตามรายรับรายจ่าย และตรวจสอบยอดเงินของคุณได้ในที่เดียว</p>
           <p style={{ color: "#fbbf24" }}>สมาชิกสามารถเข้าสู่ระบบด้วยอีเมลหรือเบอร์โทรศัพท์ที่ผูกกับบัญชี เพื่อโหลดข้อมูลยอดเงิน</p>
         </section>
+        )}
       </header>
     </main>
   );
