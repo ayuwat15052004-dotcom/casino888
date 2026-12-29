@@ -563,6 +563,7 @@ export default function AdminPage() {
         @keyframes admin-dust-drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-92px,68px,0); } }
         @media (prefers-reduced-motion: reduce) { .admin-scene::before, .admin-scene::after { animation: none; } }
       
+
             .casino-title {
               display: inline-flex; align-items: center; justify-content: center; gap: clamp(7px, 2vw, 13px);
               position: relative; isolation: isolate; overflow: hidden;
@@ -588,8 +589,11 @@ export default function AdminPage() {
             @keyframes casino-twinkle { 0%,100% { opacity:.65; transform:scale(.88) rotate(-8deg); } 50% { opacity:1; transform:scale(1.16) rotate(8deg); } }
             @keyframes casino-breathe { 0%,100% { box-shadow:0 0 0 3px rgba(218,181,111,.12), inset 0 0 0 1px rgba(255,255,255,.12), 0 7px 24px rgba(0,0,0,.55); } 50% { box-shadow:0 0 0 4px rgba(218,181,111,.2), inset 0 0 0 1px rgba(255,255,255,.2), 0 0 25px rgba(225,190,132,.22); } }
             @media (prefers-reduced-motion: reduce) { .casino-title,.casino-title:before,.casino-flower,.casino-sparkle { animation:none; } }
+          `}</style>
+      <div style={{ maxWidth: 1100, margin: "auto" }}>
+        <header>
+          <h1 className="casino-title"><span className="casino-sparkle casino-sparkle-left" aria-hidden="true">✦</span><span className="casino-flower" aria-hidden="true">✿</span><span className="casino-word">CASINO888</span><span className="casino-flower" aria-hidden="true">✿</span><span className="casino-sparkle casino-sparkle-right" aria-hidden="true">✦</span></h1>
           
-      `}</style>
           <p style={{ color: "#ffffff", background: "#000000", display: "inline-block", padding: "8px 14px", borderRadius: 8, border: "1px solid #333333" }}>ระบบผู้ดูแลระบบ</p>
         </header>
 
