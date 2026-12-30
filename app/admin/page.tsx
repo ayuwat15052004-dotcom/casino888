@@ -86,6 +86,8 @@ export default function AdminPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [history, setHistory] = useState<History[]>([]);
   const [treasury, setTreasury] = useState<Treasury | null>(null);
+  const [realDepositTotal, setRealDepositTotal] = useState("0");
+  const [savingRealDepositTotal, setSavingRealDepositTotal] = useState(false);
   const [selectedUser, setSelectedUser] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -187,6 +189,8 @@ export default function AdminPage() {
     setMembers((memberResult.data || []) as Member[]);
     setHistory((historyResult.data || []) as History[]);
     setTreasury((treasuryData || null) as Treasury | null);
+    const { data: metricData } = await supabase.from("c8_admin_dashboard_metrics").select("metric_value").eq("metric_key", "real_deposit_total").maybeSingle();
+    if (metricData) setRealDepositTotal(String(metricData.metric_value ?? 0));
     setLoading(false);
   }
 
@@ -729,6 +733,20 @@ export default function AdminPage() {
                     <p style={{ color: "#64748b", fontSize: 12 }}>
                       วงเงินที่ตั้งไว้สำหรับการถอน
                     </p>
+                  </div>
+
+                  <div style={{ ...panel, border: "1px solid #a16207", background: "linear-gradient(135deg,#21170a,#172033)" }}>
+                    <p style={{ color: "#fbbf24" }}>ยอดเติมเงินจริง</p>
+                    <h2 style={{ color: "#facc15" }}>{Number(realDepositTotal || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท</h2>
+                    <label style={{ color: "#cbd5e1", display: "block", marginTop: 10 }}>กำหนดยอดเงินจริงสะสม</label>
+                    <input type="number" min="0" step="0.01" value={realDepositTotal} onChange={e => setRealDepositTotal(e.target.value)} style={field} />
+                    <button type="button" disabled={savingRealDepositTotal || !Number.isFinite(Number(realDepositTotal)) || Number(realDepositTotal) < 0} onClick={async () => {
+                      setSavingRealDepositTotal(true); setError(""); setMessage("");
+                      const { error: saveError } = await supabase.from("c8_admin_dashboard_metrics").upsert({ metric_key: "real_deposit_total", metric_value: Number(realDepositTotal), updated_at: new Date().toISOString() }, { onConflict: "metric_key" });
+                      setSavingRealDepositTotal(false);
+                      if (saveError) setError("บันทึกยอดเติมเงินจริงไม่สำเร็จ: " + saveError.message);
+                      else setMessage("บันทึกยอดเติมเงินจริงแล้ว");
+                    }} style={{ ...button, width: "100%", background: "#a16207", opacity: savingRealDepositTotal ? 0.6 : 1 }}>{savingRealDepositTotal ? "กำลังบันทึก..." : "บันทึกยอดเติมเงินจริง"}</button>
                   </div>
 
                   <div style={panel}>
