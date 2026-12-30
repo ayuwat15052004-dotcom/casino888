@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-const SYMBOLS = ["中","🀄","🧧","🔴","🈶","發","🪷","🐢","🍀","🌿","萬","🏯","🪙","🟡","🌕","筒","🔵","💧","🌊","🌀","索","🐢","🎋","🪭","🐉","🐲","🔥","🐉‍🟩","金","💰","👑","✨","🔗"] as const;
 const RESULT_VARIANTS: Record<number, string[]> = { 1:["中","🀄","🧧","🔴","🈶"], 2:["發","🪷","🐢","🍀","🌿"], 3:["萬","🏯","🪙","🟡","🌕"], 4:["筒","🔵","💧","🌊","🌀"], 5:["索","🎋","🪭","🐢","🧧"], 6:["🐉","🐲","🔥","🐉‍🟩"], 7:["金","💰","👑","✨"] , 8:["🔗"] };
 const visualSymbol = (value: number, index: number, salt: number) => { const choices = RESULT_VARIANTS[value] || ["🀄"]; return choices[(index + salt) % choices.length]; };
 type Tile = { symbol: string; id: number; matchKey: number; tall: number; wide: number };
