@@ -105,6 +105,7 @@ export default function CaveQueenPage() {
   const [autoCountInput, setAutoCountInput] = useState("20");
   const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [spinFlash, setSpinFlash] = useState(false);
+  const [fastSpin, setFastSpin] = useState(true);
   const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
   const [bet, setBet] = useState(10);
   const [balance, setBalance] = useState(0);
@@ -410,7 +411,7 @@ export default function CaveQueenPage() {
             });
             setGrid(dropped);
             setCascadePhase("drop");
-            await new Promise((resolve) => window.setTimeout(resolve, 520));
+            await new Promise((resolve) => window.setTimeout(resolve, 1250));
           }
           const payout = matched.length ? bet * (matched.length >= 5 ? 10 : 2) : 0;
           setBalance((current) => current - bet + payout);
@@ -459,7 +460,7 @@ export default function CaveQueenPage() {
             setCascadePhase("clear");
             await new Promise((resolve) => window.setTimeout(resolve, 360));
             setCascadePhase("drop");
-            await new Promise((resolve) => window.setTimeout(resolve, 440));
+            await new Promise((resolve) => window.setTimeout(resolve, 1250));
             setWinningCells([]);
             setCascadePhase("idle");
           }
@@ -499,9 +500,9 @@ export default function CaveQueenPage() {
         }
         setSpinning(false);
       }
-    }, 1950);
+    }, fastSpin ? 1950 : 3200);
     return () => window.clearTimeout(timer);
-  }, [spinning, bet, freeSpins, freeSpinTotal, demoMode]);
+  }, [spinning, bet, freeSpins, freeSpinTotal, demoMode, fastSpin]);
 
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
@@ -577,7 +578,7 @@ export default function CaveQueenPage() {
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
           </div>
-          <div className={`cq-reels ${spinning ? "is-spinning" : ""} cq-cascade-${cascadePhase}`}>
+          <div className={`cq-reels ${spinning ? "is-spinning" : ""} ${fastSpin ? "cq-fast-spin" : "cq-slow-spin"} cq-cascade-${cascadePhase}`}>
             
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
               {column.map((cell, row) => {
@@ -608,7 +609,7 @@ export default function CaveQueenPage() {
               <small>BET</small>
               <div><button onClick={() => setBet((v) => Math.max(1, v - 1))} disabled={!accountReady || spinning || freeSpins > 0}>−</button><input className="cq-bet-input" type="number" min={1} max={500000} step={1} value={bet} onChange={(e) => { const n = Number(e.target.value); if (e.target.value === "") { setBet(1); return; } setBet(Math.min(500000, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1)))); }} disabled={!accountReady || spinning || freeSpins > 0} aria-label="จำนวนเครดิตเดิมพัน" /><button onClick={() => setBet((v) => Math.min(500000, v + 1))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
-            <button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button>
+            <div className="cq-spin-stack"><button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button><button type="button" className={`cq-speed-toggle ${fastSpin ? "is-fast" : "is-slow"}`} onClick={() => setFastSpin((value) => !value)} disabled={spinning} aria-pressed={fastSpin}><span>⚡</span>{fastSpin ? "เร็ว" : "ช้า"}</button></div>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
           <div className="cq-auto-panel">
@@ -664,13 +665,13 @@ export default function CaveQueenPage() {
         .cq-cascade-win .cq-cell.cq-winning { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
         .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }
         .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
-        .cq-cascade-drop .cq-cell { animation: waterDrop .56s cubic-bezier(.18,.72,.3,1) both; }
+        .cq-cascade-drop .cq-cell { animation: waterDrop 1.2s cubic-bezier(.12,.58,.22,1) both; }
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
         @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:blur(7px)} }
         @keyframes cqWinLabel { 0%{opacity:0;transform:translate(-50%,-50%) scale(.55)} 35%{opacity:1;transform:translate(-50%,-50%) scale(1.12)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1)} }
         @keyframes reelSettle { 0%{transform:translateY(-9px);filter:blur(2px);opacity:.55} 55%{transform:translateY(3px);filter:blur(.6px);opacity:1} 78%{transform:translateY(-2px)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
-        @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 58%{opacity:.9;filter:blur(2px)} 78%{transform:translateY(7%);opacity:1;filter:blur(0)} 90%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
+        @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:blur(7px)} 42%{opacity:.45;filter:blur(3px)} 72%{opacity:.9;filter:blur(1px)} 88%{transform:translateY(5%);opacity:1;filter:blur(0)} 95%{transform:translateY(-1%)} 100%{transform:translateY(0);opacity:1;filter:blur(0)} }
         @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }\n        @media (prefers-reduced-motion: reduce) { .cq-spin-burst:before,.cq-spin-burst:after,.is-spinning .cq-reel-column,.is-spinning .cq-cell,.cq-reels.is-spinning:after,.cq-spin:not(:disabled),.cq-scatter { animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
@@ -702,7 +703,7 @@ export default function CaveQueenPage() {
         .cq-controls { display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;align-items:center;gap:8px;margin-top:16px;padding:12px 8px;border:1px solid #b58a50;border-radius:14px;background:linear-gradient(145deg,#174c4b,#09242e); }
         .cq-wallet,.cq-free { text-align:center;min-width:0; }.cq-wallet small,.cq-free small,.cq-bet small { display:block;color:#9cc4b3;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-wallet strong { display:block;font-size:clamp(13px,3.4vw,20px);color:#ffe09a;white-space:nowrap; }.cq-wallet em {font:600 9px 'Cinzel',serif;color:#9bc7b3}
         .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet-input { width:74px; min-width:0; padding:3px 2px; border:1px solid #b58a50; border-radius:6px; background:#0b292d; color:#ffe09a; font:700 15px "Kanit",sans-serif; text-align:center; outline:none; } .cq-bet-input:disabled { opacity:.6; }.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
-        .cq-spin { position:relative;isolation:isolate;overflow:visible;width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:before,.cq-spin:after {content:"";position:absolute;inset:-7px;border:2px solid #ffe69a;border-radius:50%;opacity:0;pointer-events:none;z-index:-1}.cq-spin-burst:before {animation:cqSpinRing .85s ease-out both}.cq-spin-burst:after {inset:-15px;border-color:#fff3b5;box-shadow:0 0 18px #ffd66b,0 0 38px #ffb52f;animation:cqSpinFlash .72s ease-out both}.cq-spin-burst {animation:cqSpinPress .9s ease-out both!important}.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@keyframes cqSpinRing{0%{transform:scale(.72);opacity:.95}100%{transform:scale(2.65);opacity:0}}@keyframes cqSpinFlash{0%{transform:scale(.7);opacity:1}55%{opacity:.75}100%{transform:scale(1.8);opacity:0}}@keyframes cqSpinPress{0%,100%{filter:brightness(1)}18%{filter:brightness(1.8) drop-shadow(0 0 18px #fff0a6)}45%{filter:brightness(1.35) drop-shadow(0 0 25px #ffc247)}}
+        .cq-spin-stack { display:flex;flex-direction:column;align-items:center;gap:7px;justify-self:center; }.cq-speed-toggle {display:flex;align-items:center;justify-content:center;gap:4px;min-width:66px;padding:4px 9px;border:1px solid #d4b56c;border-radius:16px;background:linear-gradient(145deg,#173c3a,#0a242b);color:#d9c99e;font:700 10px Kanit,sans-serif;cursor:pointer}.cq-speed-toggle span{font-size:13px;color:#8a9b9a}.cq-speed-toggle.is-fast{border-color:#ffda65;background:linear-gradient(145deg,#a96a18,#58330e);color:#fff0b2;box-shadow:0 0 12px #ffc94c66}.cq-speed-toggle.is-fast span{color:#ffe36a}.cq-speed-toggle:disabled{opacity:.55}.cq-slow-spin.is-spinning .cq-reel-column{animation-duration:2.25s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(2){animation-duration:2.55s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(3){animation-duration:2.85s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(4){animation-duration:3.15s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(5){animation-duration:3.45s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(6){animation-duration:3.8s!important}.cq-spin { position:relative;isolation:isolate;overflow:visible;width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:before,.cq-spin:after {content:"";position:absolute;inset:-7px;border:2px solid #ffe69a;border-radius:50%;opacity:0;pointer-events:none;z-index:-1}.cq-spin-burst:before {animation:cqSpinRing .85s ease-out both}.cq-spin-burst:after {inset:-15px;border-color:#fff3b5;box-shadow:0 0 18px #ffd66b,0 0 38px #ffb52f;animation:cqSpinFlash .72s ease-out both}.cq-spin-burst {animation:cqSpinPress .9s ease-out both!important}.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@keyframes cqSpinRing{0%{transform:scale(.72);opacity:.95}100%{transform:scale(2.65);opacity:0}}@keyframes cqSpinFlash{0%{transform:scale(.7);opacity:1}55%{opacity:.75}100%{transform:scale(1.8);opacity:0}}@keyframes cqSpinPress{0%,100%{filter:brightness(1)}18%{filter:brightness(1.8) drop-shadow(0 0 18px #fff0a6)}45%{filter:brightness(1.35) drop-shadow(0 0 25px #ffc247)}}
         .cq-autoplay {display:block;color:#8ee0bb;font:600 7px Cinzel,serif;letter-spacing:1px;animation:glow 1s ease-in-out infinite alternate}.cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
         .cq-auto-panel{display:grid;grid-template-columns:1fr 92px 1.2fr;align-items:center;gap:8px;margin-top:10px;padding:9px;border:1px solid #b58a50;border-radius:12px;background:#09242ecc}.cq-auto-panel label{font-size:11px;color:#f6d995}.cq-auto-panel input{width:100%;min-width:0;height:38px;padding:0 7px;border:1px solid #b58a50;border-radius:8px;background:#0b292d;color:#ffe09a;text-align:center;font:700 15px Kanit,sans-serif}.cq-auto-panel button{min-height:38px;border:1px solid #f4d27c;border-radius:9px;background:linear-gradient(135deg,#e9bd60,#9a511c);color:#2e1a0c;font:700 12px Kanit,sans-serif}.cq-auto-panel button:disabled{opacity:.55}.cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
