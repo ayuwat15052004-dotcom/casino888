@@ -185,7 +185,7 @@ export default function CaveQueenPage() {
     } catch { /* Sound is optional on devices that block audio. */ }
   }
 
-  function playSound(kind: "spin" | "stop" | "win" | "bigwin" | "bonus") {
+  function playSound(kind: "spin" | "stop" | "win" | "bigwin" | "bonus" | "anticipation") {
     try {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
@@ -257,6 +257,26 @@ export default function CaveQueenPage() {
           osc.connect(gain); gain.connect(master);
           osc.start(at); osc.stop(at + 1.38);
         });
+        return;
+      }
+
+      if (kind === "anticipation") {
+        // Rising original treasure-search cue with accelerating toms and a suspense sweep.
+        [0, 0.24, 0.48, 0.72, 0.96, 1.2].forEach((offset, index) => {
+          drumHit(now + offset, 62 + index * 13, 0.18 + index * 0.025, 0.22);
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.type = "triangle"; osc.frequency.setValueAtTime(180 + index * 82, now + offset);
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.035 + index * 0.006, now + offset + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(now + offset); osc.stop(now + offset + 0.3);
+        });
+        const sweep = ctx.createOscillator(); const sweepGain = ctx.createGain();
+        sweep.type = "sawtooth"; sweep.frequency.setValueAtTime(240, now + 0.12);
+        sweep.frequency.exponentialRampToValueAtTime(1250, now + 1.72);
+        sweepGain.gain.setValueAtTime(0.0001, now); sweepGain.gain.exponentialRampToValueAtTime(0.045, now + 1.3);
+        sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+        sweep.connect(sweepGain); sweepGain.connect(ctx.destination); sweep.start(now); sweep.stop(now + 1.9);
         return;
       }
 
@@ -383,9 +403,11 @@ export default function CaveQueenPage() {
           if (matched.length) {
             setCascadePhase("clear");
             await new Promise((resolve) => window.setTimeout(resolve, 420));
-            const dropped = demoGrid.map((column, reel) => column.map((cell, row) =>
-              matched.includes(cell.id) ? { symbol: pickSymbol(), id: 1000 + reel * 5 + row } : cell
-            ));
+            const dropped = demoGrid.map((column, reel) => {
+              const survivors = column.filter((cell) => !matched.includes(cell.id));
+              const refill = Array.from({ length: 5 - survivors.length }, (_, index) => ({ symbol: pickSymbol(), id: 1000 + reel * 5 + index }));
+              return [...refill, ...survivors].map((cell, row) => ({ ...cell, id: 1000 + reel * 5 + row }));
+            });
             setGrid(dropped);
             setCascadePhase("drop");
             await new Promise((resolve) => window.setTimeout(resolve, 520));
@@ -530,7 +552,8 @@ export default function CaveQueenPage() {
     }
     setSpinFlash(true);
     window.setTimeout(() => setSpinFlash(false), 900);
-    playSound("spin");
+    startTribalMusic();
+    playSound("anticipation");
     setWin(0);
     setMultiplier(0);
     setMessage("กำลังค้นหาสมบัติ...");
@@ -555,7 +578,7 @@ export default function CaveQueenPage() {
             <span className="cq-round">ROUND {String(round + 1).padStart(4, "0")}</span>
           </div>
           <div className={`cq-reels ${spinning ? "is-spinning" : ""} cq-cascade-${cascadePhase}`}>
-            {cascadePhase === "win" && <div className="cq-cascade-callout">✦ WIN! ✦</div>}
+            
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
               {column.map((cell, row) => {
                 const coveredByScatter = column.some((prev, prevRow) =>
@@ -639,7 +662,7 @@ export default function CaveQueenPage() {
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
-        .cq-cascade-clear .cq-cell { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }
+        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }\n        .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
         .cq-cascade-drop .cq-cell { animation: waterDrop .56s cubic-bezier(.18,.72,.3,1) both; }
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
