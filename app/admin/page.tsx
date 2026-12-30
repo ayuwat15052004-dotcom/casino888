@@ -615,6 +615,12 @@ export default function AdminPage() {
     >
       <style jsx>{`
         .admin-scene { position: relative; isolation: isolate; overflow: hidden; }
+        /* Gold typography is applied to labels and headings only; numeric values keep their existing colors. */
+        .admin-scene p, .admin-scene label, .admin-scene h1, .admin-scene h3, .admin-scene h4, .admin-scene th {
+          color: #f5c85b !important;
+          font-family: Georgia, "Noto Serif Thai", serif;
+          text-shadow: 0 0 7px rgba(255,194,64,.38), 0 0 16px rgba(212,166,66,.2);
+        }
         .admin-scene h2 { color: #ff2525 !important; text-shadow: 0 0 10px rgba(255,20,20,.18); }
         .admin-scene input, .admin-scene select, .admin-scene textarea { border-color: #bd9138 !important; }
         .admin-scene section, .admin-scene article { border-color: #bd9138 !important; }
@@ -622,24 +628,31 @@ export default function AdminPage() {
         .admin-scene table td { border-color: rgba(212,166,66,.45) !important; }
         .admin-scene::before, .admin-scene::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; }
         .admin-scene::before {
-          opacity: .22;
+          opacity: .3;
           background-image:
-            radial-gradient(ellipse at 12% 18%, rgba(70,105,170,.25), transparent 34%),
-            radial-gradient(ellipse at 86% 32%, rgba(145,91,48,.18), transparent 30%),
-            radial-gradient(ellipse at 48% 88%, rgba(95,64,130,.2), transparent 36%),
-            repeating-linear-gradient(132deg, transparent 0 76px, rgba(220,196,150,.055) 77px, transparent 79px 154px);
-          background-size: 160% 160%, 150% 150%, 170% 170%, 220px 220px;
-          animation: admin-pattern-drift 58s ease-in-out infinite alternate;
+            radial-gradient(ellipse at 50% 5%, rgba(255,190,65,.25), transparent 38%),
+            linear-gradient(180deg, transparent 0%, rgba(255,194,71,.05) 34%, rgba(255,215,120,.12) 52%, transparent 78%),
+            repeating-linear-gradient(90deg, transparent 0 21px, rgba(255,205,100,.12) 22px, transparent 24px 57px),
+            repeating-linear-gradient(90deg, transparent 0 73px, rgba(255,236,177,.10) 74px, transparent 77px 119px),
+            radial-gradient(ellipse at 50% 52%, rgba(221,159,43,.18), transparent 65%);
+          background-size: 100% 100%, 100% 190%, 100% 240px, 100% 330px, 150% 150%;
+          animation: admin-golden-falls 18s linear infinite, admin-gold-glow 9s ease-in-out infinite alternate;
         }
         .admin-scene::after {
-          opacity: .12;
-          background-image: radial-gradient(circle, rgba(255,224,160,.55) 0 1px, transparent 1.7px), radial-gradient(circle, rgba(145,177,255,.45) 0 1px, transparent 1.8px);
+          opacity: .16;
+          background-image:
+            radial-gradient(circle, rgba(255,224,160,.8) 0 1px, transparent 1.8px),
+            radial-gradient(circle, rgba(255,190,80,.55) 0 1px, transparent 1.8px);
           background-size: 92px 92px, 137px 137px;
           background-position: 0 0, 42px 61px;
-          animation: admin-dust-drift 72s linear infinite;
+          animation: admin-dust-drift 38s linear infinite;
         }
         .admin-scene > div { position: relative; z-index: 1; }
-        @keyframes admin-pattern-drift { from { background-position: 0% 0%, 100% 10%, 20% 100%, 0 0; } to { background-position: 100% 70%, 0% 90%, 85% 0%, 110px 110px; } }
+        @keyframes admin-golden-falls {
+          from { background-position: center top, 0 -180px, 0 -240px, 0 -330px, center center; }
+          to { background-position: center top, 0 190px, 0 240px, 0 330px, center center; }
+        }
+        @keyframes admin-gold-glow { from { opacity: .18; } to { opacity: .34; } }
         @keyframes admin-dust-drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-92px,68px,0); } }
         @media (prefers-reduced-motion: reduce) { .admin-scene::before, .admin-scene::after { animation: none; } }
       
