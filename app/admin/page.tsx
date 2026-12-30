@@ -87,6 +87,8 @@ export default function AdminPage() {
   const [history, setHistory] = useState<History[]>([]);
   const [treasury, setTreasury] = useState<Treasury | null>(null);
   const [realDepositTotal, setRealDepositTotal] = useState("0");
+  const [realDepositDraft, setRealDepositDraft] = useState("0");
+  const [editingRealDepositTotal, setEditingRealDepositTotal] = useState(false);
   const [savingRealDepositTotal, setSavingRealDepositTotal] = useState(false);
   const [selectedUser, setSelectedUser] = useState("");
   const [amount, setAmount] = useState("");
@@ -190,13 +192,45 @@ export default function AdminPage() {
     setHistory((historyResult.data || []) as History[]);
     setTreasury((treasuryData || null) as Treasury | null);
     const { data: metricData } = await supabase.from("c8_admin_dashboard_metrics").select("metric_value").eq("metric_key", "real_deposit_total").maybeSingle();
-    if (metricData) setRealDepositTotal(String(metricData.metric_value ?? 0));
+    if (metricData) {
+      const savedTotal = String(metricData.metric_value ?? 0);
+      setRealDepositTotal(savedTotal);
+      setRealDepositDraft(savedTotal);
+    }
     setLoading(false);
   }
 
   useEffect(() => {
     loadData();
   }, []);
+
+  async function saveRealDepositTotal(nextValue: string) {
+    const value = Number(nextValue);
+    if (!Number.isFinite(value) || value < 0) {
+      setError("กรุณากรอกยอดเงินจริงเป็นตัวเลขตั้งแต่ 0 ขึ้นไป");
+      setRealDepositDraft(realDepositTotal);
+      setEditingRealDepositTotal(false);
+      return;
+    }
+    setSavingRealDepositTotal(true);
+    setError("");
+    setMessage("");
+    const { error: saveError } = await supabase.from("c8_admin_dashboard_metrics").upsert(
+      { metric_key: "real_deposit_total", metric_value: value, updated_at: new Date().toISOString() },
+      { onConflict: "metric_key" }
+    );
+    setSavingRealDepositTotal(false);
+    if (saveError) {
+      setError("บันทึกยอดเติมเงินจริงไม่สำเร็จ: " + saveError.message);
+      setRealDepositDraft(realDepositTotal);
+      return;
+    }
+    const savedValue = String(value);
+    setRealDepositTotal(savedValue);
+    setRealDepositDraft(savedValue);
+    setEditingRealDepositTotal(false);
+    setMessage("บันทึกยอดเติมเงินจริงแล้ว");
+  }
 
   async function loadWithdrawals() {
     setWithdrawalsLoading(true);
@@ -737,16 +771,41 @@ export default function AdminPage() {
 
                   <div style={{ ...panel, border: "1px solid #a16207", background: "linear-gradient(135deg,#21170a,#172033)" }}>
                     <p style={{ color: "#fbbf24" }}>ยอดเติมเงินจริง</p>
-                    <h2 style={{ color: "#facc15" }}>{Number(realDepositTotal || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท</h2>
-                    <label style={{ color: "#cbd5e1", display: "block", marginTop: 10 }}>กำหนดยอดเงินจริงสะสม</label>
-                    <input type="number" min="0" step="0.01" value={realDepositTotal} onChange={e => setRealDepositTotal(e.target.value)} style={field} />
-                    <button type="button" disabled={savingRealDepositTotal || !Number.isFinite(Number(realDepositTotal)) || Number(realDepositTotal) < 0} onClick={async () => {
-                      setSavingRealDepositTotal(true); setError(""); setMessage("");
-                      const { error: saveError } = await supabase.from("c8_admin_dashboard_metrics").upsert({ metric_key: "real_deposit_total", metric_value: Number(realDepositTotal), updated_at: new Date().toISOString() }, { onConflict: "metric_key" });
-                      setSavingRealDepositTotal(false);
-                      if (saveError) setError("บันทึกยอดเติมเงินจริงไม่สำเร็จ: " + saveError.message);
-                      else setMessage("บันทึกยอดเติมเงินจริงแล้ว");
-                    }} style={{ ...button, width: "100%", background: "#a16207", opacity: savingRealDepositTotal ? 0.6 : 1 }}>{savingRealDepositTotal ? "กำลังบันทึก..." : "บันทึกยอดเติมเงินจริง"}</button>
+                    {editingRealDepositTotal ? (
+                      <input
+                        autoFocus
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        aria-label="แก้ไขยอดเติมเงินจริง"
+                        value={realDepositDraft}
+                        disabled={savingRealDepositTotal}
+                        onChange={e => setRealDepositDraft(e.target.value)}
+                        onBlur={() => { if (!savingRealDepositTotal) void saveRealDepositTotal(realDepositDraft); }}
+                        onKeyDown={e => {
+                          if (e.key === "Enter") e.currentTarget.blur();
+                          if (e.key === "Escape") {
+                            setRealDepositDraft(realDepositTotal);
+                            setEditingRealDepositTotal(false);
+                          }
+                        }}
+                        style={{ ...field, color: "#facc15", fontSize: 25, fontWeight: 800, marginTop: 8, marginBottom: 8 }}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={savingRealDepositTotal}
+                        onClick={() => { setRealDepositDraft(realDepositTotal); setEditingRealDepositTotal(true); }}
+                        aria-label="แตะเพื่อแก้ไขยอดเติมเงินจริง"
+                        title="แตะเพื่อแก้ไขยอด"
+                        style={{ display: "block", width: "100%", padding: "8px 0", border: 0, background: "transparent", color: "#facc15", textAlign: "left", fontSize: 30, fontWeight: 800, cursor: "pointer" }}
+                      >
+                        {Number(realDepositTotal || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท
+                      </button>
+                    )}
+                    <p style={{ color: "#94a3b8", fontSize: 12, margin: "8px 0 0" }}>
+                      {savingRealDepositTotal ? "กำลังบันทึก..." : editingRealDepositTotal ? "แก้ไขแล้วแตะนอกช่องหรือกด Enter เพื่อบันทึก" : "แตะยอดเงินเพื่อแก้ไข"}
+                    </p>
                   </div>
 
                   <div style={panel}>
