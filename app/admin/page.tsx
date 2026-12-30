@@ -51,10 +51,11 @@ const supabase = createBrowserClient(
 const LARGE_DEBIT_CONFIRMATION_THRESHOLD = 1000;
 
 const panel: React.CSSProperties = {
-  background: "#172033",
+  background: "linear-gradient(145deg, rgba(38,25,10,.96), rgba(19,16,13,.98))",
   padding: 20,
   borderRadius: 13,
-  border: "1px solid #334155",
+  border: "1px solid #d4a642",
+  boxShadow: "0 0 0 1px rgba(255,196,75,.12), 0 0 18px rgba(212,166,66,.12), inset 0 0 18px rgba(212,166,66,.05)",
 };
 
 const field: React.CSSProperties = {
@@ -90,6 +91,10 @@ export default function AdminPage() {
   const [realDepositDraft, setRealDepositDraft] = useState("0");
   const [editingRealDepositTotal, setEditingRealDepositTotal] = useState(false);
   const [savingRealDepositTotal, setSavingRealDepositTotal] = useState(false);
+  const [displayMemberTotal, setDisplayMemberTotal] = useState("0");
+  const [displayMemberDraft, setDisplayMemberDraft] = useState("0");
+  const [editingDisplayMemberTotal, setEditingDisplayMemberTotal] = useState(false);
+  const [savingDisplayMemberTotal, setSavingDisplayMemberTotal] = useState(false);
   const [selectedUser, setSelectedUser] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -197,6 +202,10 @@ export default function AdminPage() {
       setRealDepositTotal(savedTotal);
       setRealDepositDraft(savedTotal);
     }
+    const { data: memberMetricData } = await supabase.from("c8_admin_dashboard_metrics").select("metric_value").eq("metric_key", "display_member_total").maybeSingle();
+    const savedMemberTotal = String(memberMetricData?.metric_value ?? (memberResult.data || []).length);
+    setDisplayMemberTotal(savedMemberTotal);
+    setDisplayMemberDraft(savedMemberTotal);
     setLoading(false);
   }
 
@@ -230,6 +239,34 @@ export default function AdminPage() {
     setRealDepositDraft(savedValue);
     setEditingRealDepositTotal(false);
     setMessage("บันทึกยอดเติมเงินจริงแล้ว");
+  }
+
+  async function saveDisplayMemberTotal(nextValue: string) {
+    const value = Number(nextValue);
+    if (!Number.isSafeInteger(value) || value < 0) {
+      setError("จำนวนสมาชิกที่แสดงต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป");
+      setDisplayMemberDraft(displayMemberTotal);
+      setEditingDisplayMemberTotal(false);
+      return;
+    }
+    setSavingDisplayMemberTotal(true);
+    setError("");
+    setMessage("");
+    const { error: saveError } = await supabase.from("c8_admin_dashboard_metrics").upsert(
+      { metric_key: "display_member_total", metric_value: value, updated_at: new Date().toISOString() },
+      { onConflict: "metric_key" }
+    );
+    setSavingDisplayMemberTotal(false);
+    if (saveError) {
+      setError("บันทึกจำนวนสมาชิกที่แสดงไม่สำเร็จ: " + saveError.message);
+      setDisplayMemberDraft(displayMemberTotal);
+      return;
+    }
+    const savedValue = String(value);
+    setDisplayMemberTotal(savedValue);
+    setDisplayMemberDraft(savedValue);
+    setEditingDisplayMemberTotal(false);
+    setMessage("บันทึกจำนวนสมาชิกที่แสดงแล้ว (ไม่กระทบบัญชีสมาชิกจริง)");
   }
 
   async function loadWithdrawals() {
@@ -569,7 +606,7 @@ export default function AdminPage() {
       className="admin-scene"
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(135deg, #050505 0%, #111111 38%, #1b1b1b 68%, #080808 100%)",
+        background: "radial-gradient(ellipse at 50% 0%, rgba(133,82,16,.22), transparent 45%), linear-gradient(135deg, #050403 0%, #171006 42%, #211607 72%, #070605 100%)",
         backgroundAttachment: "fixed",
         color: "#fff7ed",
         padding: 20,
@@ -578,6 +615,11 @@ export default function AdminPage() {
     >
       <style jsx>{`
         .admin-scene { position: relative; isolation: isolate; overflow: hidden; }
+        .admin-scene h2 { color: #ff2525 !important; text-shadow: 0 0 10px rgba(255,20,20,.18); }
+        .admin-scene input, .admin-scene select, .admin-scene textarea { border-color: #bd9138 !important; }
+        .admin-scene section, .admin-scene article { border-color: #bd9138 !important; }
+        .admin-scene table th { border-color: #bd9138 !important; }
+        .admin-scene table td { border-color: rgba(212,166,66,.45) !important; }
         .admin-scene::before, .admin-scene::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; }
         .admin-scene::before {
           opacity: .22;
@@ -809,8 +851,42 @@ export default function AdminPage() {
                   </div>
 
                   <div style={panel}>
-                    <p style={{ color: "#94a3b8" }}>สมาชิกทั้งหมด</p>
-                    <h2>{members.length.toLocaleString()}</h2>
+                    <p style={{ color: "#fbbf24" }}>สมาชิกทั้งหมด</p>
+                    {editingDisplayMemberTotal ? (
+                      <input
+                        autoFocus
+                        type="number"
+                        min="0"
+                        step="1"
+                        aria-label="แก้ไขจำนวนสมาชิกที่แสดง"
+                        value={displayMemberDraft}
+                        disabled={savingDisplayMemberTotal}
+                        onChange={e => setDisplayMemberDraft(e.target.value)}
+                        onBlur={() => { if (!savingDisplayMemberTotal) void saveDisplayMemberTotal(displayMemberDraft); }}
+                        onKeyDown={e => {
+                          if (e.key === "Enter") e.currentTarget.blur();
+                          if (e.key === "Escape") {
+                            setDisplayMemberDraft(displayMemberTotal);
+                            setEditingDisplayMemberTotal(false);
+                          }
+                        }}
+                        style={{ ...field, color: "#ff2525", fontSize: 30, fontWeight: 900, marginTop: 8, marginBottom: 8 }}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={savingDisplayMemberTotal}
+                        onClick={() => { setDisplayMemberDraft(displayMemberTotal); setEditingDisplayMemberTotal(true); }}
+                        aria-label="แตะเพื่อแก้ไขจำนวนสมาชิกที่แสดง"
+                        title="แตะเพื่อแก้ไขจำนวนสมาชิกที่แสดง"
+                        style={{ display: "block", width: "100%", padding: "8px 0", border: 0, background: "transparent", color: "#ff2525", textAlign: "left", fontSize: 30, fontWeight: 900, cursor: "pointer" }}
+                      >
+                        {Number(displayMemberTotal || 0).toLocaleString("th-TH")}
+                      </button>
+                    )}
+                    <p style={{ color: "#94a3b8", fontSize: 12, margin: "8px 0 0" }}>
+                      {savingDisplayMemberTotal ? "กำลังบันทึก..." : editingDisplayMemberTotal ? "แตะนอกช่องหรือกด Enter เพื่อบันทึก" : "แตะตัวเลขเพื่อแก้ไขตัวเลขที่แสดง"}
+                    </p>
                   </div>
 
                   <div style={panel}>
