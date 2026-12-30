@@ -122,6 +122,8 @@ export default function CaveQueenPage() {
   const requestIdRef = useRef<string | null>(null);
   const autoSpinsRemainingRef = useRef(0);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const musicGainRef = useRef<GainNode | null>(null);
+  const sfxGainRef = useRef<GainNode | null>(null);
 
   // Cave Queen tribal soundtrack and cinematic spin / free-spin effects.
   const musicTimerRef = useRef<number | null>(null);
@@ -133,6 +135,9 @@ export default function CaveQueenPage() {
       if (!AudioContextClass) return;
       const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
       if (ctx.state === "suspended") void ctx.resume();
+      if (!musicGainRef.current) { musicGainRef.current = ctx.createGain(); musicGainRef.current.connect(ctx.destination); }
+      const musicBus = musicGainRef.current;
+      musicBus.gain.setValueAtTime(0.8, ctx.currentTime);
       if (musicTimerRef.current !== null) return;
 
       // A repeating, original cave-adventure rhythm: deep hand drums, wooden hits and a short pentatonic motif.
@@ -150,7 +155,7 @@ export default function CaveQueenPage() {
           gain.gain.setValueAtTime(0.0001, now);
           gain.gain.exponentialRampToValueAtTime(volume * 0.78, now + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-          osc.connect(gain); gain.connect(audio.destination);
+          osc.connect(gain); gain.connect(musicBus);
           osc.start(now); osc.stop(now + duration + 0.02);
         };
         const wood = (frequency: number, volume: number) => {
@@ -161,7 +166,7 @@ export default function CaveQueenPage() {
           gain.gain.setValueAtTime(0.0001, now);
           gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-          osc.connect(gain); gain.connect(audio.destination);
+          osc.connect(gain); gain.connect(musicBus);
           osc.start(now); osc.stop(now + 0.12);
         };
         if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.12);
@@ -180,7 +185,7 @@ export default function CaveQueenPage() {
           gain.gain.setValueAtTime(0.0001, now);
           gain.gain.exponentialRampToValueAtTime(0.042, now + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
-          osc.connect(filter); filter.connect(gain); gain.connect(audio.destination);
+          osc.connect(filter); filter.connect(gain); gain.connect(musicBus);
           osc.start(now); osc.stop(now + 0.36);
         }
       };
@@ -224,6 +229,9 @@ export default function CaveQueenPage() {
       if (!AudioContextClass) return;
       const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
       if (ctx.state === "suspended") void ctx.resume();
+      if (!sfxGainRef.current) { sfxGainRef.current = ctx.createGain(); sfxGainRef.current.connect(ctx.destination); }
+      const sfxBus = sfxGainRef.current;
+      sfxBus.gain.setValueAtTime(0.6, ctx.currentTime);
       const now = ctx.currentTime;
 
       const drumHit = (at: number, frequency: number, volume: number, length: number) => {
@@ -235,7 +243,7 @@ export default function CaveQueenPage() {
         gain.gain.setValueAtTime(0.0001, at);
         gain.gain.exponentialRampToValueAtTime(volume * 0.88, at + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-        osc.connect(gain); gain.connect(ctx.destination);
+        osc.connect(gain); gain.connect(sfxBus);
         osc.start(at); osc.stop(at + length + 0.02);
       };
 
@@ -243,7 +251,7 @@ export default function CaveQueenPage() {
         // Long rising "fiiiiiew" sweep, then a powerful cinematic boom as FREE SPINS land.
         const master = ctx.createGain();
         master.gain.setValueAtTime(0.64, now);
-        master.connect(ctx.destination);
+        master.connect(sfxBus);
 
         const whooshLength = 2.05;
         const noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * whooshLength), ctx.sampleRate);
@@ -302,14 +310,14 @@ export default function CaveQueenPage() {
           gain.gain.setValueAtTime(0.0001, now + offset);
           gain.gain.exponentialRampToValueAtTime(0.035 + index * 0.006, now + offset + 0.035);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.28);
-          osc.connect(gain); gain.connect(ctx.destination); osc.start(now + offset); osc.stop(now + offset + 0.3);
+          osc.connect(gain); gain.connect(sfxBus); osc.start(now + offset); osc.stop(now + offset + 0.3);
         });
         const sweep = ctx.createOscillator(); const sweepGain = ctx.createGain();
         sweep.type = "sawtooth"; sweep.frequency.setValueAtTime(240, now + 0.12);
         sweep.frequency.exponentialRampToValueAtTime(1250, now + 1.72);
         sweepGain.gain.setValueAtTime(0.0001, now); sweepGain.gain.exponentialRampToValueAtTime(0.04, now + 1.3);
         sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
-        sweep.connect(sweepGain); sweepGain.connect(ctx.destination); sweep.start(now); sweep.stop(now + 1.9);
+        sweep.connect(sweepGain); sweepGain.connect(sfxBus); sweep.start(now); sweep.stop(now + 1.9);
         return;
       }
 
@@ -326,7 +334,7 @@ export default function CaveQueenPage() {
           gain.gain.setValueAtTime(0.0001, now + offset);
           gain.gain.exponentialRampToValueAtTime(0.055, now + offset + 0.008);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.1);
-          osc.connect(gain); gain.connect(ctx.destination);
+          osc.connect(gain); gain.connect(sfxBus);
           osc.start(now + offset); osc.stop(now + offset + 0.12);
         });
         return;
@@ -348,7 +356,7 @@ export default function CaveQueenPage() {
           shimmerGain.gain.setValueAtTime(0.0001, at);
           shimmerGain.gain.exponentialRampToValueAtTime(kind === "bigwin" ? 0.025 : 0.012, at + 0.04);
           shimmerGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
-          osc.connect(gain); gain.connect(ctx.destination); shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+          osc.connect(gain); gain.connect(sfxBus); shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
           osc.start(at); osc.stop(at + (kind === "bigwin" ? 1.08 : 0.5)); shimmer.start(at); shimmer.stop(at + 0.72);
         });
       } else if (kind === "stop") {
