@@ -148,7 +148,7 @@ export default function CaveQueenPage() {
           osc.frequency.setValueAtTime(frequency, now);
           osc.frequency.exponentialRampToValueAtTime(Math.max(34, frequency * 0.42), now + duration);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(volume * 0.48, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(volume * 0.78, now + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
           osc.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + duration + 0.02);
@@ -167,8 +167,8 @@ export default function CaveQueenPage() {
         if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.12);
         if ([0, 4].includes(step)) drum(54, 0.38, 0.07);
         if ([2, 6].includes(step)) drum(112, 0.13, 0.07);
-        if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.025);
-        if ([3, 7].includes(step)) wood(520, 0.022);
+        if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.045);
+        if ([3, 7].includes(step)) wood(520, 0.04);
         const melody = [146.83, 174.61, 196, 220, 196, 174.61, 130.81, 146.83];
         if ([0, 2, 4, 6].includes(step)) {
           const osc = audio.createOscillator();
@@ -178,7 +178,7 @@ export default function CaveQueenPage() {
           osc.frequency.setValueAtTime(melody[step], now);
           filter.type = "lowpass"; filter.frequency.setValueAtTime(850, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(0.025, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.042, now + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
           osc.connect(filter); filter.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + 0.36);
@@ -233,7 +233,7 @@ export default function CaveQueenPage() {
         osc.frequency.setValueAtTime(frequency, at);
         osc.frequency.exponentialRampToValueAtTime(38, at + length);
         gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(volume, at + 0.012);
+        gain.gain.exponentialRampToValueAtTime(volume * 0.88, at + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
         osc.connect(gain); gain.connect(ctx.destination);
         osc.start(at); osc.stop(at + length + 0.02);
@@ -242,7 +242,7 @@ export default function CaveQueenPage() {
       if (kind === "bonus") {
         // Long rising "fiiiiiew" sweep, then a powerful cinematic boom as FREE SPINS land.
         const master = ctx.createGain();
-        master.gain.setValueAtTime(0.72, now);
+        master.gain.setValueAtTime(0.64, now);
         master.connect(ctx.destination);
 
         const whooshLength = 2.05;
@@ -269,7 +269,7 @@ export default function CaveQueenPage() {
         rising.frequency.setValueAtTime(150, now);
         rising.frequency.exponentialRampToValueAtTime(1450, now + 1.92);
         risingGain.gain.setValueAtTime(0.0001, now);
-        risingGain.gain.exponentialRampToValueAtTime(0.075, now + 1.55);
+        risingGain.gain.exponentialRampToValueAtTime(0.065, now + 1.55);
         risingGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.08);
         rising.connect(risingGain); risingGain.connect(master);
         rising.start(now); rising.stop(now + 2.1);
@@ -285,7 +285,7 @@ export default function CaveQueenPage() {
           osc.type = "triangle";
           osc.frequency.setValueAtTime(frequency, at);
           gain.gain.setValueAtTime(0.0001, at);
-          gain.gain.exponentialRampToValueAtTime(0.095, at + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.083, at + 0.035);
           gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.35);
           osc.connect(gain); gain.connect(master);
           osc.start(at); osc.stop(at + 1.38);
@@ -307,7 +307,7 @@ export default function CaveQueenPage() {
         const sweep = ctx.createOscillator(); const sweepGain = ctx.createGain();
         sweep.type = "sawtooth"; sweep.frequency.setValueAtTime(240, now + 0.12);
         sweep.frequency.exponentialRampToValueAtTime(1250, now + 1.72);
-        sweepGain.gain.setValueAtTime(0.0001, now); sweepGain.gain.exponentialRampToValueAtTime(0.045, now + 1.3);
+        sweepGain.gain.setValueAtTime(0.0001, now); sweepGain.gain.exponentialRampToValueAtTime(0.04, now + 1.3);
         sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
         sweep.connect(sweepGain); sweepGain.connect(ctx.destination); sweep.start(now); sweep.stop(now + 1.9);
         return;
@@ -343,7 +343,7 @@ export default function CaveQueenPage() {
           osc.type = "triangle"; osc.frequency.setValueAtTime(note, at);
           shimmer.type = "sine"; shimmer.frequency.setValueAtTime(note * 2.01, at);
           gain.gain.setValueAtTime(0.0001, at);
-          gain.gain.exponentialRampToValueAtTime(kind === "bigwin" ? 0.105 : 0.075, at + 0.025);
+          gain.gain.exponentialRampToValueAtTime(kind === "bigwin" ? 0.092 : 0.066, at + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, at + (kind === "bigwin" ? 1.05 : 0.48));
           shimmerGain.gain.setValueAtTime(0.0001, at);
           shimmerGain.gain.exponentialRampToValueAtTime(kind === "bigwin" ? 0.025 : 0.012, at + 0.04);
