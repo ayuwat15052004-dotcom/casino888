@@ -106,7 +106,7 @@ export default function CaveQueenPage() {
   const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [spinFlash, setSpinFlash] = useState(false);
   const [fastSpin, setFastSpin] = useState(true);
-  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(true);
   const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
   const [bet, setBet] = useState(10);
   const [balance, setBalance] = useState(0);
@@ -148,7 +148,7 @@ export default function CaveQueenPage() {
           osc.frequency.setValueAtTime(frequency, now);
           osc.frequency.exponentialRampToValueAtTime(Math.max(34, frequency * 0.42), now + duration);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(volume * 1.35, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(volume * 0.48, now + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
           osc.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + duration + 0.02);
@@ -164,11 +164,11 @@ export default function CaveQueenPage() {
           osc.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + 0.12);
         };
-        if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.32);
-        if ([0, 4].includes(step)) drum(54, 0.38, 0.18);
-        if ([2, 6].includes(step)) drum(112, 0.13, 0.18);
-        if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.075);
-        if ([3, 7].includes(step)) wood(520, 0.06);
+        if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.12);
+        if ([0, 4].includes(step)) drum(54, 0.38, 0.07);
+        if ([2, 6].includes(step)) drum(112, 0.13, 0.07);
+        if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.025);
+        if ([3, 7].includes(step)) wood(520, 0.022);
         const melody = [146.83, 174.61, 196, 220, 196, 174.61, 130.81, 146.83];
         if ([0, 2, 4, 6].includes(step)) {
           const osc = audio.createOscillator();
@@ -178,7 +178,7 @@ export default function CaveQueenPage() {
           osc.frequency.setValueAtTime(melody[step], now);
           filter.type = "lowpass"; filter.frequency.setValueAtTime(850, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(0.065, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.025, now + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
           osc.connect(filter); filter.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + 0.36);
@@ -188,6 +188,24 @@ export default function CaveQueenPage() {
       musicTimerRef.current = window.setInterval(beat, 285);
     } catch { /* Sound is optional on devices that block audio. */ }
   }
+
+  useEffect(() => {
+    // Attempt autoplay on entry; mobile browsers may defer audio until the first user gesture.
+    startTribalMusic();
+    const resumeMusic = () => {
+      if (musicTimerRef.current !== null) {
+        const ctx = audioContextRef.current;
+        if (ctx?.state === "suspended") void ctx.resume();
+      } else if (musicEnabled) startTribalMusic();
+    };
+    window.addEventListener("pointerdown", resumeMusic, { once: true });
+    window.addEventListener("keydown", resumeMusic, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", resumeMusic);
+      window.removeEventListener("keydown", resumeMusic);
+      stopTribalMusic();
+    };
+  }, []);
 
   function stopTribalMusic() {
     if (musicTimerRef.current !== null) window.clearInterval(musicTimerRef.current);
@@ -579,7 +597,7 @@ export default function CaveQueenPage() {
     <main className="cq-page">
       <div className="cq-shell">
         <a className="cq-back" href="/">‹ กลับหน้าหลัก</a>
-        <header className="cq-heading">
+        <header className="cq-heading"><button type="button" className={`cq-music-icon ${musicEnabled ? "is-on" : ""}`} onClick={toggleMusic} aria-label={musicEnabled ? "ปิดเพลง" : "เปิดเพลง"} title={musicEnabled ? "ปิดเพลง" : "เปิดเพลง"}>{musicEnabled ? "♫" : "♪"}<span>{musicEnabled ? "ON" : "OFF"}</span></button>
           <div className="cq-eyebrow">THE LOST TEMPLE • ADVENTURE SLOT</div>
           <h1>CAVE <span>QUEEN</span></h1>
           <p>คำสาปแห่งวิหารทองคำ</p>
@@ -623,7 +641,7 @@ export default function CaveQueenPage() {
               <small>BET</small>
               <div><button onClick={() => setBet((v) => Math.max(1, v - 1))} disabled={!accountReady || spinning || freeSpins > 0}>−</button><input className="cq-bet-input" type="number" min={1} max={500000} step={1} value={bet} onChange={(e) => { const n = Number(e.target.value); if (e.target.value === "") { setBet(1); return; } setBet(Math.min(500000, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1)))); }} disabled={!accountReady || spinning || freeSpins > 0} aria-label="จำนวนเครดิตเดิมพัน" /><button onClick={() => setBet((v) => Math.min(500000, v + 1))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
-            <div className="cq-spin-stack"><button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button><button type="button" className={`cq-speed-toggle ${fastSpin ? "is-fast" : "is-slow"}`} onClick={() => setFastSpin((value) => !value)} disabled={spinning} aria-pressed={fastSpin}><span>⚡</span>{fastSpin ? "เร็ว" : "ช้า"}</button><button type="button" className={`cq-music-toggle ${musicEnabled ? "is-on" : ""}`} onClick={toggleMusic} aria-pressed={musicEnabled}>♫ เพลง {musicEnabled ? "เปิด" : "ปิด"}</button></div>
+            <div className="cq-spin-stack"><button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button><button type="button" className={`cq-speed-toggle ${fastSpin ? "is-fast" : "is-slow"}`} onClick={() => setFastSpin((value) => !value)} disabled={spinning} aria-pressed={fastSpin}><span>⚡</span>{fastSpin ? "เร็ว" : "ช้า"}</button></div>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
           <div className="cq-auto-panel">
@@ -641,7 +659,7 @@ export default function CaveQueenPage() {
         .cq-page { min-height:100vh; padding:20px 14px 38px; color:#f8e9c7; background:radial-gradient(ellipse at 50% 8%,#398b72 0,#174c49 27%,#0b2732 66%,#030e18 100%); font-family:'Kanit',Arial,sans-serif; overflow:hidden; }
         .cq-shell { max-width:760px; margin:0 auto; }
         .cq-back { color:#b9d8ca; text-decoration:none; font-size:14px; }
-        .cq-heading { text-align:center; padding:18px 0 20px; }
+        .cq-heading { position:relative;text-align:center; padding:18px 0 20px; }.cq-music-icon{position:absolute;right:2px;top:0;display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #c69c53;border-radius:22px;background:linear-gradient(145deg,#174c43,#09232a);color:#b7c9b8;font:700 19px Kanit,sans-serif;box-shadow:0 3px 10px #0006;cursor:pointer}.cq-music-icon span{font:700 8px Cinzel,serif;letter-spacing:.8px}.cq-music-icon.is-on{color:#ffe39a;border-color:#f4d27c;box-shadow:0 0 13px #e9c66a55}.cq-music-icon:active{transform:scale(.95)}
         .cq-eyebrow { color:#8ed1bd; font:600 10px 'Cinzel',serif; letter-spacing:3px; }
         h1 { margin:5px 0 0; font:800 clamp(36px,9vw,62px)/1 'Cinzel',serif; letter-spacing:1px; color:#f8d477; text-shadow:0 3px 0 #744317,0 6px 20px #0009; }
         h1 span { color:#f4eee0; }
