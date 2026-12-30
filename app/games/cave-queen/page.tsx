@@ -454,7 +454,7 @@ export default function CaveQueenPage() {
           await new Promise((resolve) => window.setTimeout(resolve, 620));
           if (matched.length) {
             setCascadePhase("clear");
-            await new Promise((resolve) => window.setTimeout(resolve, 420));
+            await new Promise((resolve) => window.setTimeout(resolve, 850));
             const dropped = demoGrid.map((column, reel) => {
               const survivors = column.filter((cell) => !matched.includes(cell.id));
               const refill = Array.from({ length: 5 - survivors.length }, (_, index) => ({ symbol: pickSymbol(), id: 1000 + reel * 5 + index }));
@@ -462,7 +462,7 @@ export default function CaveQueenPage() {
             });
             setGrid(dropped);
             setCascadePhase("drop");
-            await new Promise((resolve) => window.setTimeout(resolve, 1250));
+            await new Promise((resolve) => window.setTimeout(resolve, 1950));
           }
           const payout = matched.length ? bet * (matched.length >= 5 ? 10 : 2) : 0;
           setBalance((current) => current - bet + payout);
@@ -509,7 +509,7 @@ export default function CaveQueenPage() {
             setCascadePhase("win");
             await new Promise((resolve) => window.setTimeout(resolve, 460));
             setCascadePhase("clear");
-            await new Promise((resolve) => window.setTimeout(resolve, 360));
+            await new Promise((resolve) => window.setTimeout(resolve, 850));
             setCascadePhase("drop");
             await new Promise((resolve) => window.setTimeout(resolve, 1250));
             setWinningCells([]);
@@ -714,12 +714,12 @@ export default function CaveQueenPage() {
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell.cq-winning { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
-        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }
+        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .85s cubic-bezier(.22,.68,.28,1) both; }
         .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
-        .cq-cascade-drop .cq-cell { animation: waterDrop 1.2s cubic-bezier(.12,.58,.22,1) both; }
+        .cq-cascade-drop .cq-cell { animation: waterDrop 1.2s cubic-bezier(.16,.58,.22,1) both; }\n        .cq-cascade-drop .cq-cell:nth-child(1) { animation-delay:0s; }\n        .cq-cascade-drop .cq-cell:nth-child(2) { animation-delay:.14s; }\n        .cq-cascade-drop .cq-cell:nth-child(3) { animation-delay:.28s; }\n        .cq-cascade-drop .cq-cell:nth-child(4) { animation-delay:.42s; }\n        .cq-cascade-drop .cq-cell:nth-child(5) { animation-delay:.56s; }
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
-        @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:blur(7px)} }
+        @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:brightness(.65)} }
         @keyframes cqWinLabel { 0%{opacity:0;transform:translate(-50%,-50%) scale(.55)} 35%{opacity:1;transform:translate(-50%,-50%) scale(1.12)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1)} }
         @keyframes reelSettle { 0%{transform:translateY(-9px);filter:blur(2px);opacity:.55} 55%{transform:translateY(3px);filter:blur(.6px);opacity:1} 78%{transform:translateY(-2px)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
         @keyframes waterDrop { 0%{transform:translateY(-210%);opacity:0;filter:none} 42%{opacity:.45;filter:none} 72%{opacity:.9;filter:none} 88%{transform:translateY(5%);opacity:1;filter:none} 95%{transform:translateY(-1%)} 100%{transform:translateY(0);opacity:1;filter:none} }
