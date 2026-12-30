@@ -106,6 +106,7 @@ export default function CaveQueenPage() {
   const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [spinFlash, setSpinFlash] = useState(false);
   const [fastSpin, setFastSpin] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
   const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
   const [bet, setBet] = useState(10);
   const [balance, setBalance] = useState(0);
@@ -147,7 +148,7 @@ export default function CaveQueenPage() {
           osc.frequency.setValueAtTime(frequency, now);
           osc.frequency.exponentialRampToValueAtTime(Math.max(34, frequency * 0.42), now + duration);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(volume * 1.35, now + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
           osc.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + duration + 0.02);
@@ -163,11 +164,11 @@ export default function CaveQueenPage() {
           osc.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + 0.12);
         };
-        if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.24);
-        if ([0, 4].includes(step)) drum(54, 0.38, 0.11);
-        if ([2, 6].includes(step)) drum(112, 0.13, 0.12);
-        if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.035);
-        if ([3, 7].includes(step)) wood(520, 0.025);
+        if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.32);
+        if ([0, 4].includes(step)) drum(54, 0.38, 0.18);
+        if ([2, 6].includes(step)) drum(112, 0.13, 0.18);
+        if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.075);
+        if ([3, 7].includes(step)) wood(520, 0.06);
         const melody = [146.83, 174.61, 196, 220, 196, 174.61, 130.81, 146.83];
         if ([0, 2, 4, 6].includes(step)) {
           const osc = audio.createOscillator();
@@ -177,7 +178,7 @@ export default function CaveQueenPage() {
           osc.frequency.setValueAtTime(melody[step], now);
           filter.type = "lowpass"; filter.frequency.setValueAtTime(850, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(0.028, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.065, now + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
           osc.connect(filter); filter.connect(gain); gain.connect(audio.destination);
           osc.start(now); osc.stop(now + 0.36);
@@ -186,6 +187,17 @@ export default function CaveQueenPage() {
       beat();
       musicTimerRef.current = window.setInterval(beat, 285);
     } catch { /* Sound is optional on devices that block audio. */ }
+  }
+
+  function stopTribalMusic() {
+    if (musicTimerRef.current !== null) window.clearInterval(musicTimerRef.current);
+    musicTimerRef.current = null;
+  }
+
+  function toggleMusic() {
+    if (musicEnabled) { stopTribalMusic(); setMusicEnabled(false); return; }
+    startTribalMusic();
+    setMusicEnabled(true);
   }
 
   function playSound(kind: "spin" | "stop" | "win" | "bigwin" | "bonus" | "anticipation") {
@@ -502,7 +514,7 @@ export default function CaveQueenPage() {
         }
         setSpinning(false);
       }
-    }, fastSpin ? 1950 : 3200);
+    }, fastSpin ? 650 : 2200);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal, demoMode, fastSpin]);
 
@@ -611,7 +623,7 @@ export default function CaveQueenPage() {
               <small>BET</small>
               <div><button onClick={() => setBet((v) => Math.max(1, v - 1))} disabled={!accountReady || spinning || freeSpins > 0}>−</button><input className="cq-bet-input" type="number" min={1} max={500000} step={1} value={bet} onChange={(e) => { const n = Number(e.target.value); if (e.target.value === "") { setBet(1); return; } setBet(Math.min(500000, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1)))); }} disabled={!accountReady || spinning || freeSpins > 0} aria-label="จำนวนเครดิตเดิมพัน" /><button onClick={() => setBet((v) => Math.min(500000, v + 1))} disabled={spinning || freeSpins > 0}>+</button></div>
             </div>
-            <div className="cq-spin-stack"><button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button><button type="button" className={`cq-speed-toggle ${fastSpin ? "is-fast" : "is-slow"}`} onClick={() => setFastSpin((value) => !value)} disabled={spinning} aria-pressed={fastSpin}><span>⚡</span>{fastSpin ? "เร็ว" : "ช้า"}</button></div>
+            <div className="cq-spin-stack"><button className={`cq-spin ${spinFlash ? "cq-spin-burst" : ""}`} onClick={spin} disabled={!accountReady || spinning || freeSpins > 0 || showFreeSpinResult}>{spinning ? <span className="cq-spinner" /> : freeSpins > 0 ? <span className="cq-spinner" /> : <span>⟳</span>}</button><button type="button" className={`cq-speed-toggle ${fastSpin ? "is-fast" : "is-slow"}`} onClick={() => setFastSpin((value) => !value)} disabled={spinning} aria-pressed={fastSpin}><span>⚡</span>{fastSpin ? "เร็ว" : "ช้า"}</button><button type="button" className={`cq-music-toggle ${musicEnabled ? "is-on" : ""}`} onClick={toggleMusic} aria-pressed={musicEnabled}>♫ เพลง {musicEnabled ? "เปิด" : "ปิด"}</button></div>
             <div className="cq-free"><small>FREE SPINS</small><strong>{freeSpins}</strong>{freeSpins > 0 && <small className="cq-autoplay">AUTO PLAY</small>}</div>
           </div>
           <div className="cq-auto-panel">
@@ -705,7 +717,7 @@ export default function CaveQueenPage() {
         .cq-controls { display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;align-items:center;gap:8px;margin-top:16px;padding:12px 8px;border:1px solid #b58a50;border-radius:14px;background:linear-gradient(145deg,#174c4b,#09242e); }
         .cq-wallet,.cq-free { text-align:center;min-width:0; }.cq-wallet small,.cq-free small,.cq-bet small { display:block;color:#9cc4b3;font:600 8px 'Cinzel',serif;letter-spacing:1px; }.cq-wallet strong { display:block;font-size:clamp(13px,3.4vw,20px);color:#ffe09a;white-space:nowrap; }.cq-wallet em {font:600 9px 'Cinzel',serif;color:#9bc7b3}
         .cq-bet {text-align:center}.cq-bet div {display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}.cq-bet-input { width:74px; min-width:0; padding:3px 2px; border:1px solid #b58a50; border-radius:6px; background:#0b292d; color:#ffe09a; font:700 15px "Kanit",sans-serif; text-align:center; outline:none; } .cq-bet-input:disabled { opacity:.6; }.cq-bet button {width:25px;height:25px;border:1px solid #b58a50;border-radius:50%;background:#153a3b;color:#f7df9d;font-size:18px;line-height:1;cursor:pointer}.cq-bet button:disabled {opacity:.4}
-        .cq-spin-stack { display:flex;flex-direction:column;align-items:center;gap:7px;justify-self:center; }.cq-speed-toggle {display:flex;align-items:center;justify-content:center;gap:4px;min-width:66px;padding:4px 9px;border:1px solid #d4b56c;border-radius:16px;background:linear-gradient(145deg,#173c3a,#0a242b);color:#d9c99e;font:700 10px Kanit,sans-serif;cursor:pointer}.cq-speed-toggle span{font-size:13px;color:#8a9b9a}.cq-speed-toggle.is-fast{border-color:#ffda65;background:linear-gradient(145deg,#a96a18,#58330e);color:#fff0b2;box-shadow:0 0 12px #ffc94c66}.cq-speed-toggle.is-fast span{color:#ffe36a}.cq-speed-toggle:disabled{opacity:.55}.cq-slow-spin.is-spinning .cq-reel-column{animation-duration:2.25s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(2){animation-duration:2.55s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(3){animation-duration:2.85s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(4){animation-duration:3.15s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(5){animation-duration:3.45s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(6){animation-duration:3.8s!important}.cq-spin { position:relative;isolation:isolate;overflow:visible;width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:before,.cq-spin:after {content:"";position:absolute;inset:-7px;border:2px solid #ffe69a;border-radius:50%;opacity:0;pointer-events:none;z-index:-1}.cq-spin-burst:before {animation:cqSpinRing .85s ease-out both}.cq-spin-burst:after {inset:-15px;border-color:#fff3b5;box-shadow:0 0 18px #ffd66b,0 0 38px #ffb52f;animation:cqSpinFlash .72s ease-out both}.cq-spin-burst {animation:cqSpinPress .9s ease-out both!important}.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@keyframes cqSpinRing{0%{transform:scale(.72);opacity:.95}100%{transform:scale(2.65);opacity:0}}@keyframes cqSpinFlash{0%{transform:scale(.7);opacity:1}55%{opacity:.75}100%{transform:scale(1.8);opacity:0}}@keyframes cqSpinPress{0%,100%{filter:brightness(1)}18%{filter:brightness(1.8) drop-shadow(0 0 18px #fff0a6)}45%{filter:brightness(1.35) drop-shadow(0 0 25px #ffc247)}}
+        .cq-spin-stack { display:flex;flex-direction:column;align-items:center;gap:7px;justify-self:center; }.cq-speed-toggle {display:flex;align-items:center;justify-content:center;gap:4px;min-width:66px;padding:4px 9px;border:1px solid #d4b56c;border-radius:16px;background:linear-gradient(145deg,#173c3a,#0a242b);color:#d9c99e;font:700 10px Kanit,sans-serif;cursor:pointer}.cq-speed-toggle span{font-size:13px;color:#8a9b9a}.cq-speed-toggle.is-fast{border-color:#ffda65;background:linear-gradient(145deg,#a96a18,#58330e);color:#fff0b2;box-shadow:0 0 12px #ffc94c66}.cq-speed-toggle.is-fast span{color:#ffe36a}.cq-speed-toggle:disabled{opacity:.55}.cq-fast-spin.is-spinning .cq-reel-column{animation-duration:.42s!important}.cq-fast-spin.is-spinning .cq-reel-column:nth-child(2){animation-duration:.48s!important}.cq-fast-spin.is-spinning .cq-reel-column:nth-child(3){animation-duration:.54s!important}.cq-fast-spin.is-spinning .cq-reel-column:nth-child(4){animation-duration:.60s!important}.cq-fast-spin.is-spinning .cq-reel-column:nth-child(5){animation-duration:.66s!important}.cq-fast-spin.is-spinning .cq-reel-column:nth-child(6){animation-duration:.72s!important}.cq-slow-spin.is-spinning .cq-reel-column{animation-duration:2.25s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(2){animation-duration:2.55s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(3){animation-duration:2.85s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(4){animation-duration:3.15s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(5){animation-duration:3.45s!important}.cq-slow-spin.is-spinning .cq-reel-column:nth-child(6){animation-duration:3.8s!important}.cq-music-toggle{display:flex;align-items:center;justify-content:center;gap:4px;min-width:66px;padding:4px 9px;border:1px solid #6b9c8d;border-radius:16px;background:linear-gradient(145deg,#173c3a,#0a242b);color:#a9c8b8;font:700 10px Kanit,sans-serif;cursor:pointer}.cq-music-toggle.is-on{border-color:#8fe4ad;color:#d7ffdf;background:linear-gradient(145deg,#1d6747,#0a332a);box-shadow:0 0 12px #71e69a55}.cq-spin { position:relative;isolation:isolate;overflow:visible;width:clamp(60px,15vw,84px);height:clamp(60px,15vw,84px);justify-self:center;border:5px solid #f5d16d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffdc79,#e17b22 58%,#8c3e13);box-shadow:0 5px 0 #633014,0 8px 16px #0008,inset 0 2px 5px #fff9;color:#fff2bd;font-size:52px;line-height:1;text-shadow:0 3px 3px #77320d;cursor:pointer; }.cq-spin:before,.cq-spin:after {content:"";position:absolute;inset:-7px;border:2px solid #ffe69a;border-radius:50%;opacity:0;pointer-events:none;z-index:-1}.cq-spin-burst:before {animation:cqSpinRing .85s ease-out both}.cq-spin-burst:after {inset:-15px;border-color:#fff3b5;box-shadow:0 0 18px #ffd66b,0 0 38px #ffb52f;animation:cqSpinFlash .72s ease-out both}.cq-spin-burst {animation:cqSpinPress .9s ease-out both!important}.cq-spin:active {transform:translateY(3px);box-shadow:0 2px 0 #633014,0 4px 8px #0008}.cq-spin:disabled {opacity:.7}.cq-spin:not(:disabled) {animation:spinAura 2s ease-in-out infinite alternate}@keyframes spinAura {from{filter:drop-shadow(0 0 3px #f9bd55)}to{filter:drop-shadow(0 0 13px #ffe49a)}}.cq-spinner {display:inline-block;width:27px;height:27px;border:4px solid #fff8;border-top-color:#fff;border-radius:50%;animation:turn .6s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@keyframes cqSpinRing{0%{transform:scale(.72);opacity:.95}100%{transform:scale(2.65);opacity:0}}@keyframes cqSpinFlash{0%{transform:scale(.7);opacity:1}55%{opacity:.75}100%{transform:scale(1.8);opacity:0}}@keyframes cqSpinPress{0%,100%{filter:brightness(1)}18%{filter:brightness(1.8) drop-shadow(0 0 18px #fff0a6)}45%{filter:brightness(1.35) drop-shadow(0 0 25px #ffc247)}}
         .cq-autoplay {display:block;color:#8ee0bb;font:600 7px Cinzel,serif;letter-spacing:1px;animation:glow 1s ease-in-out infinite alternate}.cq-free strong {display:block;font:700 22px 'Cinzel',serif;color:#ffdb7b;margin-top:2px}
         .cq-auto-panel{display:grid;grid-template-columns:1fr 92px 1.2fr;align-items:center;gap:8px;margin-top:10px;padding:9px;border:1px solid #b58a50;border-radius:12px;background:#09242ecc}.cq-auto-panel label{font-size:11px;color:#f6d995}.cq-auto-panel input{width:100%;min-width:0;height:38px;padding:0 7px;border:1px solid #b58a50;border-radius:8px;background:#0b292d;color:#ffe09a;text-align:center;font:700 15px Kanit,sans-serif}.cq-auto-panel button{min-height:38px;border:1px solid #f4d27c;border-radius:9px;background:linear-gradient(135deg,#e9bd60,#9a511c);color:#2e1a0c;font:700 12px Kanit,sans-serif}.cq-auto-panel button:disabled{opacity:.55}.cq-rules {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;padding:12px 0 0;color:#a9c6b5;font-size:10px}.cq-rules b {color:#f6ce78}
         .cq-reel-column { min-width:0; display:grid; grid-template-rows:repeat(5,minmax(0,1fr)); gap:5px; }
