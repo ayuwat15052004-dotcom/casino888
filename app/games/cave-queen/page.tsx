@@ -384,7 +384,7 @@ export default function CaveQueenPage() {
             setCascadePhase("clear");
             await new Promise((resolve) => window.setTimeout(resolve, 420));
             const dropped = demoGrid.map((column, reel) => column.map((cell, row) =>
-              matched.includes(cell.id) ? { symbol: pickSymbol(), id: 1000 + reel * 5 + row + round * 30 } : cell
+              matched.includes(cell.id) ? { symbol: pickSymbol(), id: 1000 + reel * 5 + row } : cell
             ));
             setGrid(dropped);
             setCascadePhase("drop");
@@ -477,9 +477,9 @@ export default function CaveQueenPage() {
         }
         setSpinning(false);
       }
-    }, 560);
+    }, 1950);
     return () => window.clearTimeout(timer);
-  }, [spinning, bet, freeSpins, freeSpinTotal, demoMode, round]);
+  }, [spinning, bet, freeSpins, freeSpinTotal, demoMode]);
 
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
