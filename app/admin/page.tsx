@@ -491,11 +491,13 @@ export default function AdminPage() {
         </header>
 
         <nav
+          aria-label="เมนูผู้ดูแลระบบ"
           style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 10,
             margin: "25px 0",
+            width: "100%",
           }}
         >
           {menu.map((item) => (
@@ -514,6 +516,15 @@ export default function AdminPage() {
               }}
               style={{
                 ...button,
+                width: "100%",
+                minHeight: 54,
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center",
+                whiteSpace: "normal",
+                lineHeight: 1.35,
                 background:
                   item === "ปรับอัตราชนะ ไฮโล" ? "linear-gradient(135deg, #fff176 0%, #facc15 45%, #d97706 100%)"
                     : item === "ปรับอัตราแพ้ชนะ สาวถ้ำ" || item === "ปรับอัตราแพ้ชนะ มังกร" ? "#d4a017"
