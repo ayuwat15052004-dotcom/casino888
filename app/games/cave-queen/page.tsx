@@ -135,9 +135,20 @@ export default function CaveQueenPage() {
       if (!AudioContextClass) return;
       const ctx = audioContextRef.current ?? (audioContextRef.current = new AudioContextClass());
       if (ctx.state === "suspended") void ctx.resume();
-      if (!musicGainRef.current) { musicGainRef.current = ctx.createGain(); musicGainRef.current.connect(ctx.destination); }
+      if (!musicGainRef.current) {
+        musicGainRef.current = ctx.createGain();
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.setValueAtTime(-14, ctx.currentTime);
+        limiter.knee.setValueAtTime(8, ctx.currentTime);
+        limiter.ratio.setValueAtTime(10, ctx.currentTime);
+        limiter.attack.setValueAtTime(0.003, ctx.currentTime);
+        limiter.release.setValueAtTime(0.22, ctx.currentTime);
+        musicGainRef.current.connect(limiter);
+        limiter.connect(ctx.destination);
+      }
       const musicBus = musicGainRef.current;
-      musicBus.gain.setValueAtTime(0.8, ctx.currentTime);
+      // Strong pre-limiter boost: the previous 0.8 gain left the generated soundtrack far too quiet.
+      musicBus.gain.setValueAtTime(3.2, ctx.currentTime);
       if (musicTimerRef.current !== null) return;
 
       // A repeating, original cave-adventure rhythm: deep hand drums, wooden hits and a short pentatonic motif.
