@@ -198,7 +198,7 @@ export default function DragonMahjongPage() {
           const amount = Number(bet);
           if (!free && (balance ?? 0) < amount) throw new Error("เครดิตทดลองไม่พอ กดเติมเครดิตทดลองแล้วเล่นต่อได้");
           const hit = Math.random() < 0.72;
-          const key = 1 + Math.floor(Math.random() * 7);
+          const key = 1 + Math.floor(Math.random() * 5);
           const row = Math.floor(Math.random() * 4);
           let current = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(hit && c < 3 && r === row ? key : 1 + Math.floor(Math.random() * 7), round * 100 + c * 4 + r, round)));
           const payout = hit ? amount * (2 + Math.floor(Math.random() * 8)) : 0;
