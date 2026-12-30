@@ -598,11 +598,13 @@ export default function AdminPage() {
         </header>
 
         <nav
+          aria-label="เมนูผู้ดูแลระบบ"
           style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
+            display: "grid",
+            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+            gap: 10,
             margin: "25px 0",
+            width: "100%",
           }}
         >
           {menu.map((item) => (
@@ -618,35 +620,22 @@ export default function AdminPage() {
                 if (item === "ปรับอัตราชนะ ไฮโล") void loadHiloConfig();
                 if (item === "ปรับเกมส์บาคาร่า") void loadBaccaratConfig();
                 if (item === "ปรับอัตราชนะ 4 ดวงนำโชค") void loadFourLightsConfig();
-                if (item === "คำขอถอนเงิน") void loadWithdrawals();
                 if (item === "จัดการสถานะเกม") void loadGameMaintenance();
+                if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
               style={{
                 ...button,
-                background: ({
-                  "ภาพรวม": "linear-gradient(135deg,#2563eb,#06b6d4)",
-                  "บัญชีสมาชิก": "linear-gradient(135deg,#be123c,#f43f5e)",
-                  "สร้างสมาชิก": "linear-gradient(135deg,#047857,#22c55e)",
-                  "เพิ่มเครดิต": "linear-gradient(135deg,#15803d,#84cc16)",
-                  "หักเครดิต": "linear-gradient(135deg,#991b1b,#ef4444)",
-                  "ประวัติรายการ": "linear-gradient(135deg,#1d4ed8,#6366f1)",
-                  "คำขอถอนเงิน": "linear-gradient(135deg,#92400e,#f59e0b)",
-                  "ปรับอัตราแพ้ชนะ สาวถ้ำ": "linear-gradient(135deg,#78350f,#f59e0b,#fef3c7)",
-                  "ปรับอัตราแพ้ชนะ มังกร": "linear-gradient(135deg,#7f1d1d,#dc2626,#f97316)",
-                  "ปรับอัตราชนะ ไฮโล": "linear-gradient(135deg,#fef08a,#facc15,#d97706)",
-                  "ปรับเกมส์บาคาร่า": "linear-gradient(135deg,#7f1d1d,#dc2626,#fda4af)",
-                  "ปรับอัตราชนะ 4 ดวงนำโชค": "linear-gradient(135deg,#6b21a8,#a855f7,#ec4899)",
-                  "จัดการสถานะเกม": "linear-gradient(135deg,#334155,#64748b,#0f172a)",
-                } as Record<string,string>)[item] || "linear-gradient(135deg,#334155,#475569)",
-                color: item === "ปรับอัตราชนะ ไฮโล" ? "#422006" : "#ffffff",
-                border: active === item ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.28)",
-                boxShadow: active === item
-                  ? "0 0 0 2px rgba(255,215,0,0.75), 0 7px 22px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.35)"
-                  : "0 3px 10px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.22)",
-                transform: active === item ? "translateY(-2px)" : "none",
-                fontWeight: 800,
-                letterSpacing: "0.1px",
-                textShadow: item === "ปรับอัตราชนะ ไฮโล" ? "0 1px 2px rgba(255,255,255,0.55)" : "0 1px 3px rgba(0,0,0,0.45)",
+                width: "100%",
+                minHeight: 58,
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center",
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                lineHeight: 1.35,
+                padding: "12px 10px",
               }}
             >
               {item}
