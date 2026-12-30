@@ -80,6 +80,25 @@ function makeGrid(): Cell[][] {
   return Array.from({ length: 6 }, (_, reel) => Array.from({ length: 5 }, (_, row) => ({ symbol: pickSymbol(), id: reel * 5 + row })));
 }
 
+function findWinningCellIds(grid: Cell[][]): number[] {
+  const wins = new Set<number>();
+  for (let row = 0; row < 5; row++) {
+    const first = grid[0]?.[row]?.symbol;
+    const target = first === "wild"
+      ? grid.find((column) => column[row]?.symbol !== "wild" && column[row]?.symbol !== "scatter")?.[row]?.symbol
+      : first;
+    if (!target || target === "scatter") continue;
+    const line: number[] = [];
+    for (let reel = 0; reel < 6; reel++) {
+      const cell = grid[reel]?.[row];
+      if (cell && (cell.symbol === target || cell.symbol === "wild")) line.push(cell.id);
+      else break;
+    }
+    if (line.length >= 3) line.forEach((id) => wins.add(id));
+  }
+  return [...wins];
+}
+
 export default function CaveQueenPage() {
   const [grid, setGrid] = useState<Cell[][]>(() => makeGrid());
   const [spinning, setSpinning] = useState(false);
@@ -90,6 +109,8 @@ export default function CaveQueenPage() {
   const [bet, setBet] = useState(10);
   const [balance, setBalance] = useState(0);
   const [accountReady, setAccountReady] = useState(false);
+  const [demoMode] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1");
+  const [winningCells, setWinningCells] = useState<number[]>([]);
   const [win, setWin] = useState(0);
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
@@ -304,6 +325,13 @@ export default function CaveQueenPage() {
   useEffect(() => {
     let active = true;
     async function loadAccount() {
+      if (demoMode) {
+        setBalance(50000);
+        setBet(10);
+        setAccountReady(true);
+        setMessage("โหมดทดลองฟรี • เครดิตจำลอง 50,000 CR • ไม่เชื่อมกระเป๋าสมาชิก");
+        return;
+      }
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (!active) return;
       if (authError || !authData.user) {
@@ -333,13 +361,45 @@ export default function CaveQueenPage() {
     }
     void loadAccount();
     return () => { active = false; };
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => {
     if (!spinning) return;
     const usedFreeSpin = freeSpins > 0;
     const timer = window.setTimeout(async () => {
       try {
+        if (demoMode) {
+          const demoGrid = makeGrid();
+          if (Math.random() < 0.68) {
+            const row = Math.floor(Math.random() * 5);
+            const symbol = (["mask", "idol", "gem", "crown", "temple", "coin"] as SymbolName[])[Math.floor(Math.random() * 6)];
+            for (let reel = 0; reel < 3; reel++) demoGrid[reel][row] = { symbol, id: reel * 5 + row };
+          }
+          setGrid(demoGrid);
+          const matched = findWinningCellIds(demoGrid);
+          setWinningCells(matched);
+          setCascadePhase(matched.length ? "win" : "idle");
+          await new Promise((resolve) => window.setTimeout(resolve, 620));
+          if (matched.length) {
+            setCascadePhase("clear");
+            await new Promise((resolve) => window.setTimeout(resolve, 420));
+            const dropped = demoGrid.map((column, reel) => column.map((cell, row) =>
+              matched.includes(cell.id) ? { symbol: pickSymbol(), id: 1000 + reel * 5 + row + round * 30 } : cell
+            ));
+            setGrid(dropped);
+            setCascadePhase("drop");
+            await new Promise((resolve) => window.setTimeout(resolve, 520));
+          }
+          const payout = matched.length ? bet * (matched.length >= 5 ? 10 : 2) : 0;
+          setBalance((current) => current - bet + payout);
+          setWin(payout);
+          setMultiplier(payout ? payout / bet : 0);
+          setMessage(payout ? "DEMO CASCADE! สัญลักษณ์เชื่อมกันแตกและไหลลงมา" : "โหมดทดลอง: รอบนี้ยังไม่เกิดชุดเชื่อม");
+          setRound((current) => current + 1);
+          setWinningCells([]);
+          setCascadePhase("idle");
+          return;
+        }
         const { data, error } = await supabase.rpc("c8_cave_queen_play_cascade", {
           p_bet: bet,
           p_request_id: requestIdRef.current ?? (requestIdRef.current = crypto.randomUUID()),
@@ -370,17 +430,20 @@ export default function CaveQueenPage() {
             }))
           );
           if (frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) {
-            setCascadePhase("win");
-            await new Promise((resolve) => window.setTimeout(resolve, 280));
-            setCascadePhase("clear");
-            await new Promise((resolve) => window.setTimeout(resolve, 140));
             setGrid(frameGrid);
+            setWinningCells(findWinningCellIds(frameGrid));
+            setCascadePhase("win");
+            await new Promise((resolve) => window.setTimeout(resolve, 460));
+            setCascadePhase("clear");
+            await new Promise((resolve) => window.setTimeout(resolve, 360));
             setCascadePhase("drop");
-            await new Promise((resolve) => window.setTimeout(resolve, 300));
+            await new Promise((resolve) => window.setTimeout(resolve, 440));
+            setWinningCells([]);
             setCascadePhase("idle");
           }
         }
         setGrid(next);
+        setWinningCells(findWinningCellIds(next));
         setCascadePhase("idle");
         setWin(payout);
         setBalance(Number(result.coins_after || 0));
@@ -416,7 +479,7 @@ export default function CaveQueenPage() {
       }
     }, 560);
     return () => window.clearTimeout(timer);
-  }, [spinning, bet, freeSpins, freeSpinTotal]);
+  }, [spinning, bet, freeSpins, freeSpinTotal, demoMode, round]);
 
   // Automatically continue the 12 awarded demo free spins until the counter reaches zero.
   useEffect(() => {
@@ -485,6 +548,7 @@ export default function CaveQueenPage() {
         </header>
 
         <section className={`cq-machine ${bonusFlash ? "cq-bonus-active" : ""}`}>
+          {demoMode && <div className="cq-demo-ribbon">DEMO MODE · เครดิตทดลอง 50,000 CR · ไม่หักเงินจริง</div>}
           <div className="cq-machine-top">
             <span className="cq-live"><i /> LIVE PLAY</span>
             <div className="cq-ways">6 REELS <b>•</b> 5 ROWS <b>•</b> 30 SYMBOLS</div>
@@ -494,8 +558,13 @@ export default function CaveQueenPage() {
             {cascadePhase === "win" && <div className="cq-cascade-callout">✦ WIN! ✦</div>}
             {grid.map((column, reel) => <div className="cq-reel-column" key={reel}>
               {column.map((cell, row) => {
+                const coveredByScatter = column.some((prev, prevRow) =>
+                  prev.symbol === "scatter" && prevRow < row && row < prevRow + Math.min(4, 5 - prevRow)
+                );
+                if (coveredByScatter) return null;
                 const meta = META[cell.symbol];
-                return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone, animationDelay: `${reel * 0.11 + row * 0.045}s` } as React.CSSProperties}>
+                const scatterSpan = cell.symbol === "scatter" ? Math.min(4, 5 - row) : 1;
+                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `span ${scatterSpan}` : undefined, animationDelay: `${reel * 0.04 + row * 0.02}s` } as React.CSSProperties}>
                   <div className="cq-cell-inner"><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
                   <span>{meta.value}</span>
                 </div>;
@@ -556,13 +625,17 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }.cq-cell.cq-scatter{border:1px solid #ffe37a;background:radial-gradient(ellipse at 50% 25%,#fff4b8,#b97916 65%,#4b2a09);box-shadow:0 0 10px #ffd34f,inset 0 0 14px #fff3;animation:cqGoldGlow 1.4s ease-in-out infinite alternate}.cq-cell.cq-scatter span{font-size:clamp(5px,1.2vw,8px);letter-spacing:.2px;color:#fff8c8;text-shadow:0 0 7px #fff1a6,0 1px 2px #4b2200}.cq-cell.cq-scatter .cq-cell-inner{filter:drop-shadow(0 0 7px #fff1a6)}@keyframes cqGoldGlow{from{filter:brightness(1);box-shadow:0 0 7px #ffcf43,inset 0 0 8px #fff3}to{filter:brightness(1.35);box-shadow:0 0 18px #ffdf62,inset 0 0 18px #fff8}}
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelSettle .62s cubic-bezier(.16,.72,.22,1) both; }
-        .is-spinning .cq-reel-column:nth-child(2) { animation-delay:.11s; }
-        .is-spinning .cq-reel-column:nth-child(3) { animation-delay:.22s; }
-        .is-spinning .cq-reel-column:nth-child(4) { animation-delay:.33s; }
-        .is-spinning .cq-reel-column:nth-child(5) { animation-delay:.44s; }
-        .is-spinning .cq-reel-column:nth-child(6) { animation-delay:.55s; }
-        .is-spinning .cq-cell { animation:waterDrop .62s cubic-bezier(.16,.72,.22,1) both; }
+        .is-spinning .cq-reel-column { animation:reelRoll 1.15s linear both; }
+        .is-spinning .cq-reel-column:nth-child(2) { animation-duration:1.28s; }
+        .is-spinning .cq-reel-column:nth-child(3) { animation-duration:1.42s; }
+        .is-spinning .cq-reel-column:nth-child(4) { animation-duration:1.58s; }
+        .is-spinning .cq-reel-column:nth-child(5) { animation-duration:1.72s; }
+        .is-spinning .cq-reel-column:nth-child(6) { animation-duration:1.9s; }
+        .is-spinning .cq-cell { animation:waterDrop .9s cubic-bezier(.16,.72,.22,1) both; }
+        .cq-cell.cq-scatter { min-height:100%; }
+        .cq-cell.cq-winning { z-index:2; animation:cqWinPulse .52s ease-in-out infinite alternate; outline:2px solid #fff2a1; outline-offset:-3px; }
+        .cq-demo-ribbon { margin:-4px 0 12px; padding:7px 10px; border:1px solid #f4d27c; border-radius:8px; background:linear-gradient(90deg,#51300c,#a86a1d,#51300c); color:#fff0bd; text-align:center; font:700 10px Cinzel,serif; letter-spacing:1px; box-shadow:0 0 14px #f3c65b55; }
+        @keyframes reelRoll { 0%{transform:translateY(-18%);filter:blur(5px);opacity:.55} 30%{transform:translateY(14%);filter:blur(4px);opacity:1} 60%{transform:translateY(-11%);filter:blur(3px)} 82%{transform:translateY(4%);filter:blur(1px)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
