@@ -662,7 +662,8 @@ export default function CaveQueenPage() {
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell.cq-winning { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
-        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }\n        .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
+        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .42s cubic-bezier(.55,0,.9,.35) both; }
+        .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
         .cq-cascade-drop .cq-cell { animation: waterDrop .56s cubic-bezier(.18,.72,.3,1) both; }
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
