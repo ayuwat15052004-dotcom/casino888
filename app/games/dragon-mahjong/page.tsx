@@ -257,11 +257,17 @@ export default function DragonMahjongPage() {
             await wait(5000);
             setCascadePhase("idle");
           }
+        } else {
+          setGrid(finalGrid);
+          setCascadePhase("idle");
+          setWinningIds([]);
+          playSound("stop");
         }
-        setGrid(finalGrid); setCascadePhase("idle"); setWinningIds([]); playSound("stop");
-        }
-        setGrid(finalGrid); setCascadePhase("idle"); setWinningIds([]); setWin(payout); setBalance(Number(data.coins_after || 0));
-        playSound(payout > 0 ? "win" : "stop");
+        setGrid(finalGrid);
+        setCascadePhase("idle");
+        setWinningIds([]);
+        setWin(payout);
+        setBalance(Number(data.coins_after || 0));
         setFreeSpins(remaining); setMultiplier(Number(data.multiplier || 1));
         if (free) setFreeTotal(v => v + payout);
         if (Number(data.connector_count || 0) > 0) setMessage(`ตัวเชื่อม ${data.connector_count} ตัว รับโบนัส ${Number(data.connector_bonus || 0).toLocaleString()} เครดิต`);
