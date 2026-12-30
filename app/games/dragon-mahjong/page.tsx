@@ -15,12 +15,14 @@ const makeTile = (matchKey: number, id: number, salt = 0): Tile => ({
 const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(1 + Math.floor(Math.random() * 8), c * 4 + r)));
 const winningIdsFor = (board: Tile[][]): number[] => {
   const hits = new Set<number>();
-  for (let key = 1; key <= 8; key++) {
-    const columns = board.map(col => col.filter(tile => tile.matchKey === key));
-    for (let start = 0; start <= 2; start++) {
-      let end = start;
-      while (end < 5 && columns[end].length) end++;
-      if (end - start >= 3) for (let c = start; c < end; c++) for (const tile of columns[c]) hits.add(tile.id);
+  for (let target = 1; target <= 5; target++) {
+    const counts = board.map(col => col.filter(tile => tile.matchKey === target || tile.matchKey === 6));
+    let run = 0;
+    while (run < 5 && counts[run].length > 0) run++;
+    if (run >= 3) {
+      for (let c = 0; c < run; c++) {
+        for (const tile of counts[c]) hits.add(tile.id);
+      }
     }
   }
   return [...hits];
@@ -189,7 +191,7 @@ export default function DragonMahjongPage() {
   useEffect(() => {
     if (!spinning) return;
     const free = freeSpins > 0;
-    const duration = fastMode ? 720 : 2800;
+    const duration = fastMode ? 720 : 3400;
     const timer = window.setTimeout(async () => {
       try {
         if (demoMode) {
@@ -228,6 +230,8 @@ export default function DragonMahjongPage() {
         if (!Array.isArray(data.reels) || data.reels.length !== 20) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
         requestRef.current = null;
         const finalGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(Number(data.reels[c * 4 + r]), c * 4 + r, round)));
+        const initialValues = Array.isArray(data.initial_reels) && data.initial_reels.length === 20 ? data.initial_reels : data.reels;
+        let currentGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(Number(initialValues[c * 4 + r]), 5000 + c * 4 + r, round)));
         const payout = Number(data.payout || 0);
         const remaining = Number(data.spins_remaining || 0);
         const cascadeFrames = Array.isArray(data.cascade_frames) ? data.cascade_frames as { reels: number[]; payout: number; stage: number }[] : [];
@@ -235,31 +239,26 @@ export default function DragonMahjongPage() {
           for (let i = 0; i < cascadeFrames.length; i++) {
             const frame = cascadeFrames[i];
             if (!Array.isArray(frame.reels) || frame.reels.length !== 20) continue;
-            const stageGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(Number(frame.reels[c * 4 + r]), frame.stage * 100 + c * 4 + r, frame.stage)));
-            const ids = winningIdsFor(stageGrid);
-            setGrid(stageGrid); setWinningIds(ids); setCascadePhase("win"); playSound("win");
+            const ids = winningIdsFor(currentGrid);
+            setGrid(currentGrid);
+            setWinningIds(ids);
+            setCascadePhase("win");
+            playSound("win");
             await wait(1350);
-            setCascadePhase("clear"); await wait(1150);
-            setGrid(stageGrid.map(col => col.filter(tile => !ids.includes(tile.id))));
-            setWinningIds([]); await wait(450);
-            const landingGrid = i + 1 < cascadeFrames.length
-              ? Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(Number(cascadeFrames[i + 1].reels[c * 4 + r]), (i + 1) * 1000 + c * 4 + r, i + 1)))
-              : finalGrid;
-            setCascadePhase("drop"); setGrid(landingGrid);
-            await wait(5000); setCascadePhase("idle");
+            setCascadePhase("clear");
+            await wait(1150);
+            setGrid(currentGrid.map(col => col.filter(tile => !ids.includes(tile.id))));
+            setWinningIds([]);
+            await wait(450);
+            const landingGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => makeTile(Number(frame.reels[c * 4 + r]), frame.stage * 1000 + c * 4 + r, frame.stage)));
+            currentGrid = landingGrid;
+            setCascadePhase("drop");
+            setGrid(landingGrid);
+            await wait(5000);
+            setCascadePhase("idle");
           }
-        } else if (payout > 0) {
-          setGrid(finalGrid);
-          const ids = winningIdsFor(finalGrid);
-          setWinningIds(ids); setCascadePhase("win"); playSound("win");
-          await wait(1350);
-          setCascadePhase("clear"); await wait(1150);
-          setGrid(finalGrid.map(col => col.filter(tile => !ids.includes(tile.id))));
-          setWinningIds([]); await wait(450);
-          setCascadePhase("drop"); setGrid(finalGrid);
-          await wait(5000); setCascadePhase("idle");
-        } else {
-          setGrid(finalGrid); setCascadePhase("idle"); setWinningIds([]); playSound("stop");
+        }
+        setGrid(finalGrid); setCascadePhase("idle"); setWinningIds([]); playSound("stop");
         }
         setGrid(finalGrid); setCascadePhase("idle"); setWinningIds([]); setWin(payout); setBalance(Number(data.coins_after || 0));
         playSound(payout > 0 ? "win" : "stop");
