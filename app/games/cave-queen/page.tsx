@@ -164,9 +164,11 @@ export default function CaveQueenPage() {
           osc.start(now); osc.stop(now + 0.12);
         };
         if ([0, 3, 4, 7].includes(step)) drum(step === 4 ? 82 : 68, 0.24, 0.24);
+        if ([0, 4].includes(step)) drum(54, 0.38, 0.11);
         if ([2, 6].includes(step)) drum(112, 0.13, 0.12);
         if ([1, 5].includes(step)) wood(step === 1 ? 390 : 330, 0.035);
-        const melody = [196, 233.08, 261.63, 311.13, 261.63, 233.08, 174.61, 196];
+        if ([3, 7].includes(step)) wood(520, 0.025);
+        const melody = [146.83, 174.61, 196, 220, 196, 174.61, 130.81, 146.83];
         if ([0, 2, 4, 6].includes(step)) {
           const osc = audio.createOscillator();
           const gain = audio.createGain();
