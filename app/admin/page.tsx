@@ -589,12 +589,52 @@ export default function AdminPage() {
             @keyframes casino-twinkle { 0%,100% { opacity:.65; transform:scale(.88) rotate(-8deg); } 50% { opacity:1; transform:scale(1.16) rotate(8deg); } }
             @keyframes casino-breathe { 0%,100% { box-shadow:0 0 0 3px rgba(218,181,111,.12), inset 0 0 0 1px rgba(255,255,255,.12), 0 7px 24px rgba(0,0,0,.55); } 50% { box-shadow:0 0 0 4px rgba(218,181,111,.2), inset 0 0 0 1px rgba(255,255,255,.2), 0 0 25px rgba(225,190,132,.22); } }
             @media (prefers-reduced-motion: reduce) { .casino-title,.casino-title:before,.casino-flower,.casino-sparkle { animation:none; } }
+            .admin-label {
+              display:flex; align-items:center; justify-content:center; position:relative; isolation:isolate; overflow:hidden;
+              width:100%; box-sizing:border-box; margin:22px 0 28px; padding:15px 18px;
+              border:1px solid rgba(255,210,130,.9); border-radius:16px;
+              background:linear-gradient(110deg,#26070d 0%,#7f101c 28%,#c51e2b 52%,#64101a 78%,#21070c 100%);
+              color:#fff4df; font-family:Georgia,"Noto Serif Thai",serif; font-size:clamp(20px,5vw,27px); font-weight:800; letter-spacing:.4px;
+              text-shadow:0 2px 3px #250308,0 0 13px rgba(255,220,170,.45);
+              box-shadow:0 0 0 3px rgba(210,165,90,.13),inset 0 1px 0 rgba(255,255,255,.24),0 8px 25px rgba(0,0,0,.48);
+              animation:admin-label-glow 3.4s ease-in-out infinite;
+            }
+            .admin-label:after {
+              content:""; position:absolute; z-index:-1; top:-60%; bottom:-60%; left:-35%; width:22%; transform:rotate(22deg);
+              background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);
+              animation:admin-label-shine 4.6s ease-in-out infinite;
+            }
+            .admin-menu-button {
+              position:relative; isolation:isolate; overflow:hidden;
+              border:1px solid rgba(255,215,150,.82)!important;
+              background:linear-gradient(145deg,#ff5360 0%,#d7192d 30%,#9d1022 68%,#510914 100%)!important;
+              color:#fff8ed!important; font-family:Georgia,"Noto Serif Thai",serif!important; font-weight:750!important;
+              font-size:clamp(13px,3.4vw,17px)!important; letter-spacing:.1px;
+              text-shadow:0 1px 2px rgba(40,0,5,.8);
+              box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -8px 18px rgba(35,0,5,.2),0 5px 13px rgba(0,0,0,.35),0 0 10px rgba(190,20,40,.17);
+              transition:transform .22s ease,filter .22s ease,box-shadow .22s ease;
+            }
+            .admin-menu-button:before {
+              content:""; position:absolute; z-index:-1; inset:0;
+              background:linear-gradient(115deg,transparent 15%,rgba(255,255,255,.18) 48%,transparent 72%);
+              transform:translateX(-120%); animation:admin-tile-shine 5.5s ease-in-out infinite;
+            }
+            .admin-menu-button:hover { transform:translateY(-2px); filter:brightness(1.13); box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 8px 18px rgba(0,0,0,.4),0 0 17px rgba(240,45,65,.38); }
+            .admin-menu-button.is-active {
+              background:linear-gradient(145deg,#ffd98a 0%,#e9a83e 28%,#a95a13 72%,#5d2609 100%)!important;
+              color:#2b1008!important; border-color:#fff0bd!important; text-shadow:0 1px 0 rgba(255,255,255,.35);
+              box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(255,210,130,.2),0 0 20px rgba(255,174,62,.42);
+            }
+            @keyframes admin-label-glow { 0%,100% {filter:brightness(.96);box-shadow:0 0 0 3px rgba(210,165,90,.13),inset 0 1px 0 rgba(255,255,255,.24),0 8px 25px rgba(0,0,0,.48)} 50% {filter:brightness(1.13);box-shadow:0 0 0 4px rgba(255,190,110,.2),0 0 24px rgba(220,35,55,.3),0 8px 25px rgba(0,0,0,.48)} }
+            @keyframes admin-label-shine { 0%,35% {left:-35%;opacity:0} 48% {opacity:1} 72%,100% {left:125%;opacity:0} }
+            @keyframes admin-tile-shine { 0%,55% {transform:translateX(-120%);opacity:0} 66% {opacity:1} 88%,100% {transform:translateX(120%);opacity:0} }
+            @media (prefers-reduced-motion: reduce) { .admin-label,.admin-label:after,.admin-menu-button,.admin-menu-button:before {animation:none;transition:none} }
           `}</style>
       <div style={{ maxWidth: 1100, margin: "auto" }}>
         <header>
           <h1 className="casino-title"><span className="casino-sparkle casino-sparkle-left" aria-hidden="true">✦</span><span className="casino-flower" aria-hidden="true">✿</span><span className="casino-word">CASINO888</span><span className="casino-flower" aria-hidden="true">✿</span><span className="casino-sparkle casino-sparkle-right" aria-hidden="true">✦</span></h1>
           
-          <p style={{ color: "#ffffff", background: "#000000", display: "inline-block", padding: "8px 14px", borderRadius: 8, border: "1px solid #333333" }}>ระบบผู้ดูแลระบบ</p>
+          <p className="admin-label">✦ ระบบผู้ดูแลระบบ ✦</p>
         </header>
 
         <nav
@@ -623,10 +663,11 @@ export default function AdminPage() {
                 if (item === "จัดการสถานะเกม") void loadGameMaintenance();
                 if (item === "คำขอถอนเงิน") void loadWithdrawals();
               }}
+              className={`admin-menu-button${active === item ? " is-active" : ""}`}
               style={{
                 ...button,
                 width: "100%",
-                minHeight: 58,
+                minHeight: 62,
                 boxSizing: "border-box",
                 display: "flex",
                 alignItems: "center",
@@ -634,8 +675,9 @@ export default function AdminPage() {
                 textAlign: "center",
                 whiteSpace: "normal",
                 overflowWrap: "anywhere",
-                lineHeight: 1.35,
-                padding: "12px 10px",
+                lineHeight: 1.4,
+                padding: "12px 8px",
+                borderRadius: 14,
               }}
             >
               {item}
