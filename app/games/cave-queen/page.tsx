@@ -164,7 +164,7 @@ export default function CaveQueenPage() {
     } catch { /* Sound is optional on devices that block audio. */ }
   }
 
-  function playSound(kind: "spin" | "stop" | "win" | "bonus") {
+  function playSound(kind: "spin" | "stop" | "win" | "bigwin" | "bonus") {
     try {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
@@ -258,20 +258,35 @@ export default function CaveQueenPage() {
         return;
       }
 
-      const frequency = kind === "win" ? 520 : 105;
-      if (kind === "win") {
-        [523.25, 659.25, 783.99].forEach((note, index) => {
-          const at = now + index * 0.09;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+      if (kind === "win" || kind === "bigwin") {
+        // Original treasure chime; larger wins add a deeper impact and longer fanfare.
+        const notes = kind === "bigwin" ? [392, 493.88, 587.33, 783.99, 987.77, 1174.66] : [523.25, 659.25, 783.99, 1046.5];
+        if (kind === "bigwin") { drumHit(now, 92, 0.48, 0.8); drumHit(now + 0.12, 58, 0.32, 1.1); }
+        notes.forEach((note, index) => {
+          const at = now + index * (kind === "bigwin" ? 0.115 : 0.085);
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          const shimmer = ctx.createOscillator(); const shimmerGain = ctx.createGain();
           osc.type = "triangle"; osc.frequency.setValueAtTime(note, at);
+          shimmer.type = "sine"; shimmer.frequency.setValueAtTime(note * 2.01, at);
           gain.gain.setValueAtTime(0.0001, at);
-          gain.gain.exponentialRampToValueAtTime(0.08, at + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(at); osc.stop(at + 0.44);
+          gain.gain.exponentialRampToValueAtTime(kind === "bigwin" ? 0.105 : 0.075, at + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + (kind === "bigwin" ? 1.05 : 0.48));
+          shimmerGain.gain.setValueAtTime(0.0001, at);
+          shimmerGain.gain.exponentialRampToValueAtTime(kind === "bigwin" ? 0.025 : 0.012, at + 0.04);
+          shimmerGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
+          osc.connect(gain); gain.connect(ctx.destination); shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+          osc.start(at); osc.stop(at + (kind === "bigwin" ? 1.08 : 0.5)); shimmer.start(at); shimmer.stop(at + 0.72);
         });
-      } else drumHit(now, frequency, 0.12, 0.24);
+      } else if (kind === "stop") {
+        // Crisp wooden reel-settle click with a soft low-end thump.
+        drumHit(now, 118, 0.16, 0.16);
+        const click = ctx.createOscillator(); const clickGain = ctx.createGain();
+        click.type = "triangle"; click.frequency.setValueAtTime(740, now);
+        clickGain.gain.setValueAtTime(0.0001, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.045, now + 0.004);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        click.connect(clickGain); clickGain.connect(ctx.destination); click.start(now); click.stop(now + 0.08);
+      }
     } catch { /* Audio is optional; gameplay must continue if the device blocks it. */ }
   }
 
@@ -343,7 +358,7 @@ export default function CaveQueenPage() {
         // The server returned a valid, persisted result; the next spin gets a fresh id.
         requestIdRef.current = null;
         const payout = Number(result.payout || 0);
-        playSound(Number(result.free_spins_awarded || 0) > 0 ? "bonus" : payout > 0 ? "win" : "stop");
+        playSound(Number(result.free_spins_awarded || 0) > 0 ? "bonus" : payout >= bet * 10 ? "bigwin" : payout > 0 ? "win" : "stop");
         const nextFreeSpins = Number(result.spins_remaining || 0);
         const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
         for (const frame of cascadeFrames) {
