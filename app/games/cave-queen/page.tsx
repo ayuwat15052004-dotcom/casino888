@@ -752,7 +752,7 @@ export default function CaveQueenPage() {
          .cq-fast-spin.is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell-inner { animation-duration:.32s!important; }
          .cq-slow-spin.is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell-inner { animation-duration:.52s!important; }
          .is-spinning .cq-reel-column.cq-reel-stopped .cq-cell-inner { animation:reelSettle .28s ease both; }
-         @keyframes cqSymbolSpin { 0%{transform:translateY(-38%);filter:blur(1px)} 50%{transform:translateY(38%);filter:blur(2px)} 100%{transform:translateY(-38%);filter:blur(1px)} } 72%{transform:translateY(4%);opacity:1} 100%{transform:translateY(0);opacity:1} }
+         @keyframes cqSymbolSpin { 0%{transform:translateY(-38%);filter:blur(1px)} 50%{transform:translateY(38%);filter:blur(2px)} 100%{transform:translateY(-38%);filter:blur(1px)} }
         .cq-cell.cq-scatter { min-height:100%; }
         .cq-cell.cq-winning { z-index:2; animation:cqWinPulse .52s ease-in-out infinite alternate; outline:2px solid #fff2a1; outline-offset:-3px; }
         .cq-demo-ribbon { margin:-4px 0 12px; padding:7px 10px; border:1px solid #f4d27c; border-radius:8px; background:linear-gradient(90deg,#51300c,#a86a1d,#51300c); color:#fff0bd; text-align:center; font:700 10px Cinzel,serif; letter-spacing:1px; box-shadow:0 0 14px #f3c65b55; }
@@ -769,7 +769,7 @@ export default function CaveQueenPage() {
         @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:brightness(.65)} }
         @keyframes cqWinLabel { 0%{opacity:0;transform:translate(-50%,-50%) scale(.55)} 35%{opacity:1;transform:translate(-50%,-50%) scale(1.12)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1)} }
         @keyframes reelSettle { 0%{transform:translateY(-9px);filter:blur(2px);opacity:.55} 55%{transform:translateY(3px);filter:blur(.6px);opacity:1} 78%{transform:translateY(-2px)} 100%{transform:translateY(0);filter:blur(0);opacity:1} }
-        @keyframes waterDrop { 0%{transform:translateY(-115%);opacity:.2;filter:none} 68%{transform:translateY(4%);opacity:1;filter:none} 88%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:none}
+         @keyframes waterDrop { 0%{transform:translateY(-115%);opacity:.2;filter:none} 68%{transform:translateY(4%);opacity:1;filter:none} 88%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1;filter:none} }
         @keyframes waterShimmer { from{background-position-y:0}to{background-position-y:65px} }\n        @media (prefers-reduced-motion: reduce) { .cq-spin-burst:before,.cq-spin-burst:after,.is-spinning .cq-reel-column,.is-spinning .cq-cell,.cq-reels.is-spinning:after,.cq-spin:not(:disabled),.cq-scatter { animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
         @keyframes reel { 0%{transform:translateY(-5px);filter:blur(1px)}50%{transform:translateY(5px);filter:blur(2px)}100%{transform:translateY(-5px);filter:blur(1px)} }
         @keyframes glow { from{box-shadow:inset 0 0 12px #ffdc7a55,0 0 2px #f5bd56}to{box-shadow:inset 0 0 20px #ffdc7aaa,0 0 12px #f5bd56} }
