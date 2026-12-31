@@ -7,8 +7,8 @@ const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, proc
 const SYMBOLS = ["中","🀄","🧧","🔴","🈶","發","🪷","🐢","🍀","🌿","萬","🏯","🪙","🟡","🌕","筒","🔵","💧","🌊","🌀","索","🐢","🎋","🪭","🐉","🐲","🔥","🐉‍🟩","金","💰","👑","✨","🔗"] as const;
 const RESULT_VARIANTS: Record<number, string[]> = { 1:["中","🀄","🧧","🔴","🈶"], 2:["發","🪷","🐢","🍀","🌿"], 3:["萬","🏯","🪙","🟡","🌕"], 4:["筒","🔵","💧","🌊","🌀"], 5:["索","🎋","🪭","🐢","🧧"], 6:["🐉","🐲","🔥","🐉‍🟩"], 7:["金","💰","👑","✨"] , 8:["🔗"] };
 const visualSymbol = (value: number, index: number, salt: number) => { const choices = RESULT_VARIANTS[value] || ["🀄"]; return choices[(index + salt) % choices.length]; };
-type Tile = { symbol: string; id: number };
-const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({ symbol: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], id: c * 4 + r })));
+type Tile = { symbol: string; id: number; code?: number };
+const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => { const code = Math.floor(Math.random() * 8) + 1; const index = c * 4 + r; return { symbol: visualSymbol(code, index, Math.floor(Math.random() * 7)), id: index, code }; }));
 const winningPositions = (reels: number[]) => {
   const marked = new Set<number>();
   for (let target = 1; target <= 5; target++) {
@@ -117,56 +117,63 @@ export default function DragonMahjongPage() {
       if (musicTimerRef.current !== null) return;
       if (!audioCompressorRef.current) {
         const compressor = ctx.createDynamicsCompressor();
-        compressor.threshold.value = -14; compressor.knee.value = 22; compressor.ratio.value = 10;
-        compressor.attack.value = 0.006; compressor.release.value = 0.22;
+        compressor.threshold.value = -18; compressor.knee.value = 18; compressor.ratio.value = 4;
+        compressor.attack.value = 0.012; compressor.release.value = 0.28;
         compressor.connect(ctx.destination); audioCompressorRef.current = compressor;
       }
-      // Original high-energy wuxia/dragon battle loop: driving low drums, aggressive
-      // bowed-string style ostinato, rising brass-like fifths and short gong accents.
+      // New original dragon-war theme: minor-pentatonic melody, bowed pulse and
+      // taiko-style low hits. This is a new phrase and arrangement, not a sped-up loop.
       const master = ctx.createGain();
-      master.gain.value = 1.35;
-      master.connect(audioCompressorRef.current);
-      const lead = [392,523.25,587.33,659.25,784,659.25,587.33,523.25,440,523.25,659.25,784,880,784,659.25,587.33];
-      const roots = [73.42,82.41,98,110,98,82.41,73.42,65.41];
+      master.gain.value = 0.68;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass"; filter.frequency.value = 2600; filter.Q.value = 0.65;
+      master.connect(filter); filter.connect(audioCompressorRef.current);
+      const melody = [146.83,174.61,220,261.63,293.66,261.63,220,174.61,196,220,293.66,329.63,293.66,261.63,220,196];
+      const bass = [73.42,73.42,98,98,65.41,65.41,87.31,87.31];
       let beat = 0;
-      const hit = (hz: number, duration: number, level: number, wave: OscillatorType = "sawtooth", end?: number) => {
+      const voice = (hz: number, duration: number, level: number, wave: OscillatorType, end?: number, pan = 0) => {
         const t = ctx.currentTime;
-        const osc = ctx.createOscillator(), env = ctx.createGain();
-        osc.type = wave; osc.frequency.setValueAtTime(hz, t);
-        if (end) osc.frequency.exponentialRampToValueAtTime(end, t + duration);
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.exponentialRampToValueAtTime(level, t + 0.008);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-        osc.connect(env); env.connect(master); osc.start(t); osc.stop(t + duration + 0.025);
+        const osc = ctx.createOscillator(), env = ctx.createGain(), panner = ctx.createStereoPanner();
+        osc.type = wave; osc.frequency.setValueAtTime(hz,t);
+        if (end) osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+        env.gain.setValueAtTime(0.0001,t);
+        env.gain.exponentialRampToValueAtTime(level,t+0.018);
+        env.gain.exponentialRampToValueAtTime(0.0001,t+duration);
+        panner.pan.value = pan;
+        osc.connect(env); env.connect(panner); panner.connect(master);
+        osc.start(t); osc.stop(t+duration+0.04);
       };
       const padA = ctx.createOscillator(), padB = ctx.createOscillator(), padGain = ctx.createGain();
-      padA.type = "sawtooth"; padB.type = "triangle";
+      padA.type = "triangle"; padB.type = "sine";
       padA.frequency.value = 73.42; padB.frequency.value = 110;
-      padGain.gain.value = 0.045;
+      padGain.gain.value = 0.035;
       padA.connect(padGain); padB.connect(padGain); padGain.connect(master);
-      padA.start(); padB.start(); musicNodesRef.current = [padA, padB];
+      padA.start(); padB.start(); musicNodesRef.current = [padA,padB];
       musicTimerRef.current = window.setInterval(() => {
         if (ctx.state !== "running") return;
-        const n = beat % lead.length;
-        // Fast, decisive melodic phrase rather than a soft lullaby-like pluck.
-        hit(lead[n], 0.19, 0.17, "sawtooth");
-        hit(lead[n] * 2, 0.11, 0.045, "triangle");
+        const n = beat % melody.length;
+        // A new rising/falling motif with a plucked-string attack and warm sustain.
+        voice(melody[n],0.24,0.075,"triangle",undefined,n%2===0?-0.18:0.18);
+        voice(melody[n]*2,0.12,0.018,"sine",undefined,n%2===0?0.2:-0.2);
         if (beat % 2 === 0) {
-          const root = roots[(beat / 2) % roots.length];
-          hit(root, 0.24, 0.22, "sawtooth", root * 0.72);
-          hit(root * 1.5, 0.16, 0.09, "triangle");
-          padA.frequency.setTargetAtTime(root, ctx.currentTime, 0.035);
-          padB.frequency.setTargetAtTime(root * 1.5, ctx.currentTime, 0.035);
+          const root = bass[(beat/2)%bass.length];
+          voice(root,0.32,0.105,"sine",root*0.58);
+          voice(root*2,0.18,0.028,"triangle");
+          padA.frequency.setTargetAtTime(root,ctx.currentTime,0.08);
+          padB.frequency.setTargetAtTime(root*1.5,ctx.currentTime,0.08);
         }
-        // Punchy tom-like downbeats and metallic dragon-gong accents.
+        // Deep taiko-like impacts and restrained bronze-gong accents.
         if (beat % 4 === 0) {
-          hit(125, 0.16, 0.22, "sine", 48);
-          hit(880, 0.42, 0.075, "triangle", 520);
-        } else if (beat % 4 === 2) hit(185, 0.11, 0.12, "sine", 82);
-        if (beat % 8 === 7) hit(1318.5, 0.55, 0.09, "sine", 988);
+          voice(118,0.2,0.12,"sine",42);
+          voice(587.33,0.55,0.026,"triangle",440);
+        } else if (beat % 4 === 2) voice(92,0.13,0.055,"sine",55);
+        if (beat % 16 === 15) {
+          voice(880,0.65,0.035,"sine",659);
+          voice(1108.73,0.42,0.018,"triangle",880);
+        }
         beat += 1;
-      }, 245);
-    } catch { /* Audio may be unavailable; gameplay remains usable. */ }
+      },285);
+    } catch { /* Audio is optional; gameplay must continue if the device blocks sound. */ }
   }
   function stopBackgroundMusic() {
     if (musicTimerRef.current !== null) window.clearInterval(musicTimerRef.current);
@@ -239,7 +246,7 @@ export default function DragonMahjongPage() {
         requestRef.current = null;
         const names = ["中", "發", "萬", "筒", "索", "🐉", "金", "🔗"];
         const next = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({
-          symbol: visualSymbol(Number(data.reels[c * 4 + r]), c * 4 + r, round), id: c * 4 + r,
+          symbol: visualSymbol(Number(data.reels[c * 4 + r]), c * 4 + r, round), id: c * 4 + r, code: Number(data.reels[c * 4 + r]),
         })));
         const payout = Number(data.payout || 0);
         const remaining = Number(data.spins_remaining || 0);
@@ -248,7 +255,7 @@ export default function DragonMahjongPage() {
           if (!Array.isArray(frame.reels) || frame.reels.length !== 20) continue;
           const frameGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({
             symbol: visualSymbol(Number(frame.reels[c * 4 + r]), c * 4 + r, frame.stage),
-            id: frame.stage * 100 + c * 4 + r,
+            id: frame.stage * 100 + c * 4 + r, code: Number(frame.reels[c * 4 + r]),
           })));
           const previousReels = frame === cascadeFrames[0]
             ? (Array.isArray(data.initial_reels) ? data.initial_reels.map(Number) : data.reels.map(Number))
@@ -350,7 +357,7 @@ export default function DragonMahjongPage() {
         <div className="dm-top"><span>🐉 1024 WAYS</span><b>5 REELS · 4 ROWS</b><span>ROUND {String(round + 1).padStart(4, "0")}</span></div>
         <div className={`dm-mult ${freeSpins > 0 ? "active" : ""}`}><span>FREE SPIN MULTIPLIER</span><strong>×{multiplier}</strong><small>{freeSpins > 0 ? `เหลือฟรีสปิน ${freeSpins} รอบ · เพิ่มตัวคูณอัตโนมัติ` : "ตัวคูณจะเพิ่มอัตโนมัติเมื่อเข้าฟรีสปิน"}</small></div>
         <div className={`dm-board ${spinning ? "spinning" : ""} dm-cascade-${cascadePhase}`}>
-          {grid.map((col, c) => <div className="dm-col" key={c} style={{ gridTemplateRows: (["1.25fr .85fr 1.15fr .75fr", ".8fr 1.25fr .85fr 1.1fr", "1.1fr .75fr 1.3fr .85fr", ".85fr 1.15fr .75fr 1.25fr", "1.2fr .9fr .8fr 1.1fr"] as string[])[c] }}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])} ${winningTileIds.includes(c * 4 + r) ? "dm-winner" : ""} ${cascadePhase === "clear" && winningTileIds.includes(c * 4 + r) ? "dm-clearing" : ""} ${droppingTileIds.includes(c * 4 + r) ? "dm-dropping" : ""}`} key={tile.id} style={{ animationDelay: `${c * .12 + r * .045}s` }}><span>{tile.symbol}</span></div>)}</div>)}
+          {grid.map((col, c) => <div className="dm-col" key={c} style={{ gridTemplateRows: (["1.25fr .85fr 1.15fr .75fr", ".8fr 1.25fr .85fr 1.1fr", "1.1fr .75fr 1.3fr .85fr", ".85fr 1.15fr .75fr 1.25fr", "1.2fr .9fr .8fr 1.1fr"] as string[])[c] }}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])} ${winningTileIds.includes(c * 4 + r) ? "dm-winner" : ""} ${cascadePhase === "clear" && winningTileIds.includes(c * 4 + r) ? "dm-clearing" : ""} ${droppingTileIds.includes(c * 4 + r) ? "dm-dropping" : ""}`} key={tile.id} style={{ animationDelay: `${c * .12 + r * .045}s` }}><span>{tile.symbol}</span>{tile.code === 7 ? <small className="dm-tile-tag dm-scatter-tag">SCATTER</small> : winningTileIds.includes(c * 4 + r) ? <small className="dm-tile-tag dm-win-tag">WIN</small> : null}</div>)}</div>)}
         </div>
         {testMode && <div className="dm-test-banner">TEST MODE · เครดิตจำลอง 100,000 · ไม่แตะยอดเงินจริง</div>}
         <div className="dm-win"><span>{message}</span><strong>{win.toLocaleString()} เครดิต</strong></div>
@@ -389,6 +396,7 @@ export default function DragonMahjongPage() {
       .dm-col:nth-child(4) .dm-tile.dm-dropping{animation-delay:calc(.36s + var(--tile-index, 0) * .045s)}
       .dm-col:nth-child(5) .dm-tile.dm-dropping{animation-delay:calc(.48s + var(--tile-index, 0) * .045s)}
       .dm-lightning-btn{display:grid;place-items:center;width:46px;height:46px;min-height:46px;margin:8px auto 5px;padding:0;border:1px solid #ffe27c;border-radius:50%;background:linear-gradient(135deg,#fff0a8,#d78a25 60%,#7b3515);color:#3c1c08;font:900 24px/1 Kanit,sans-serif;box-shadow:0 3px 0 #5b2b12,0 0 12px #ffcf5866;cursor:pointer}.dm-volume{margin-top:9px;padding:7px 9px;border-radius:8px;background:#100d18aa}.dm-volume label{display:flex;justify-content:space-between;color:#f5dca8;font-size:11px}.dm-volume label b{color:#ffe17b}.dm-volume input{width:100%;accent-color:#e8b94f;margin:5px 0 0}.dm-audio-note{display:block;margin-top:7px;color:#d9c49b;text-align:center;font-size:10px}.dm-lightning-btn.active{background:linear-gradient(135deg,#fff8c9,#ffb52b 55%,#a93613);box-shadow:0 0 20px #ffcb45,inset 0 0 10px #fff8}.dm-lightning-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+      .dm-tile-tag{position:absolute;z-index:3;top:4px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:4px;font:800 clamp(7px,1.7vw,9px)/1.35 Kanit,Arial,sans-serif;letter-spacing:.35px;white-space:nowrap;box-shadow:0 1px 4px #0009;pointer-events:none}.dm-win-tag{color:#251304;background:linear-gradient(180deg,#fff6a9,#f0b72e);border:1px solid #fff0a2}.dm-scatter-tag{color:#fff;background:linear-gradient(180deg,#a72c45,#64172e);border:1px solid #ffd3a0;text-shadow:0 1px 2px #390813}.dm-tile.dm-winner .dm-tile-tag{animation:none;filter:none}
     `}</style>
   </main>;
 }
