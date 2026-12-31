@@ -9,6 +9,30 @@ const RESULT_VARIANTS: Record<number, string[]> = { 1:["中","🀄","🧧","🔴
 const visualSymbol = (value: number, index: number, salt: number) => { const choices = RESULT_VARIANTS[value] || ["🀄"]; return choices[(index + salt) % choices.length]; };
 type Tile = { symbol: string; id: number };
 const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({ symbol: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], id: c * 4 + r })));
+const winningPositions = (reels: number[]) => {
+  const marked = new Set<number>();
+  for (let target = 1; target <= 5; target++) {
+    let run = 0;
+    for (let col = 0; col < 5; col++) {
+      let count = 0;
+      for (let row = 0; row < 4; row++) {
+        const symbol = reels[col * 4 + row];
+        if (symbol === target || symbol === 6) count++;
+      }
+      if (count === 0) break;
+      run++;
+    }
+    if (run >= 3) {
+      for (let col = 0; col < run; col++) {
+        for (let row = 0; row < 4; row++) {
+          const symbol = reels[col * 4 + row];
+          if (symbol === target || symbol === 6) marked.add(col * 4 + row);
+        }
+      }
+    }
+  }
+  return [...marked];
+};
 
 export default function DragonMahjongPage() {
   const [grid, setGrid] = useState<Tile[][]>(() => randomGrid());
@@ -23,6 +47,8 @@ export default function DragonMahjongPage() {
   const [autoCountInput, setAutoCountInput] = useState("20");
   const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
+  const [winningTileIds, setWinningTileIds] = useState<number[]>([]);
+  const [droppingTileIds, setDroppingTileIds] = useState<number[]>([]);
   const [freeSpins, setFreeSpins] = useState(0);
   const [multiplier, setMultiplier] = useState(1);
   const [win, setWin] = useState(0);
@@ -224,16 +250,25 @@ export default function DragonMahjongPage() {
             symbol: visualSymbol(Number(frame.reels[c * 4 + r]), c * 4 + r, frame.stage),
             id: frame.stage * 100 + c * 4 + r,
           })));
+          const previousReels = frame === cascadeFrames[0]
+            ? (Array.isArray(data.initial_reels) ? data.initial_reels.map(Number) : data.reels.map(Number))
+            : (cascadeFrames[cascadeFrames.indexOf(frame) - 1]?.reels ?? data.initial_reels ?? data.reels).map(Number);
+          const winning = winningPositions(previousReels);
+          const changed = frame.reels.map((value, index) => Number(value) !== previousReels[index] ? index : -1).filter(index => index >= 0);
+          setWinningTileIds(winning);
           setCascadePhase("win");
-          await new Promise((resolve) => window.setTimeout(resolve, 300));
+          await new Promise((resolve) => window.setTimeout(resolve, 620));
           setCascadePhase("clear");
-          await new Promise((resolve) => window.setTimeout(resolve, 170));
+          await new Promise((resolve) => window.setTimeout(resolve, 430));
           setGrid(frameGrid);
+          setWinningTileIds([]);
+          setDroppingTileIds(changed);
           setCascadePhase("drop");
-          await new Promise((resolve) => window.setTimeout(resolve, 260));
+          await new Promise((resolve) => window.setTimeout(resolve, 1180));
+          setDroppingTileIds([]);
           setCascadePhase("idle");
         }
-        setGrid(next); setCascadePhase("idle"); setWin(payout); setBalance(Number(data.coins_after || 0));
+        setGrid(next); setCascadePhase("idle"); setWinningTileIds([]); setDroppingTileIds([]); setWin(payout); setBalance(Number(data.coins_after || 0));
         playSound(payout > 0 ? "win" : "stop");
         setFreeSpins(remaining); setMultiplier(Number(data.multiplier || 1));
         if (free) setFreeTotal(v => v + payout);
@@ -315,7 +350,7 @@ export default function DragonMahjongPage() {
         <div className="dm-top"><span>🐉 1024 WAYS</span><b>5 REELS · 4 ROWS</b><span>ROUND {String(round + 1).padStart(4, "0")}</span></div>
         <div className={`dm-mult ${freeSpins > 0 ? "active" : ""}`}><span>FREE SPIN MULTIPLIER</span><strong>×{multiplier}</strong><small>{freeSpins > 0 ? `เหลือฟรีสปิน ${freeSpins} รอบ · เพิ่มตัวคูณอัตโนมัติ` : "ตัวคูณจะเพิ่มอัตโนมัติเมื่อเข้าฟรีสปิน"}</small></div>
         <div className={`dm-board ${spinning ? "spinning" : ""} dm-cascade-${cascadePhase}`}>
-          {grid.map((col, c) => <div className="dm-col" key={c} style={{ gridTemplateRows: (["1.25fr .85fr 1.15fr .75fr", ".8fr 1.25fr .85fr 1.1fr", "1.1fr .75fr 1.3fr .85fr", ".85fr 1.15fr .75fr 1.25fr", "1.2fr .9fr .8fr 1.1fr"] as string[])[c] }}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])}`} key={tile.id} style={{ animationDelay: `${c * .09 + r * .04}s` }}><span>{tile.symbol}</span></div>)}</div>)}
+          {grid.map((col, c) => <div className="dm-col" key={c} style={{ gridTemplateRows: (["1.25fr .85fr 1.15fr .75fr", ".8fr 1.25fr .85fr 1.1fr", "1.1fr .75fr 1.3fr .85fr", ".85fr 1.15fr .75fr 1.25fr", "1.2fr .9fr .8fr 1.1fr"] as string[])[c] }}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])} ${winningTileIds.includes(c * 4 + r) ? "dm-winner" : ""} ${cascadePhase === "clear" && winningTileIds.includes(c * 4 + r) ? "dm-clearing" : ""} ${droppingTileIds.includes(c * 4 + r) ? "dm-dropping" : ""}`} key={tile.id} style={{ animationDelay: `${c * .12 + r * .045}s` }}><span>{tile.symbol}</span></div>)}</div>)}
         </div>
         {testMode && <div className="dm-test-banner">TEST MODE · เครดิตจำลอง 100,000 · ไม่แตะยอดเงินจริง</div>}
         <div className="dm-win"><span>{message}</span><strong>{win.toLocaleString()} เครดิต</strong></div>
@@ -346,13 +381,13 @@ export default function DragonMahjongPage() {
       .dm-tile span{transform:scaleX(1.08);text-shadow:0 1px 0 #fff,0 3px 1px #42280d99,0 5px 8px #28140077;filter:drop-shadow(0 1px 2px #fff9);}
       .tile-symbol-32{background:radial-gradient(circle at 35% 22%,#fffbd4 0%,#f4d66e 22%,#b67a22 64%,#57300e 100%);border-color:#ffe9a2;box-shadow:inset 0 2px 0 #fff,inset 0 0 0 2px #fff0bd,inset 0 -8px 12px #4a260b99,0 2px 0 #744313,0 5px 0 #3c220e,0 8px 13px #000c,0 0 18px #ffcf4f99;}
       .tile-symbol-32 span{color:#fff7cf;text-shadow:0 2px 2px #6c3a08,0 0 10px #fff2a5;filter:drop-shadow(0 0 5px #ffd65b);}
-      .dm-cascade-win .dm-tile{animation:dmWinPulse .7s ease-in-out both;filter:brightness(1.35) saturate(1.2);box-shadow:0 0 15px #ffe477,inset 0 0 12px #fff8;}
-      .dm-cascade-clear .dm-tile{animation:dmTileClear .48s ease-in both;}
-      .dm-cascade-drop .dm-tile{animation:tileFall .95s cubic-bezier(.16,.72,.25,1) both;animation-delay:calc(var(--tile-index, 0) * .045s);}
-      .dm-cascade-drop .dm-col:nth-child(2) .dm-tile{animation-delay:calc(.12s + var(--tile-index, 0) * .045s)}
-      .dm-cascade-drop .dm-col:nth-child(3) .dm-tile{animation-delay:calc(.24s + var(--tile-index, 0) * .045s)}
-      .dm-cascade-drop .dm-col:nth-child(4) .dm-tile{animation-delay:calc(.36s + var(--tile-index, 0) * .045s)}
-      .dm-cascade-drop .dm-col:nth-child(5) .dm-tile{animation-delay:calc(.48s + var(--tile-index, 0) * .045s)}
+      .dm-tile.dm-winner{filter:brightness(1.35) saturate(1.3);box-shadow:0 0 16px #ffe477,inset 0 0 13px #fff9;border-color:#fff1a4;}
+      .dm-tile.dm-clearing{animation:dmTileClear .46s ease-in both;}
+      .dm-tile.dm-dropping{animation:tileFall 1.05s cubic-bezier(.16,.72,.25,1) both;animation-delay:calc(var(--tile-index, 0) * .045s);}
+      .dm-col:nth-child(2) .dm-tile.dm-dropping{animation-delay:calc(.12s + var(--tile-index, 0) * .045s)}
+      .dm-col:nth-child(3) .dm-tile.dm-dropping{animation-delay:calc(.24s + var(--tile-index, 0) * .045s)}
+      .dm-col:nth-child(4) .dm-tile.dm-dropping{animation-delay:calc(.36s + var(--tile-index, 0) * .045s)}
+      .dm-col:nth-child(5) .dm-tile.dm-dropping{animation-delay:calc(.48s + var(--tile-index, 0) * .045s)}
       .dm-lightning-btn{display:grid;place-items:center;width:46px;height:46px;min-height:46px;margin:8px auto 5px;padding:0;border:1px solid #ffe27c;border-radius:50%;background:linear-gradient(135deg,#fff0a8,#d78a25 60%,#7b3515);color:#3c1c08;font:900 24px/1 Kanit,sans-serif;box-shadow:0 3px 0 #5b2b12,0 0 12px #ffcf5866;cursor:pointer}.dm-volume{margin-top:9px;padding:7px 9px;border-radius:8px;background:#100d18aa}.dm-volume label{display:flex;justify-content:space-between;color:#f5dca8;font-size:11px}.dm-volume label b{color:#ffe17b}.dm-volume input{width:100%;accent-color:#e8b94f;margin:5px 0 0}.dm-audio-note{display:block;margin-top:7px;color:#d9c49b;text-align:center;font-size:10px}.dm-lightning-btn.active{background:linear-gradient(135deg,#fff8c9,#ffb52b 55%,#a93613);box-shadow:0 0 20px #ffcb45,inset 0 0 10px #fff8}.dm-lightning-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
     `}</style>
   </main>;
