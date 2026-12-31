@@ -42,6 +42,7 @@ export default function DragonMahjongPage() {
   const [ready, setReady] = useState(false);
   const [bet, setBet] = useState("10");
   const [speed, setSpeed] = useState(1);
+  const [musicVolume, setMusicVolume] = useState(180);
   const [lightningMode, setLightningMode] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [autoCountInput, setAutoCountInput] = useState("20");
@@ -125,11 +126,11 @@ export default function DragonMahjongPage() {
       // New original dragon-war theme: minor-pentatonic melody, bowed pulse and
       // taiko-style low hits. This is a new phrase and arrangement, not a sped-up loop.
       const master = ctx.createGain();
-      master.gain.value = 0.68;
+      master.gain.value = Math.min(2, musicVolume / 100);
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass"; filter.frequency.value = 2600; filter.Q.value = 0.65;
       master.connect(filter); filter.connect(audioCompressorRef.current);
-      const melody = [146.83,174.61,220,261.63,293.66,261.63,220,174.61,196,220,293.66,329.63,293.66,261.63,220,196];
+      const melody = [110,146.83,164.81,220,246.94,220,164.81,146.83,130.81,164.81,220,261.63,293.66,261.63,220,164.81];
       const bass = [73.42,73.42,98,98,65.41,65.41,87.31,87.31];
       let beat = 0;
       const voice = (hz: number, duration: number, level: number, wave: OscillatorType, end?: number, pan = 0) => {
@@ -156,23 +157,23 @@ export default function DragonMahjongPage() {
         if (ctx.state !== "running") return;
         const n = beat % melody.length;
         // A new rising/falling motif with a plucked-string attack and warm sustain.
-        voice(melody[n],0.24,0.075,"triangle",undefined,n%2===0?-0.18:0.18);
-        voice(melody[n]*2,0.12,0.018,"sine",undefined,n%2===0?0.2:-0.2);
+        voice(melody[n],0.24,0.19,"sawtooth",undefined,n%2===0?-0.18:0.18);
+        voice(melody[n]*2,0.12,0.055,"triangle",undefined,n%2===0?0.2:-0.2);
         if (beat % 2 === 0) {
           const root = bass[(beat/2)%bass.length];
-          voice(root,0.32,0.105,"sine",root*0.58);
-          voice(root*2,0.18,0.028,"triangle");
+          voice(root,0.32,0.22,"sawtooth",root*0.58);
+          voice(root*2,0.18,0.065,"triangle");
           padA.frequency.setTargetAtTime(root,ctx.currentTime,0.08);
           padB.frequency.setTargetAtTime(root*1.5,ctx.currentTime,0.08);
         }
         // Deep taiko-like impacts and restrained bronze-gong accents.
         if (beat % 4 === 0) {
-          voice(118,0.2,0.12,"sine",42);
-          voice(587.33,0.55,0.026,"triangle",440);
-        } else if (beat % 4 === 2) voice(92,0.13,0.055,"sine",55);
+          voice(118,0.2,0.24,"sawtooth",42);
+          voice(587.33,0.55,0.065,"triangle",440);
+        } else if (beat % 4 === 2) voice(92,0.13,0.13,"sawtooth",55);
         if (beat % 16 === 15) {
-          voice(880,0.65,0.035,"sine",659);
-          voice(1108.73,0.42,0.018,"triangle",880);
+          voice(880,0.65,0.08,"triangle",659);
+          voice(1108.73,0.42,0.05,"triangle",880);
         }
         beat += 1;
       },285);
@@ -228,6 +229,7 @@ export default function DragonMahjongPage() {
           setCascadePhase("clear");
           await new Promise(resolve => window.setTimeout(resolve, 140));
           setGrid(mockGrid);
+          setWinningTileIds(winningPositions(mockGrid.flat().map(tile => Number(tile.code))));
           setCascadePhase("drop");
           await new Promise(resolve => window.setTimeout(resolve, 300));
           setCascadePhase("idle");
@@ -252,6 +254,7 @@ export default function DragonMahjongPage() {
           symbol: visualSymbol(Number(data.reels[c * 4 + r]), c * 4 + r, round), id: c * 4 + r, code: Number(data.reels[c * 4 + r]),
         })));
         const payout = Number(data.payout || 0);
+        setWinningTileIds(winningPositions(data.reels.map(Number)));
         const remaining = Number(data.spins_remaining || 0);
         const cascadeFrames = Array.isArray(data.cascade_frames) ? data.cascade_frames as { reels: number[]; payout: number; stage: number }[] : [];
         for (const frame of cascadeFrames) {
@@ -374,7 +377,7 @@ export default function DragonMahjongPage() {
           <input id="dm-auto-count" type="number" min="1" max="999999" step="1" value={autoCountInput} disabled={autoSpinsRemaining > 0 || spinning} onChange={e => setAutoCountInput(e.target.value)} />
           <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!ready || (autoSpinsRemaining <= 0 && (spinning || freeSpins > 0 || resultOpen))}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
         </div>
-        <div className="dm-speed"><label>ความเร็วหมุน <b>{lightningMode ? "⚡ สายฟ้า" : "ปกติ"}</b></label><button type="button" className={`dm-lightning-btn ${lightningMode ? "active" : ""}`} aria-label={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} title={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} aria-pressed={lightningMode} onClick={() => setLightningMode(value => !value)}>⚡</button><small className="dm-audio-note">เพลงธีมมังกรและเสียงเอฟเฟกต์เปิดอัตโนมัติเมื่อเริ่มหมุน</small></div>
+        <div className="dm-speed"><label>ความเร็วหมุน <b>{lightningMode ? "⚡ สายฟ้า" : "ปกติ"}</b></label><button type="button" className={`dm-lightning-btn ${lightningMode ? "active" : ""}`} aria-label={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} title={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} aria-pressed={lightningMode} onClick={() => setLightningMode(value => !value)}>⚡</button><div className="dm-volume"><label htmlFor="dm-music-volume">ระดับเสียงเพลง <b>{musicVolume}%</b></label><input id="dm-music-volume" type="range" min="0" max="200" step="5" value={musicVolume} onChange={e => setMusicVolume(Number(e.target.value))} /></div><small className="dm-audio-note">เพลงแอ็กชันธีมมังกร · ปรับเสียงได้สูงสุด 200%</small></div>
         <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>มังกร 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–5,000 เครดิต</span></div>
         {dragon && <div className="dm-dragon"><div className="dragon-art">🐉</div><strong>GOLDEN DRAGON</strong><b>12 FREE SPINS</b><small>มังกรทองนำโชค</small></div>}
         {resultOpen && <div className="dm-result"><div className="dm-result-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมฟรีสปิน</small><strong>{freeTotal.toLocaleString()}</strong><button onClick={() => { setResultOpen(false); setFreeTotal(0); }}>รับทราบ</button></div></div>}
