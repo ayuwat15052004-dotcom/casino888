@@ -745,14 +745,17 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }.cq-cell.cq-scatter{border:1px solid #ffe37a;background:radial-gradient(ellipse at 50% 25%,#fff4b8,#b97916 65%,#4b2a09);box-shadow:0 0 10px #ffd34f,inset 0 0 14px #fff3;animation:cqGoldGlow 1.4s ease-in-out infinite alternate}.cq-cell.cq-scatter span{font-size:clamp(5px,1.2vw,8px);letter-spacing:.2px;color:#fff8c8;text-shadow:0 0 7px #fff1a6,0 1px 2px #4b2200}.cq-cell.cq-scatter .cq-cell-inner{filter:drop-shadow(0 0 7px #fff1a6)}@keyframes cqGoldGlow{from{filter:brightness(1);box-shadow:0 0 7px #ffcf43,inset 0 0 8px #fff3}to{filter:brightness(1.35);box-shadow:0 0 18px #ffdf62,inset 0 0 18px #fff8}}
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        /* Keep each tile fixed inside its own clipped cell; animate only the symbol. */
-        .is-spinning .cq-reel-column { animation:none; }
-        .is-spinning .cq-cell { overflow:hidden; }
-         .is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell-inner { animation:cqSymbolSpin .42s linear infinite; will-change:transform,filter; }
-         .cq-fast-spin.is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell-inner { animation-duration:.32s!important; }
-         .cq-slow-spin.is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell-inner { animation-duration:.52s!important; }
-         .is-spinning .cq-reel-column.cq-reel-stopped .cq-cell-inner { animation:reelSettle .28s ease both; }
-         @keyframes cqSymbolSpin { 0%{transform:translateY(-38%);filter:blur(1px)} 50%{transform:translateY(38%);filter:blur(2px)} 100%{transform:translateY(-38%);filter:blur(1px)} }
+         /* Move complete tiles inside clipped reels; never animate artwork alone. */
+         .is-spinning .cq-reel-column { overflow:hidden; }
+         .is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell {
+           animation:cqTileSpin .42s linear infinite;
+           will-change:transform,filter;
+         }
+         .cq-fast-spin.is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell { animation-duration:.32s!important; }
+         .cq-slow-spin.is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell { animation-duration:.52s!important; }
+         .is-spinning .cq-reel-column:not(.cq-reel-stopped) .cq-cell-inner { animation:none!important; }
+         .is-spinning .cq-reel-column.cq-reel-stopped .cq-cell { animation:reelSettle .28s ease both; }
+         @keyframes cqTileSpin { 0%{transform:translateY(-115%);filter:blur(2px);opacity:.45} 50%{transform:translateY(0);filter:blur(1px);opacity:1} 100%{transform:translateY(115%);filter:blur(2px);opacity:.45} }
         .cq-cell.cq-scatter { min-height:100%; }
         .cq-cell.cq-winning { z-index:2; animation:cqWinPulse .52s ease-in-out infinite alternate; outline:2px solid #fff2a1; outline-offset:-3px; }
         .cq-demo-ribbon { margin:-4px 0 12px; padding:7px 10px; border:1px solid #f4d27c; border-radius:8px; background:linear-gradient(90deg,#51300c,#a86a1d,#51300c); color:#fff0bd; text-align:center; font:700 10px Cinzel,serif; letter-spacing:1px; box-shadow:0 0 14px #f3c65b55; }
