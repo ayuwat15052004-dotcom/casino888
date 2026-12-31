@@ -119,6 +119,7 @@ export default function CaveQueenPage() {
   const [accountReady, setAccountReady] = useState(false);
   const [demoMode] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1");
   const [winningCells, setWinningCells] = useState<number[]>([]);
+  const [droppingCells, setDroppingCells] = useState<number[]>([]);
   const [win, setWin] = useState(0);
   const [freeSpins, setFreeSpins] = useState(0);
   const [message, setMessage] = useState("แตะปุ่มหมุนเพื่อเริ่มการผจญภัย");
@@ -502,48 +503,45 @@ export default function CaveQueenPage() {
         const nextFreeSpins = Number(result.spins_remaining || 0);
         const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
 
-        // Show the landed board first, then fade only the winning symbols before each refill.
+        // Clear only matched cells one-by-one; keep every other symbol visible.
         setGrid(next);
         let finalGrid = next;
+        let previousGrid = next;
         const firstWins = findWinningCellIds(next);
-        setWinningCells(firstWins);
         if (firstWins.length > 0) {
           setCascadePhase("win");
-          await new Promise((resolve) => window.setTimeout(resolve, 620));
+          for (const id of firstWins) { setWinningCells([id]); await new Promise((resolve) => window.setTimeout(resolve, 190)); }
+          setWinningCells(firstWins);
           setCascadePhase("clear");
-          await new Promise((resolve) => window.setTimeout(resolve, 1050));
-        } else {
-          setCascadePhase("idle");
-        }
+          await new Promise((resolve) => window.setTimeout(resolve, 720));
+        } else { setWinningCells([]); setCascadePhase("idle"); }
 
         for (const frame of cascadeFrames) {
           if (!Array.isArray(frame.reels) || frame.reels.length !== 30) continue;
           const frameGrid = Array.from({ length: 6 }, (_, reel) =>
             Array.from({ length: 5 }, (_, row) => ({
-              symbol: visualVariant(symbolNames[Number(frame.reels[reel * 5 + row]) - 1], reel * 5 + row + frame.stage),
+              symbol: visualVariant(symbolNames[Number(frame.reels![reel * 5 + row]) - 1], reel * 5 + row + frame.stage),
               id: frame.stage * 100 + reel * 5 + row,
             }))
           );
           if (!frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) continue;
-          setWinningCells([]);
-          setGrid(frameGrid);
-          finalGrid = frameGrid;
-          setCascadePhase("drop");
-          await new Promise((resolve) => window.setTimeout(resolve, 1750));
+          const changed: number[] = [];
+          for (let reel = 0; reel < 6; reel++) for (let row = 0; row < 5; row++) {
+            if (previousGrid[reel]?.[row]?.symbol !== frameGrid[reel][row].symbol) changed.push(frameGrid[reel][row].id);
+          }
+          setWinningCells([]); setDroppingCells(changed); setGrid(frameGrid);
+          finalGrid = frameGrid; previousGrid = frameGrid; setCascadePhase("drop");
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+          setDroppingCells([]);
           const nextWins = findWinningCellIds(frameGrid);
-          setWinningCells(nextWins);
           if (nextWins.length > 0) {
             setCascadePhase("win");
-            await new Promise((resolve) => window.setTimeout(resolve, 620));
-            setCascadePhase("clear");
-            await new Promise((resolve) => window.setTimeout(resolve, 1050));
-          } else {
-            setCascadePhase("idle");
-          }
+            for (const id of nextWins) { setWinningCells([id]); await new Promise((resolve) => window.setTimeout(resolve, 190)); }
+            setWinningCells(nextWins); setCascadePhase("clear");
+            await new Promise((resolve) => window.setTimeout(resolve, 720));
+          } else { setWinningCells([]); setCascadePhase("idle"); }
         }
-        setGrid(finalGrid);
-        setWinningCells([]);
-        setCascadePhase("idle");
+        setGrid(finalGrid); setWinningCells([]); setDroppingCells([]); setCascadePhase("idle");
         setWin(payout);
         setBalance(Number(result.coins_after || 0));
         setFreeSpins(nextFreeSpins);
@@ -664,7 +662,7 @@ export default function CaveQueenPage() {
                 if (coveredByScatter) return null;
                 const meta = META[cell.symbol];
                 const scatterSpan = cell.symbol === "scatter" ? Math.min(4, 5 - row) : 1;
-                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `span ${scatterSpan}` : undefined, animationDelay: cascadePhase === "drop" ? `${row * 0.18 + reel * 0.025}s` : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
+                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""} ${droppingCells.includes(cell.id) ? "cq-dropping" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `span ${scatterSpan}` : undefined, animationDelay: cascadePhase === "drop" ? `${row * 0.18 + reel * 0.025}s` : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
                   <div className="cq-cell-inner"><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
                   <span>{meta.value}</span>
                 </div>;
@@ -737,9 +735,10 @@ export default function CaveQueenPage() {
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell.cq-winning { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
-        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear 1.05s cubic-bezier(.22,.68,.28,1) both; }
+        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .72s cubic-bezier(.22,.68,.28,1) both; }
         .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
-        .cq-cascade-drop .cq-cell { animation: waterDrop .82s cubic-bezier(.16,.58,.22,1) both; }\n        .cq-cascade-drop .cq-cell:nth-child(1) { animation-delay:0s; }\n        .cq-cascade-drop .cq-cell:nth-child(2) { animation-delay:.14s; }\n        .cq-cascade-drop .cq-cell:nth-child(3) { animation-delay:.28s; }\n        .cq-cascade-drop .cq-cell:nth-child(4) { animation-delay:.42s; }\n        .cq-cascade-drop .cq-cell:nth-child(5) { animation-delay:.56s; }
+        .cq-cascade-drop .cq-cell { animation:none; }
+        .cq-cascade-drop .cq-cell.cq-dropping { animation: waterDrop 1.05s cubic-bezier(.16,.58,.22,1) both; }\n        .cq-cascade-drop .cq-cell:nth-child(1) { animation-delay:0s; }\n        .cq-cascade-drop .cq-cell:nth-child(2) { animation-delay:.14s; }\n        .cq-cascade-drop .cq-cell:nth-child(3) { animation-delay:.28s; }\n        .cq-cascade-drop .cq-cell:nth-child(4) { animation-delay:.42s; }\n        .cq-cascade-drop .cq-cell:nth-child(5) { animation-delay:.56s; }
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
         @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:brightness(.65)} }
