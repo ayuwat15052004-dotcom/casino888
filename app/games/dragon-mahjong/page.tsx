@@ -18,9 +18,6 @@ export default function DragonMahjongPage() {
   const [ready, setReady] = useState(false);
   const [bet, setBet] = useState("10");
   const [speed, setSpeed] = useState(1);
-  const [musicOn, setMusicOn] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(80);
-  const [sfxVolume, setSfxVolume] = useState(85);
   const [lightningMode, setLightningMode] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [autoCountInput, setAutoCountInput] = useState("20");
@@ -40,7 +37,6 @@ export default function DragonMahjongPage() {
   const musicTimerRef = useRef<number | null>(null);
   const musicNodesRef = useRef<OscillatorNode[]>([]);
   const audioCompressorRef = useRef<DynamicsCompressorNode | null>(null);
-  const musicGainRef = useRef<GainNode | null>(null);
 
   function playSound(kind: "spin" | "stop" | "win" | "free") {
     try {
@@ -59,7 +55,7 @@ export default function DragonMahjongPage() {
         osc.frequency.setValueAtTime(frequency, now + start);
         if (endFrequency) osc.frequency.exponentialRampToValueAtTime(endFrequency, now + start + duration);
         gain.gain.setValueAtTime(0.0001, now + start);
-        gain.gain.exponentialRampToValueAtTime(volume * (sfxVolume / 100) * 0.85, now + start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(volume * 1.25, now + start + 0.025);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
         osc.connect(gain); gain.connect(audioCompressorRef.current ?? ctx.destination);
         osc.start(now + start); osc.stop(now + start + duration + 0.04);
@@ -94,27 +90,50 @@ export default function DragonMahjongPage() {
       if (ctx.state === "suspended") void ctx.resume();
       if (musicTimerRef.current !== null) return;
       if (!audioCompressorRef.current) {
-        const compressor = ctx.createDynamicsCompressor(); compressor.threshold.value = -20; compressor.knee.value = 18; compressor.ratio.value = 8; compressor.attack.value = 0.004; compressor.release.value = 0.18; compressor.connect(ctx.destination); audioCompressorRef.current = compressor;
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -14; compressor.knee.value = 22; compressor.ratio.value = 10;
+        compressor.attack.value = 0.006; compressor.release.value = 0.22;
+        compressor.connect(ctx.destination); audioCompressorRef.current = compressor;
       }
-      const master = ctx.createGain(); master.gain.value = (musicVolume / 100) * 0.42; master.connect(audioCompressorRef.current); musicGainRef.current = master;
-      const melody = [392,440,523.25,587.33,659.25,587.33,523.25,440,392,329.63,392,523.25,587.33,523.25,440,392];
-      const bass = [98,110,130.81,110,87.31,98,110,130.81]; let beat = 0;
-      const note = (hz: number, duration: number, level: number, wave: OscillatorType) => {
-        const osc = ctx.createOscillator(), env = ctx.createGain(), t = ctx.currentTime;
-        osc.type = wave; osc.frequency.value = hz; env.gain.setValueAtTime(0.0001,t); env.gain.exponentialRampToValueAtTime(level,t+0.025); env.gain.exponentialRampToValueAtTime(0.0001,t+duration);
-        osc.connect(env); env.connect(master); osc.start(t); osc.stop(t+duration+0.03);
+      // New original dragon theme: Chinese pentatonic plucked lead, warm string bed,
+      // low ceremonial drum pulses and bright bronze-bell accents.
+      const master = ctx.createGain();
+      master.gain.value = 1.35;
+      master.connect(audioCompressorRef.current);
+      const melody = [392,440,523.25,659.25,587.33,523.25,440,392,329.63,392,440,523.25,784,659.25,523.25,440];
+      const bass = [98,110,130.81,146.83,130.81,110,98,87.31];
+      let beat = 0;
+      const pluck = (hz: number, duration: number, level: number, wave: OscillatorType = "triangle") => {
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator(), env = ctx.createGain();
+        osc.type = wave; osc.frequency.setValueAtTime(hz, t);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(level, t + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(env); env.connect(master); osc.start(t); osc.stop(t + duration + 0.035);
       };
-      const pad = ctx.createOscillator(), padGain = ctx.createGain(); pad.type = "sine"; pad.frequency.value = 196; padGain.gain.value = 0.012; pad.connect(padGain); padGain.connect(master); pad.start();
+      const bell = (hz: number, level = 0.11) => {
+        pluck(hz, 1.15, level, "sine");
+        pluck(hz * 2.76, 0.48, level * 0.18, "sine");
+      };
+      const pad = ctx.createOscillator(), padGain = ctx.createGain();
+      pad.type = "sine"; pad.frequency.value = 196; padGain.gain.value = 0.075;
+      pad.connect(padGain); padGain.connect(master); pad.start();
       musicNodesRef.current = [pad];
       musicTimerRef.current = window.setInterval(() => {
         if (ctx.state !== "running") return;
         const n = beat % melody.length;
-        note(melody[n],0.3,0.105,"triangle");
-        if (beat % 2 === 0) note(melody[n]*2,0.15,0.018,"sine");
-        if (beat % 4 === 0) { const root = bass[(beat/4)%bass.length]; note(root,0.52,0.07,"sine"); pad.frequency.setTargetAtTime(root*2,ctx.currentTime,0.08); }
+        pluck(melody[n], 0.42, 0.24, "triangle");
+        if (beat % 2 === 0) pluck(melody[n] * 2, 0.22, 0.075, "sine");
+        if (beat % 4 === 0) {
+          const root = bass[(beat / 4) % bass.length];
+          pluck(root, 0.72, 0.19, "triangle");
+          pad.frequency.setTargetAtTime(root * 2, ctx.currentTime, 0.12);
+          bell([784, 880, 1046.5, 1174.7][(beat / 4) % 4], 0.12);
+        }
+        if (beat % 8 === 7) bell(1568, 0.075);
         beat += 1;
-      },360);
-      setMusicOn(true);
+      }, 330);
     } catch { /* Audio may be unavailable; gameplay remains usable. */ }
   }
   function stopBackgroundMusic() {
@@ -122,7 +141,6 @@ export default function DragonMahjongPage() {
     musicTimerRef.current = null;
     for (const node of musicNodesRef.current) { try { node.stop(); } catch {} }
     musicNodesRef.current = [];
-    setMusicOn(false);
   }
 
   useEffect(() => () => { stopBackgroundMusic(); }, []);
@@ -306,7 +324,7 @@ export default function DragonMahjongPage() {
           <input id="dm-auto-count" type="number" min="1" max="999999" step="1" value={autoCountInput} disabled={autoSpinsRemaining > 0 || spinning} onChange={e => setAutoCountInput(e.target.value)} />
           <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!ready || (autoSpinsRemaining <= 0 && (spinning || freeSpins > 0 || resultOpen))}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
         </div>
-        <div className="dm-speed"><label>ความเร็วหมุน <b>{lightningMode ? "⚡ สายฟ้า" : "ปกติ"}</b></label><button type="button" className={`dm-lightning-btn ${lightningMode ? "active" : ""}`} aria-label={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} title={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} aria-pressed={lightningMode} onClick={() => setLightningMode(value => !value)}>⚡</button><div className="dm-volume"><label htmlFor="dm-music-volume">ระดับเพลง <b>{musicVolume}%</b></label><input id="dm-music-volume" type="range" min="0" max="100" value={musicVolume} onChange={e => { const v = Number(e.target.value); setMusicVolume(v); if (musicGainRef.current && audioRef.current) musicGainRef.current.gain.setTargetAtTime((v / 100) * 0.42, audioRef.current.currentTime, 0.04); }} /></div><div className="dm-volume"><label htmlFor="dm-sfx-volume">ระดับเสียงเอฟเฟกต์ <b>{sfxVolume}%</b></label><input id="dm-sfx-volume" type="range" min="0" max="100" value={sfxVolume} onChange={e => setSfxVolume(Number(e.target.value))} /></div><small className="dm-audio-note">เพลงธีมมังกรมีทำนองวน พร้อมเสียงเอฟเฟกต์แยกปรับระดับได้</small></div>
+        <div className="dm-speed"><label>ความเร็วหมุน <b>{lightningMode ? "⚡ สายฟ้า" : "ปกติ"}</b></label><button type="button" className={`dm-lightning-btn ${lightningMode ? "active" : ""}`} aria-label={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} title={lightningMode ? "ปิดความเร็วสายฟ้า" : "เปิดความเร็วสายฟ้า"} aria-pressed={lightningMode} onClick={() => setLightningMode(value => !value)}>⚡</button><small className="dm-audio-note">เพลงธีมมังกรและเสียงเอฟเฟกต์เปิดอัตโนมัติเมื่อเริ่มหมุน</small></div>
         <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–5,000 เครดิต</span></div>
         {dragon && <div className="dm-dragon"><div className="dragon-art">🐉</div><strong>GOLDEN DRAGON</strong><b>12 FREE SPINS</b><small>มังกรทองนำโชค</small></div>}
         {resultOpen && <div className="dm-result"><div className="dm-result-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมฟรีสปิน</small><strong>{freeTotal.toLocaleString()}</strong><button onClick={() => { setResultOpen(false); setFreeTotal(0); }}>รับทราบ</button></div></div>}
