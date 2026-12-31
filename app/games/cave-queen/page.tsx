@@ -684,7 +684,7 @@ export default function CaveQueenPage() {
                 if (coveredByScatter) return null;
                 const meta = META[cell.symbol];
                 const scatterSpan = cell.symbol === "scatter" ? Math.min(4, 5 - row) : 1;
-                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""} ${droppingCells.includes(cell.id) ? "cq-dropping" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `${row + 1} / span ${scatterSpan}` : `${row + 1}`, animationDelay: cascadePhase === "drop" ? `${row * 0.18 + reel * 0.025}s` : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
+                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""} ${droppingCells.includes(cell.id) ? "cq-dropping" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `${row + 1} / span ${scatterSpan}` : `${row + 1}`, animationDelay: cascadePhase === "drop" ? "0s" : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
                   <div className="cq-cell-inner" style={{ animationDelay: `${(reel * 5 + row) * 0.035}s` }}><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
                   <span>{meta.value}</span>
                 </div>;
@@ -766,7 +766,7 @@ export default function CaveQueenPage() {
         .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .72s cubic-bezier(.22,.68,.28,1) both; }
         .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
         .cq-cascade-drop .cq-cell { animation:none; }
-        .cq-cascade-drop .cq-cell.cq-dropping { animation: waterDrop .34s cubic-bezier(.16,.58,.22,1) both; }\n        .cq-cascade-drop .cq-cell:nth-child(1) { animation-delay:0s; }\n        .cq-cascade-drop .cq-cell:nth-child(2) { animation-delay:.14s; }\n        .cq-cascade-drop .cq-cell:nth-child(3) { animation-delay:.28s; }\n        .cq-cascade-drop .cq-cell:nth-child(4) { animation-delay:.42s; }\n        .cq-cascade-drop .cq-cell:nth-child(5) { animation-delay:.56s; }
+        .cq-cascade-drop .cq-cell.cq-dropping { animation: waterDrop .34s cubic-bezier(.16,.58,.22,1) both; }\n        /* Each changed tile is triggered by the sequential state update; do not stagger by row. */
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
         @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:brightness(.65)} }
