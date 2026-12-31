@@ -481,7 +481,7 @@ export default function CaveQueenPage() {
               {column.map((cell, row) => {
                 const meta = META[cell.symbol];
                 return <div className={`cq-cell cq-${cell.symbol}`} key={cell.id} style={{ "--symbol-tone": meta.tone, animationDelay: `${reel * 0.11 + row * 0.045}s` } as React.CSSProperties}>
-                  <div className="cq-cell-inner"><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
+                  <div className="cq-cell-inner"><Icon type={visualVariant(cell.symbol, cell.id)} /></div>
                   <span>{meta.value}</span>
                 </div>;
               })}
