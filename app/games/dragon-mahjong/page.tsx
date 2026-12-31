@@ -6,7 +6,7 @@ import { createBrowserClient } from "@supabase/ssr";
 const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
 const SYMBOLS = ["中","🀄","🧧","🔴","🈶","發","🪷","🐢","🍀","🌿","萬","🏯","🪙","🟡","🌕","筒","🔵","💧","🌊","🌀","索","🐢","🎋","🪭","🐉","🐲","🔥","🐉‍🟩","金","💰","👑","✨","🔗"] as const;
 const RESULT_VARIANTS: Record<number, string[]> = { 1:["中","🀄","🧧","🔴","🈶"], 2:["發","🪷","🐢","🍀","🌿"], 3:["萬","🏯","🪙","🟡","🌕"], 4:["筒","🔵","💧","🌊","🌀"], 5:["索","🎋","🪭","🐢","🧧"], 6:["🐉","🐲","🔥","🐉‍🟩"], 7:["金","💰","👑","✨"] , 8:["🔗"] };
-const visualSymbol = (value: number, index: number, salt: number) => { const choices = RESULT_VARIANTS[value] || ["🀄"]; return choices[(index + salt) % choices.length]; };
+const visualSymbol = (value: number) => { const choices = RESULT_VARIANTS[value] || ["🀄"]; return choices[Math.floor(Math.random() * choices.length)]; };
 type Tile = { symbol: string; id: number };
 const randomGrid = (): Tile[][] => Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({ symbol: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)], id: c * 4 + r })));
 
@@ -137,7 +137,7 @@ export default function DragonMahjongPage() {
         requestRef.current = null;
         const names = ["中", "發", "萬", "筒", "索", "🐉", "金", "🔗"];
         const next = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({
-          symbol: visualSymbol(Number(data.reels[c * 4 + r]), c * 4 + r, round), id: c * 4 + r,
+          symbol: visualSymbol(Number(data.reels[c * 4 + r])), id: c * 4 + r,
         })));
         const payout = Number(data.payout || 0);
         const remaining = Number(data.spins_remaining || 0);
@@ -145,7 +145,7 @@ export default function DragonMahjongPage() {
         for (const frame of cascadeFrames) {
           if (!Array.isArray(frame.reels) || frame.reels.length !== 20) continue;
           const frameGrid = Array.from({ length: 5 }, (_, c) => Array.from({ length: 4 }, (_, r) => ({
-            symbol: visualSymbol(Number(frame.reels[c * 4 + r]), c * 4 + r, frame.stage),
+            symbol: visualSymbol(Number(frame.reels[c * 4 + r])),
             id: frame.stage * 100 + c * 4 + r,
           })));
           setCascadePhase("win");
