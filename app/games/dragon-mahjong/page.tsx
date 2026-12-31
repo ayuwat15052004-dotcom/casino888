@@ -40,6 +40,7 @@ export default function DragonMahjongPage() {
   const musicTimerRef = useRef<number | null>(null);
   const musicNodesRef = useRef<OscillatorNode[]>([]);
   const audioCompressorRef = useRef<DynamicsCompressorNode | null>(null);
+  const musicGainRef = useRef<GainNode | null>(null);
 
   function playSound(kind: "spin" | "stop" | "win" | "free") {
     try {
@@ -95,7 +96,7 @@ export default function DragonMahjongPage() {
       if (!audioCompressorRef.current) {
         const compressor = ctx.createDynamicsCompressor(); compressor.threshold.value = -20; compressor.knee.value = 18; compressor.ratio.value = 8; compressor.attack.value = 0.004; compressor.release.value = 0.18; compressor.connect(ctx.destination); audioCompressorRef.current = compressor;
       }
-      const master = ctx.createGain(); master.gain.value = (musicVolume / 100) * 0.42; master.connect(audioCompressorRef.current);
+      const master = ctx.createGain(); master.gain.value = (musicVolume / 100) * 0.42; master.connect(audioCompressorRef.current); musicGainRef.current = master;
       const melody = [392,440,523.25,587.33,659.25,587.33,523.25,440,392,329.63,392,523.25,587.33,523.25,440,392];
       const bass = [98,110,130.81,110,87.31,98,110,130.81]; let beat = 0;
       const note = (hz: number, duration: number, level: number, wave: OscillatorType) => {
@@ -305,7 +306,7 @@ export default function DragonMahjongPage() {
           <input id="dm-auto-count" type="number" min="1" max="999999" step="1" value={autoCountInput} disabled={autoSpinsRemaining > 0 || spinning} onChange={e => setAutoCountInput(e.target.value)} />
           <button type="button" onClick={autoSpinsRemaining > 0 ? stopAutoSpin : startAutoSpin} disabled={!ready || (autoSpinsRemaining <= 0 && (spinning || freeSpins > 0 || resultOpen))}>{autoSpinsRemaining > 0 ? `หยุด (${autoSpinsRemaining.toLocaleString()} รอบ)` : "เริ่มหมุนอัตโนมัติ"}</button>
         </div>
-        <div className="dm-speed"><label>ความเร็วหมุน <b>{lightningMode ? "⚡ สายฟ้า" : "ปกติ"}</b></label><button type="button" className={`dm-lightning-btn ${lightningMode ? "active" : ""}`} aria-pressed={lightningMode} onClick={() => setLightningMode(value => !value)}>{lightningMode ? "⚡ ปิดสายฟ้า · กลับปกติ" : "⚡ เปิดความเร็วสายฟ้า"}</button><button type="button" className="dm-music-btn" aria-pressed={musicOn} onClick={() => musicOn ? stopBackgroundMusic() : startBackgroundMusic()}>{musicOn ? "♫ ปิดเพลงพื้นหลัง" : "♫ เปิดเพลงพื้นหลัง"}</button><div className="dm-volume"><label htmlFor="dm-music-volume">ระดับเพลง <b>{musicVolume}%</b></label><input id="dm-music-volume" type="range" min="0" max="100" value={musicVolume} onChange={e => { const v = Number(e.target.value); setMusicVolume(v); if (musicOn) { stopBackgroundMusic(); startBackgroundMusic(); } }} /></div><div className="dm-volume"><label htmlFor="dm-sfx-volume">ระดับเสียงเอฟเฟกต์ <b>{sfxVolume}%</b></label><input id="dm-sfx-volume" type="range" min="0" max="100" value={sfxVolume} onChange={e => setSfxVolume(Number(e.target.value))} /></div><small className="dm-audio-note">เพลงธีมมังกรมีทำนองวน พร้อมเสียงเอฟเฟกต์แยกปรับระดับได้</small></div>
+        <div className="dm-speed"><label>ความเร็วหมุน <b>{lightningMode ? "⚡ สายฟ้า" : "ปกติ"}</b></label><button type="button" className={`dm-lightning-btn ${lightningMode ? "active" : ""}`} aria-pressed={lightningMode} onClick={() => setLightningMode(value => !value)}>{lightningMode ? "⚡ ปิดสายฟ้า · กลับปกติ" : "⚡ เปิดความเร็วสายฟ้า"}</button><button type="button" className="dm-music-btn" aria-pressed={musicOn} onClick={() => musicOn ? stopBackgroundMusic() : startBackgroundMusic()}>{musicOn ? "♫ ปิดเพลงพื้นหลัง" : "♫ เปิดเพลงพื้นหลัง"}</button><div className="dm-volume"><label htmlFor="dm-music-volume">ระดับเพลง <b>{musicVolume}%</b></label><input id="dm-music-volume" type="range" min="0" max="100" value={musicVolume} onChange={e => { const v = Number(e.target.value); setMusicVolume(v); if (musicGainRef.current && audioRef.current) musicGainRef.current.gain.setTargetAtTime((v / 100) * 0.42, audioRef.current.currentTime, 0.04); }} /></div><div className="dm-volume"><label htmlFor="dm-sfx-volume">ระดับเสียงเอฟเฟกต์ <b>{sfxVolume}%</b></label><input id="dm-sfx-volume" type="range" min="0" max="100" value={sfxVolume} onChange={e => setSfxVolume(Number(e.target.value))} /></div><small className="dm-audio-note">เพลงธีมมังกรมีทำนองวน พร้อมเสียงเอฟเฟกต์แยกปรับระดับได้</small></div>
         <div className="dm-rules"><span>โอกาสออกผลรอบที่จ่ายรางวัล {(winProbability * 100).toFixed(1)}%</span><span>SCATTER 4 ตัวขึ้นไป = ฟรีสปิน 12 รอบ</span><span>ตัวคูณฟรีสปิน: ×1 → ×2 → ×3 → ×5</span><span>เดิมพัน 1–5,000 เครดิต</span></div>
         {dragon && <div className="dm-dragon"><div className="dragon-art">🐉</div><strong>GOLDEN DRAGON</strong><b>12 FREE SPINS</b><small>มังกรทองนำโชค</small></div>}
         {resultOpen && <div className="dm-result"><div className="dm-result-card"><span>✦ FREE SPINS COMPLETE ✦</span><small>ยอดชนะรวมฟรีสปิน</small><strong>{freeTotal.toLocaleString()}</strong><button onClick={() => { setResultOpen(false); setFreeTotal(0); }}>รับทราบ</button></div></div>}
