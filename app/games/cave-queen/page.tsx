@@ -734,7 +734,7 @@ export default function CaveQueenPage() {
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
         /* Keep each tile fixed inside its own clipped cell; animate only the symbol. */
         .is-spinning .cq-reel-column { animation:none; }
-        .is-spinning .cq-cell { animation:none!important; overflow:hidden; }
+        .is-spinning .cq-cell { animation:none!important; overflow:hidden; visibility:hidden; }
         .is-spinning .cq-cell-inner { animation:cqSymbolSpin .22s cubic-bezier(.18,.7,.25,1) both; will-change:transform,opacity; }
         .cq-fast-spin.is-spinning .cq-cell-inner { animation-duration:.16s!important; }
         .cq-slow-spin.is-spinning .cq-cell-inner { animation-duration:.28s!important; }
