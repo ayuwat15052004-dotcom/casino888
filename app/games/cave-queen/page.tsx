@@ -526,21 +526,27 @@ export default function CaveQueenPage() {
           );
           if (frameGrid.some((column) => column.some((cell) => !cell.symbol))) break;
 
-          const changedCells: number[] = [];
+          // Clear only the matched cells, then apply the server's gravity result
+          // one cell at a time from the bottom upward. Unchanged survivors never
+          // get re-rendered as a full-board replacement.
+          setWinningCells([]);
+          setCascadePhase("drop");
+          const stagedGrid = workingGrid.map((column) => column.map((cell) => ({ ...cell })));
           for (let reel = 0; reel < 6; reel++) {
-            for (let row = 0; row < 5; row++) {
-              const before = workingGrid[reel]?.[row]?.symbol;
+            for (let row = 4; row >= 0; row--) {
+              const before = stagedGrid[reel]?.[row]?.symbol;
               const after = frameGrid[reel]?.[row]?.symbol;
-              if (before !== after) changedCells.push(reel * 5 + row);
+              if (before === after) continue;
+              const id = reel * 5 + row;
+              stagedGrid[reel][row] = { ...frameGrid[reel][row] };
+              setDroppingCells([id]);
+              setGrid(stagedGrid.map((column) => column.map((cell) => ({ ...cell }))));
+              await new Promise((resolve) => window.setTimeout(resolve, 145));
             }
           }
-          setWinningCells([]);
-          setDroppingCells(changedCells);
-          setGrid(frameGrid);
-          workingGrid = frameGrid;
-          setCascadePhase("drop");
-          await new Promise((resolve) => window.setTimeout(resolve, 1050));
+          workingGrid = frameGrid.map((column) => column.map((cell) => ({ ...cell })));
           setDroppingCells([]);
+          await new Promise((resolve) => window.setTimeout(resolve, 180));
         }
         setWinningCells([]);
         setDroppingCells([]);
