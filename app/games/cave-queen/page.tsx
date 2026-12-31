@@ -505,7 +505,6 @@ export default function CaveQueenPage() {
         // and applied gravity; never infer wins from the already-final result grid.
         setGrid(next);
         let workingGrid = next;
-        const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
         for (const frame of cascadeFrames) {
           const currentWins = findWinningCellIds(workingGrid);
           if (currentWins.length === 0) break;
