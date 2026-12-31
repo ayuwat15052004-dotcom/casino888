@@ -19,6 +19,7 @@ export default function DragonMahjongPage() {
   const [bet, setBet] = useState("10");
   const [speed, setSpeed] = useState(1);
   const [spinning, setSpinning] = useState(false);
+  const [rolling, setRolling] = useState(false);
   const [autoCountInput, setAutoCountInput] = useState("20");
   const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [cascadePhase, setCascadePhase] = useState<"idle" | "win" | "clear" | "drop">("idle");
@@ -104,12 +105,19 @@ export default function DragonMahjongPage() {
   }, []);
 
   useEffect(() => {
+    if (!rolling) return;
+    const timer = window.setInterval(() => setGrid(randomGrid()), 85);
+    return () => window.clearInterval(timer);
+  }, [rolling]);
+
+  useEffect(() => {
     if (!spinning) return;
     const free = freeSpins > 0;
     const duration = Math.max(420, 1050 / speed);
     const timer = window.setTimeout(async () => {
       try {
         if (testMode) {
+          setRolling(false);
           const mockGrid = randomGrid();
           setCascadePhase("win");
           await new Promise(resolve => window.setTimeout(resolve, 240));
@@ -133,6 +141,7 @@ export default function DragonMahjongPage() {
           p_request_id: requestRef.current ?? (requestRef.current = crypto.randomUUID()),
         });
         if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลได้");
+        setRolling(false);
         if (!Array.isArray(data.reels) || data.reels.length !== 20) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
         requestRef.current = null;
         const names = ["中", "發", "萬", "筒", "索", "🐉", "金", "🔗"];
@@ -178,6 +187,7 @@ export default function DragonMahjongPage() {
           autoSpinsRemainingRef.current -= 1;
           setAutoSpinsRemaining(autoSpinsRemainingRef.current);
         }
+        setRolling(false);
         setSpinning(false);
       }
     }, duration);
@@ -186,7 +196,7 @@ export default function DragonMahjongPage() {
 
   useEffect(() => {
     if (spinning || freeSpins <= 0 || resultOpen) return;
-    const timer = window.setTimeout(() => { playSound("spin"); setMessage("มังกรกำลังนำทางสู่รางวัล..."); setSpinning(true); }, 500);
+    const timer = window.setTimeout(() => { playSound("spin"); setMessage("มังกรกำลังนำทางสู่รางวัล..."); setRolling(true); setSpinning(true); }, 500);
     return () => window.clearTimeout(timer);
   }, [spinning, freeSpins, resultOpen]);
 
@@ -227,7 +237,7 @@ export default function DragonMahjongPage() {
     if (!ready || spinning || freeSpins > 0 || resultOpen) return;
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 5000) { setMessage("กรอกเบทตั้งแต่ 1 ถึง 5,000 เครดิต"); return; }
     if ((balance ?? 0) < amount) { setMessage("เครดิตคงเหลือไม่เพียงพอ"); return; }
-    playSound("spin"); setWin(0); setMessage("วงล้อกำลังหมุน..."); setSpinning(true);
+    playSound("spin"); setWin(0); setMessage("วงล้อกำลังหมุน..."); setRolling(true); setSpinning(true);
   }
 
   return <main className="dm-page">
