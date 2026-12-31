@@ -671,7 +671,7 @@ export default function CaveQueenPage() {
                 if (coveredByScatter) return null;
                 const meta = META[cell.symbol];
                 const scatterSpan = cell.symbol === "scatter" ? Math.min(4, 5 - row) : 1;
-                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""} ${droppingCells.includes(cell.id) ? "cq-dropping" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `span ${scatterSpan}` : undefined, animationDelay: cascadePhase === "drop" ? `${row * 0.18 + reel * 0.025}s` : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
+                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""} ${droppingCells.includes(cell.id) ? "cq-dropping" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `${row + 1} / span ${scatterSpan}` : `${row + 1}`, animationDelay: cascadePhase === "drop" ? `${row * 0.18 + reel * 0.025}s` : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
                   <div className="cq-cell-inner"><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
                   <span>{meta.value}</span>
                 </div>;
