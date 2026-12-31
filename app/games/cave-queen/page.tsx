@@ -495,6 +495,21 @@ export default function CaveQueenPage() {
         playSound(Number(result.free_spins_awarded || 0) > 0 ? "bonus" : payout >= bet * 10 ? "bigwin" : payout > 0 ? "win" : "stop");
         const nextFreeSpins = Number(result.spins_remaining || 0);
         const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
+
+        // Show the landed board first, then fade only the winning symbols before each refill.
+        setGrid(next);
+        let finalGrid = next;
+        const firstWins = findWinningCellIds(next);
+        setWinningCells(firstWins);
+        if (firstWins.length > 0) {
+          setCascadePhase("win");
+          await new Promise((resolve) => window.setTimeout(resolve, 620));
+          setCascadePhase("clear");
+          await new Promise((resolve) => window.setTimeout(resolve, 1050));
+        } else {
+          setCascadePhase("idle");
+        }
+
         for (const frame of cascadeFrames) {
           if (!Array.isArray(frame.reels) || frame.reels.length !== 30) continue;
           const frameGrid = Array.from({ length: 6 }, (_, reel) =>
@@ -503,21 +518,25 @@ export default function CaveQueenPage() {
               id: frame.stage * 100 + reel * 5 + row,
             }))
           );
-          if (frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) {
-            setGrid(frameGrid);
-            setWinningCells(findWinningCellIds(frameGrid));
+          if (!frameGrid.every((column) => column.every((cell) => Boolean(cell.symbol)))) continue;
+          setWinningCells([]);
+          setGrid(frameGrid);
+          finalGrid = frameGrid;
+          setCascadePhase("drop");
+          await new Promise((resolve) => window.setTimeout(resolve, 1750));
+          const nextWins = findWinningCellIds(frameGrid);
+          setWinningCells(nextWins);
+          if (nextWins.length > 0) {
             setCascadePhase("win");
-            await new Promise((resolve) => window.setTimeout(resolve, 460));
+            await new Promise((resolve) => window.setTimeout(resolve, 620));
             setCascadePhase("clear");
-            await new Promise((resolve) => window.setTimeout(resolve, 850));
-            setCascadePhase("drop");
-            await new Promise((resolve) => window.setTimeout(resolve, 2300));
-            setWinningCells([]);
+            await new Promise((resolve) => window.setTimeout(resolve, 1050));
+          } else {
             setCascadePhase("idle");
           }
         }
-        setGrid(next);
-        setWinningCells(findWinningCellIds(next));
+        setGrid(finalGrid);
+        setWinningCells([]);
         setCascadePhase("idle");
         setWin(payout);
         setBalance(Number(result.coins_after || 0));
@@ -551,7 +570,7 @@ export default function CaveQueenPage() {
         }
         setSpinning(false);
       }
-    }, fastSpin ? 650 : 2200);
+    }, fastSpin ? 1850 : 2150);
     return () => window.clearTimeout(timer);
   }, [spinning, bet, freeSpins, freeSpinTotal, demoMode, fastSpin]);
 
@@ -639,7 +658,7 @@ export default function CaveQueenPage() {
                 if (coveredByScatter) return null;
                 const meta = META[cell.symbol];
                 const scatterSpan = cell.symbol === "scatter" ? Math.min(4, 5 - row) : 1;
-                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `span ${scatterSpan}` : undefined, animationDelay: cascadePhase === "drop" ? `${row * 0.22 + reel * 0.04}s` : `${reel * 0.04 + row * 0.02}s` } as React.CSSProperties}>
+                return <div className={`cq-cell cq-${cell.symbol} ${winningCells.includes(cell.id) ? "cq-winning" : ""}`} key={cell.id} style={{ "--symbol-tone": meta.tone, gridRow: cell.symbol === "scatter" ? `span ${scatterSpan}` : undefined, animationDelay: cascadePhase === "drop" ? `${row * 0.18 + reel * 0.025}s` : spinning ? `${reel * 0.18 + row * 0.075}s` : "0s" } as React.CSSProperties}>
                   <div className="cq-cell-inner"><span aria-label={META[cell.symbol].label} style={{fontSize:"clamp(27px,7vw,44px)",filter:"drop-shadow(0 0 7px var(--symbol-tone))"}}>{SYMBOL_ART[cell.symbol][cell.id % SYMBOL_ART[cell.symbol].length]}</span></div>
                   <span>{meta.value}</span>
                 </div>;
@@ -700,23 +719,21 @@ export default function CaveQueenPage() {
         .cq-cell-inner { width:67%; aspect-ratio:1; filter:drop-shadow(0 3px 2px #0009); }.cq-cell svg { width:100%;height:100%; }
         .cq-cell span { font:700 clamp(6px,1.7vw,10px) 'Cinzel',serif; letter-spacing:.5px; color:#fff0c9;text-shadow:0 2px 2px #000; }.cq-cell.cq-scatter{border:1px solid #ffe37a;background:radial-gradient(ellipse at 50% 25%,#fff4b8,#b97916 65%,#4b2a09);box-shadow:0 0 10px #ffd34f,inset 0 0 14px #fff3;animation:cqGoldGlow 1.4s ease-in-out infinite alternate}.cq-cell.cq-scatter span{font-size:clamp(5px,1.2vw,8px);letter-spacing:.2px;color:#fff8c8;text-shadow:0 0 7px #fff1a6,0 1px 2px #4b2200}.cq-cell.cq-scatter .cq-cell-inner{filter:drop-shadow(0 0 7px #fff1a6)}@keyframes cqGoldGlow{from{filter:brightness(1);box-shadow:0 0 7px #ffcf43,inset 0 0 8px #fff3}to{filter:brightness(1.35);box-shadow:0 0 18px #ffdf62,inset 0 0 18px #fff8}}
         .cq-wild { background:linear-gradient(145deg,#f3d17b,#8b4a20 78%);color:#fff0a3; }.cq-scatter { background:linear-gradient(145deg,#ffdb7b,#9c4d16 78%);color:#fff2b4;animation:glow 2s ease-in-out infinite alternate; }
-        .is-spinning .cq-reel-column { animation:reelRoll 1.15s linear both; }
-        .is-spinning .cq-reel-column:nth-child(2) { animation-duration:1.28s; }
-        .is-spinning .cq-reel-column:nth-child(3) { animation-duration:1.42s; }
-        .is-spinning .cq-reel-column:nth-child(4) { animation-duration:1.58s; }
-        .is-spinning .cq-reel-column:nth-child(5) { animation-duration:1.72s; }
-        .is-spinning .cq-reel-column:nth-child(6) { animation-duration:1.9s; }
-        .is-spinning .cq-cell { animation:waterDrop .9s cubic-bezier(.16,.72,.22,1) both; }
+        /* Keep artwork crisp: animate each tile vertically instead of blurring/moving the whole reel. */
+        .is-spinning .cq-reel-column { animation:none; }
+        .is-spinning .cq-cell { animation:cqCellDrop .42s cubic-bezier(.16,.72,.22,1) both; will-change:transform,opacity; }
+        .cq-fast-spin.is-spinning .cq-cell { animation-duration:.38s!important; }
+        .cq-slow-spin.is-spinning .cq-cell { animation-duration:.5s!important; }
         .cq-cell.cq-scatter { min-height:100%; }
         .cq-cell.cq-winning { z-index:2; animation:cqWinPulse .52s ease-in-out infinite alternate; outline:2px solid #fff2a1; outline-offset:-3px; }
         .cq-demo-ribbon { margin:-4px 0 12px; padding:7px 10px; border:1px solid #f4d27c; border-radius:8px; background:linear-gradient(90deg,#51300c,#a86a1d,#51300c); color:#fff0bd; text-align:center; font:700 10px Cinzel,serif; letter-spacing:1px; box-shadow:0 0 14px #f3c65b55; }
-        @keyframes reelRoll { 0%{transform:translateY(-18%);filter:none;opacity:.8} 30%{transform:translateY(14%);filter:none;opacity:1} 60%{transform:translateY(-11%);filter:none} 82%{transform:translateY(4%);filter:none} 100%{transform:translateY(0);filter:none;opacity:1} }
+        @keyframes cqCellDrop { 0%{transform:translateY(-125%);opacity:.35} 72%{transform:translateY(7%);opacity:1} 88%{transform:translateY(-2%)} 100%{transform:translateY(0);opacity:1} }
         .cq-reels.is-spinning:after { content:'';position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(180deg,transparent 0 18px,#b9f7e522 22px,transparent 28px);background-size:100% 65px;animation:waterShimmer .32s linear infinite;opacity:.65; }
         .cq-reels { position:relative; overflow:hidden; }
         .cq-cascade-win .cq-cell.cq-winning { animation: cqWinPulse .62s ease-in-out both; filter:brightness(1.45) saturate(1.35); box-shadow:0 0 18px #ffe477, inset 0 0 16px #fff7; }
-        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear .85s cubic-bezier(.22,.68,.28,1) both; }
+        .cq-cascade-clear .cq-cell.cq-winning { animation: cqSymbolClear 1.05s cubic-bezier(.22,.68,.28,1) both; }
         .cq-cascade-clear .cq-cell:not(.cq-winning) { animation:none; opacity:1; transform:none; filter:none; }
-        .cq-cascade-drop .cq-cell { animation: waterDrop 1.35s cubic-bezier(.16,.58,.22,1) both; }\n        .cq-cascade-drop .cq-cell:nth-child(1) { animation-delay:0s; }\n        .cq-cascade-drop .cq-cell:nth-child(2) { animation-delay:.14s; }\n        .cq-cascade-drop .cq-cell:nth-child(3) { animation-delay:.28s; }\n        .cq-cascade-drop .cq-cell:nth-child(4) { animation-delay:.42s; }\n        .cq-cascade-drop .cq-cell:nth-child(5) { animation-delay:.56s; }
+        .cq-cascade-drop .cq-cell { animation: waterDrop .82s cubic-bezier(.16,.58,.22,1) both; }\n        .cq-cascade-drop .cq-cell:nth-child(1) { animation-delay:0s; }\n        .cq-cascade-drop .cq-cell:nth-child(2) { animation-delay:.14s; }\n        .cq-cascade-drop .cq-cell:nth-child(3) { animation-delay:.28s; }\n        .cq-cascade-drop .cq-cell:nth-child(4) { animation-delay:.42s; }\n        .cq-cascade-drop .cq-cell:nth-child(5) { animation-delay:.56s; }
         .cq-cascade-callout { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); padding:7px 20px; border:2px solid #ffe27c; border-radius:30px; color:#fff4bd; background:#41220ddd; box-shadow:0 0 24px #ffcf58; font:800 clamp(20px,5vw,32px) Cinzel,serif; text-shadow:0 2px #8a3b10; pointer-events:none; animation:cqWinLabel .62s ease both; }
         @keyframes cqWinPulse { 0%{transform:scale(1);filter:brightness(1)} 35%{transform:scale(1.07);filter:brightness(1.8)} 100%{transform:scale(1.03);filter:brightness(1.5)} }
         @keyframes cqSymbolClear { 0%{opacity:1;transform:scale(1);filter:brightness(1.5)} 45%{opacity:.85;transform:scale(1.12);filter:brightness(2)} 100%{opacity:0;transform:scale(.12) rotate(12deg);filter:brightness(.65)} }
