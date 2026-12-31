@@ -81,7 +81,9 @@ function makeGrid(): Cell[][] {
 }
 
 function findWinningCellIds(grid: Cell[][]): number[] {
-  // Return one complete left-to-right winning chain (3–5 cells) at a time.
+  // Match the server's Cave Queen rule: every left-to-right row with 3+ matching
+  // symbols (wild substitutes), marking only the cells actually removed.
+  const winning = new Set<number>();
   for (let row = 0; row < 5; row++) {
     const first = grid[0]?.[row]?.symbol;
     const target = first === "wild"
@@ -94,9 +96,9 @@ function findWinningCellIds(grid: Cell[][]): number[] {
       if (cell && (cell.symbol === target || cell.symbol === "wild")) line.push(cell.id);
       else break;
     }
-    if (line.length >= 3) return line.slice(0, 5);
+    if (line.length >= 3) for (const id of line) winning.add(id);
   }
-  return [];
+  return [...winning];
 }
 
 export default function CaveQueenPage() {
@@ -480,12 +482,13 @@ export default function CaveQueenPage() {
           p_request_id: requestIdRef.current ?? (requestIdRef.current = crypto.randomUUID()),
         });
         if (error || !data) throw new Error(error?.message || "ไม่สามารถบันทึกผลเกมได้");
-        const result = data as { reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number; cascade_frames?: { reels: number[]; payout: number; stage: number }[]; cascade_count?: number };
+        const result = data as { reels?: number[]; initial_reels?: number[]; payout?: number; coins_after?: number; spins_remaining?: number; free_spins_awarded?: number; multiplier?: number; cascade_frames?: { reels: number[]; payout: number; stage: number }[]; cascade_count?: number };
         const symbolNames: SymbolName[] = ["mask", "idol", "gem", "crown", "temple", "wild", "scatter", "coin", "letter", "link"];
         if (!Array.isArray(result.reels) || result.reels.length !== 30) throw new Error("ข้อมูลผลเกมไม่ถูกต้อง");
+        const initialReels = Array.isArray(result.initial_reels) ? result.initial_reels : result.reels!;
         const next = Array.from({ length: 6 }, (_, reel) =>
           Array.from({ length: 5 }, (_, row) => ({
-            symbol: visualVariant(symbolNames[Number(result.reels![reel * 5 + row]) - 1], reel * 5 + row),
+            symbol: visualVariant(symbolNames[Number(initialReels[reel * 5 + row]) - 1], reel * 5 + row),
             id: reel * 5 + row,
           }))
         );
@@ -497,74 +500,49 @@ export default function CaveQueenPage() {
         const nextFreeSpins = Number(result.spins_remaining || 0);
         const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
 
-        // Remove only the winning chain, then apply gravity inside affected reels.
-        // The server cascade frame supplies only the new symbols entering from above;
-        // surviving symbols keep their identity and shift down into the cleared spaces.
+        // Render the actual starting reels first. The database frames are the
+        // authoritative post-cascade boards after the server removed the winners
+        // and applied gravity; never infer wins from the already-final result grid.
         setGrid(next);
-        let finalGrid = next;
         let workingGrid = next;
-        let currentWins = findWinningCellIds(workingGrid);
-        const animateWin = async (ids: number[]) => {
-          setCascadePhase("win");
-          for (const id of ids) {
-            setWinningCells([id]);
-            await new Promise((resolve) => window.setTimeout(resolve, 190));
-          }
-          setWinningCells(ids);
-          setCascadePhase("clear");
-          await new Promise((resolve) => window.setTimeout(resolve, 720));
-        };
-        if (currentWins.length > 0) await animateWin(currentWins);
-        else { setWinningCells([]); setCascadePhase("idle"); }
-
+        const cascadeFrames = Array.isArray(result.cascade_frames) ? result.cascade_frames : [];
         for (const frame of cascadeFrames) {
-          if (!Array.isArray(frame.reels) || frame.reels.length !== 30 || currentWins.length === 0) continue;
-          const incoming = Array.from({ length: 6 }, (_, reel) =>
+          const currentWins = findWinningCellIds(workingGrid);
+          if (currentWins.length === 0) break;
+          setCascadePhase("win");
+          for (const id of currentWins) {
+            setWinningCells([id]);
+            await new Promise((resolve) => window.setTimeout(resolve, 170));
+          }
+          setWinningCells(currentWins);
+          setCascadePhase("clear");
+          await new Promise((resolve) => window.setTimeout(resolve, 650));
+
+          if (!Array.isArray(frame.reels) || frame.reels.length !== 30) break;
+          const frameGrid = Array.from({ length: 6 }, (_, reel) =>
             Array.from({ length: 5 }, (_, row) => ({
               symbol: visualVariant(symbolNames[Number(frame.reels![reel * 5 + row]) - 1], reel * 5 + row + frame.stage),
               id: reel * 5 + row,
             }))
           );
-          if (!incoming.every((column) => column.every((cell) => Boolean(cell.symbol)))) continue;
+          if (frameGrid.some((column) => column.some((cell) => !cell.symbol))) break;
 
-          const removedByReel = Array.from({ length: 6 }, (_, reel) =>
-            currentWins.filter((id) => Math.floor(id / 5) === reel).map((id) => id % 5)
-          );
-          const nextGrid = workingGrid.map((column, reel) => {
-            const removedRows = new Set(removedByReel[reel]);
-            const survivors = column.filter((_, row) => !removedRows.has(row));
-            const fillCount = 5 - survivors.length;
-            // Only the top fillCount symbols come from the server frame.
-            const newTop = incoming[reel].slice(0, fillCount);
-            return [...newTop, ...survivors].map((cell, row) => ({ ...cell, id: reel * 5 + row }));
-          });
-
-          const moving: number[] = [];
+          const changedCells: number[] = [];
           for (let reel = 0; reel < 6; reel++) {
-            const removedRows = new Set(removedByReel[reel]);
-            let destinationRow = 5 - 1;
-            for (let oldRow = 4; oldRow >= 0; oldRow--) {
-              if (removedRows.has(oldRow)) continue;
-              if (destinationRow !== oldRow) moving.push(reel * 5 + destinationRow);
-              destinationRow--;
+            for (let row = 0; row < 5; row++) {
+              const before = workingGrid[reel]?.[row]?.symbol;
+              const after = frameGrid[reel]?.[row]?.symbol;
+              if (before !== after) changedCells.push(reel * 5 + row);
             }
-            for (let row = 0; row < 5 - (5 - removedRows.size); row++) moving.push(reel * 5 + row);
           }
-
           setWinningCells([]);
-          setDroppingCells(moving);
-          setGrid(nextGrid);
-          workingGrid = nextGrid;
-          finalGrid = nextGrid;
+          setDroppingCells(changedCells);
+          setGrid(frameGrid);
+          workingGrid = frameGrid;
           setCascadePhase("drop");
-          await new Promise((resolve) => window.setTimeout(resolve, 1150));
+          await new Promise((resolve) => window.setTimeout(resolve, 1050));
           setDroppingCells([]);
-
-          currentWins = findWinningCellIds(workingGrid);
-          if (currentWins.length > 0) await animateWin(currentWins);
-          else { setWinningCells([]); setCascadePhase("idle"); }
         }
-        setGrid(finalGrid);
         setWinningCells([]);
         setDroppingCells([]);
         setCascadePhase("idle");
