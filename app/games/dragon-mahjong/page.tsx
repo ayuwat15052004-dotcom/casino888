@@ -52,6 +52,7 @@ export default function DragonMahjongPage() {
   const [droppingTileIds, setDroppingTileIds] = useState<number[]>([]);
   const [tileMultiplier, setTileMultiplier] = useState(0);
   const [multiplierIndex, setMultiplierIndex] = useState(-1);
+  const [lastMultiplierRound, setLastMultiplierRound] = useState(-100);
   const [freeSpins, setFreeSpins] = useState(0);
   const [multiplier, setMultiplier] = useState(1);
   const [win, setWin] = useState(0);
@@ -241,7 +242,9 @@ export default function DragonMahjongPage() {
             }
           }
           const mockWinning = didWin ? winningPositions(mockGrid.flat().map(tile => Number(tile.code))) : [];
-          const mockMultiplierIndex = Math.random() < 0.16 ? Math.floor(Math.random() * 20) : -1;
+          const multiplierAllowed = round - lastMultiplierRound >= 12;
+          const mockMultiplierIndex = multiplierAllowed && Math.random() < 0.02 ? Math.floor(Math.random() * 20) : -1;
+          if (mockMultiplierIndex >= 0) setLastMultiplierRound(round);
           const mockTileMultiplier = mockMultiplierIndex >= 0 ? [2, 4, 6, 8, 10][Math.floor(Math.random() * 5)] : 0;
           const baseMockPayout = didWin ? mockBet * (2 + Math.floor(Math.random() * 5)) : 0;
           const mockPayout = baseMockPayout > 0 && mockTileMultiplier > 0 ? baseMockPayout * mockTileMultiplier : baseMockPayout;
