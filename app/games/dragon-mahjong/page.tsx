@@ -228,20 +228,20 @@ export default function DragonMahjongPage() {
           setGrid(mockGrid);
           setWinningTileIds(mockWinning);
           setCascadePhase("win");
-          await new Promise(resolve => window.setTimeout(resolve, 760));
+          await new Promise(resolve => window.setTimeout(resolve, 700));
           setCascadePhase("clear");
-          await new Promise(resolve => window.setTimeout(resolve, 520));
+          await new Promise(resolve => window.setTimeout(resolve, 450));
           // Keep the cleared positions visibly empty before the next tiles arrive.
           setGrid(current => current.map((col, c) => col.map((tile, r) =>
             mockWinning.includes(c * 4 + r) ? { ...tile, symbol: "", code: 0 } : tile
           )));
           setWinningTileIds([]);
           setCascadePhase("idle");
-          await new Promise(resolve => window.setTimeout(resolve, 520));
+          await new Promise(resolve => window.setTimeout(resolve, 400));
           setGrid(mockGrid.map((col, c) => col.map((tile, r) => ({ ...tile, id: 1000 + c * 4 + r }))));
           setDroppingTileIds(mockWinning);
           setCascadePhase("drop");
-          await new Promise(resolve => window.setTimeout(resolve, 1320));
+          await new Promise(resolve => window.setTimeout(resolve, 1450));
           setDroppingTileIds([]);
           setCascadePhase("idle");
           const mockBet = free ? 0 : Number(bet);
@@ -283,19 +283,19 @@ export default function DragonMahjongPage() {
           setCascadePhase("win");
           await new Promise((resolve) => window.setTimeout(resolve, 620));
           setCascadePhase("clear");
-          await new Promise((resolve) => window.setTimeout(resolve, 560));
+          await new Promise((resolve) => window.setTimeout(resolve, 480));
           // First show a real empty gap where the winning tiles disappeared.
           setGrid(current => current.map((col, c) => col.map((tile, r) =>
             winning.includes(c * 4 + r) ? { ...tile, symbol: "", code: 0 } : tile
           )));
           setWinningTileIds([]);
           setCascadePhase("idle");
-          await new Promise((resolve) => window.setTimeout(resolve, 560));
+          await new Promise((resolve) => window.setTimeout(resolve, 400));
           // Only after the gap is visible do the replacement tiles enter from above.
           setGrid(frameGrid);
           setDroppingTileIds(changed);
           setCascadePhase("drop");
-          await new Promise((resolve) => window.setTimeout(resolve, 1420));
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
           setDroppingTileIds([]);
           setCascadePhase("idle");
         }
