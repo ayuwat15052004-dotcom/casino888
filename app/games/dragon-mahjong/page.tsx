@@ -113,7 +113,8 @@ export default function DragonMahjongPage() {
       const AudioCtor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtor) return;
       const ctx = audioRef.current ?? (audioRef.current = new AudioCtor());
-      if (ctx.state === "suspended") void ctx.resume();
+      // Resume the audio context from the user's tap before starting the music clock.
+      if (ctx.state === "suspended") void ctx.resume().catch(() => {});
       if (musicTimerRef.current !== null) return;
       if (!audioCompressorRef.current) {
         const compressor = ctx.createDynamicsCompressor();
@@ -150,6 +151,8 @@ export default function DragonMahjongPage() {
       padA.connect(padGain); padB.connect(padGain); padGain.connect(master);
       padA.start(); padB.start(); musicNodesRef.current = [padA,padB];
       musicTimerRef.current = window.setInterval(() => {
+        // Mobile browsers may finish resuming AudioContext after the first tap.
+        if (ctx.state === "suspended") { void ctx.resume().catch(() => {}); return; }
         if (ctx.state !== "running") return;
         const n = beat % melody.length;
         // A new rising/falling motif with a plucked-string attack and warm sustain.
