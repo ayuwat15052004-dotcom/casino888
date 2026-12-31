@@ -224,14 +224,25 @@ export default function DragonMahjongPage() {
       try {
         if (testMode) {
           const mockGrid = randomGrid();
-          setCascadePhase("win");
-          await new Promise(resolve => window.setTimeout(resolve, 240));
-          setCascadePhase("clear");
-          await new Promise(resolve => window.setTimeout(resolve, 140));
+          const mockWinning = winningPositions(mockGrid.flat().map(tile => Number(tile.code)));
           setGrid(mockGrid);
-          setWinningTileIds(winningPositions(mockGrid.flat().map(tile => Number(tile.code))));
+          setWinningTileIds(mockWinning);
+          setCascadePhase("win");
+          await new Promise(resolve => window.setTimeout(resolve, 760));
+          setCascadePhase("clear");
+          await new Promise(resolve => window.setTimeout(resolve, 520));
+          // Keep the cleared positions visibly empty before the next tiles arrive.
+          setGrid(current => current.map((col, c) => col.map((tile, r) =>
+            mockWinning.includes(c * 4 + r) ? { ...tile, symbol: "", code: 0 } : tile
+          )));
+          setWinningTileIds([]);
+          setCascadePhase("idle");
+          await new Promise(resolve => window.setTimeout(resolve, 520));
+          setGrid(mockGrid.map((col, c) => col.map((tile, r) => ({ ...tile, id: 1000 + c * 4 + r }))));
+          setDroppingTileIds(mockWinning);
           setCascadePhase("drop");
-          await new Promise(resolve => window.setTimeout(resolve, 300));
+          await new Promise(resolve => window.setTimeout(resolve, 1320));
+          setDroppingTileIds([]);
           setCascadePhase("idle");
           const mockBet = free ? 0 : Number(bet);
           const mockPayout = Math.random() < 0.32 ? mockBet * (2 + Math.floor(Math.random() * 5)) : 0;
@@ -272,12 +283,19 @@ export default function DragonMahjongPage() {
           setCascadePhase("win");
           await new Promise((resolve) => window.setTimeout(resolve, 620));
           setCascadePhase("clear");
-          await new Promise((resolve) => window.setTimeout(resolve, 430));
-          setGrid(frameGrid);
+          await new Promise((resolve) => window.setTimeout(resolve, 560));
+          // First show a real empty gap where the winning tiles disappeared.
+          setGrid(current => current.map((col, c) => col.map((tile, r) =>
+            winning.includes(c * 4 + r) ? { ...tile, symbol: "", code: 0 } : tile
+          )));
           setWinningTileIds([]);
+          setCascadePhase("idle");
+          await new Promise((resolve) => window.setTimeout(resolve, 560));
+          // Only after the gap is visible do the replacement tiles enter from above.
+          setGrid(frameGrid);
           setDroppingTileIds(changed);
           setCascadePhase("drop");
-          await new Promise((resolve) => window.setTimeout(resolve, 1180));
+          await new Promise((resolve) => window.setTimeout(resolve, 1420));
           setDroppingTileIds([]);
           setCascadePhase("idle");
         }
@@ -363,7 +381,7 @@ export default function DragonMahjongPage() {
         <div className="dm-top"><span>🐉 1024 WAYS</span><b>5 REELS · 4 ROWS</b><span>ROUND {String(round + 1).padStart(4, "0")}</span></div>
         <div className={`dm-mult ${freeSpins > 0 ? "active" : ""}`}><span>FREE SPIN MULTIPLIER</span><strong>×{multiplier}</strong><small>{freeSpins > 0 ? `เหลือฟรีสปิน ${freeSpins} รอบ · เพิ่มตัวคูณอัตโนมัติ` : "ตัวคูณจะเพิ่มอัตโนมัติเมื่อเข้าฟรีสปิน"}</small></div>
         <div className={`dm-board ${spinning ? "spinning" : ""} dm-cascade-${cascadePhase}`}>
-          {grid.map((col, c) => <div className="dm-col" key={c} style={{ gridTemplateRows: (["1.25fr .85fr 1.15fr .75fr", ".8fr 1.25fr .85fr 1.1fr", "1.1fr .75fr 1.3fr .85fr", ".85fr 1.15fr .75fr 1.25fr", "1.2fr .9fr .8fr 1.1fr"] as string[])[c] }}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])} ${winningTileIds.includes(c * 4 + r) ? "dm-winner" : ""} ${cascadePhase === "clear" && winningTileIds.includes(c * 4 + r) ? "dm-clearing" : ""} ${droppingTileIds.includes(c * 4 + r) ? "dm-dropping" : ""}`} key={tile.id} style={{ animationDelay: `${c * .12 + r * .045}s` }}><span>{tile.symbol}</span>{tile.code === 6 ? <small className="dm-tile-tag dm-scatter-tag">DRAGON · FREE</small> : winningTileIds.includes(c * 4 + r) ? <small className="dm-tile-tag dm-win-tag">WIN</small> : null}</div>)}</div>)}
+          {grid.map((col, c) => <div className="dm-col" key={c} style={{ gridTemplateRows: (["1.25fr .85fr 1.15fr .75fr", ".8fr 1.25fr .85fr 1.1fr", "1.1fr .75fr 1.3fr .85fr", ".85fr 1.15fr .75fr 1.25fr", "1.2fr .9fr .8fr 1.1fr"] as string[])[c] }}>{col.map((tile, r) => <div className={`dm-tile tile-symbol-${SYMBOLS.indexOf(tile.symbol as typeof SYMBOLS[number])} ${winningTileIds.includes(c * 4 + r) ? "dm-winner" : ""} ${cascadePhase === "clear" && winningTileIds.includes(c * 4 + r) ? "dm-clearing" : ""} ${droppingTileIds.includes(c * 4 + r) ? "dm-dropping" : ""}`} key={tile.id} style={{ animationDelay: `${c * .12 + r * .045}s` }}>{tile.symbol ? <span>{tile.symbol}</span> : null}{tile.symbol && tile.code === 6 ? <small className="dm-tile-tag dm-scatter-tag">DRAGON · FREE</small> : tile.symbol && winningTileIds.includes(c * 4 + r) ? <small className="dm-tile-tag dm-win-tag">WIN</small> : null}</div>)}</div>)}
         </div>
         {testMode && <div className="dm-test-banner">TEST MODE · เครดิตจำลอง 100,000 · ไม่แตะยอดเงินจริง</div>}
         <div className="dm-win"><span>{message}</span><strong>{win.toLocaleString()} เครดิต</strong></div>
@@ -394,7 +412,7 @@ export default function DragonMahjongPage() {
       .dm-tile span{transform:scaleX(1.08);text-shadow:0 1px 0 #fff,0 3px 1px #42280d99,0 5px 8px #28140077;filter:drop-shadow(0 1px 2px #fff9);}
       .tile-symbol-32{background:radial-gradient(circle at 35% 22%,#fffbd4 0%,#f4d66e 22%,#b67a22 64%,#57300e 100%);border-color:#ffe9a2;box-shadow:inset 0 2px 0 #fff,inset 0 0 0 2px #fff0bd,inset 0 -8px 12px #4a260b99,0 2px 0 #744313,0 5px 0 #3c220e,0 8px 13px #000c,0 0 18px #ffcf4f99;}
       .tile-symbol-32 span{color:#fff7cf;text-shadow:0 2px 2px #6c3a08,0 0 10px #fff2a5;filter:drop-shadow(0 0 5px #ffd65b);}
-      .dm-tile.dm-winner{filter:brightness(1.35) saturate(1.3);box-shadow:0 0 16px #ffe477,inset 0 0 13px #fff9;border-color:#fff1a4;}
+      .dm-tile.dm-empty{background:linear-gradient(145deg,#092c20,#061b16);border:1px dashed #9bce9b55;box-shadow:inset 0 0 16px #000b;opacity:.92;transform:none}.dm-tile.dm-empty:before,.dm-tile.dm-empty:after{display:none}.dm-tile.dm-winner{filter:brightness(1.35) saturate(1.3);box-shadow:0 0 16px #ffe477,inset 0 0 13px #fff9;border-color:#fff1a4;}
       .dm-tile.dm-clearing{animation:dmTileClear .46s ease-in both;}
       .dm-tile.dm-dropping{animation:tileFall 1.05s cubic-bezier(.16,.72,.25,1) both;animation-delay:calc(var(--tile-index, 0) * .045s);}
       .dm-col:nth-child(2) .dm-tile.dm-dropping{animation-delay:calc(.12s + var(--tile-index, 0) * .045s)}
