@@ -81,22 +81,28 @@ function makeGrid(): Cell[][] {
 }
 
 function findWinningCellIds(grid: Cell[][]): number[] {
-  const wins = new Set<number>();
-  for (let row = 0; row < 5; row++) {
+  // Keep each visible winning chain compact: 3–5 connected symbols, never an entire six-reel row.
+  const wins: number[] = [];
+  for (let row = 0; row < 5 && wins.length < 5; row++) {
     const first = grid[0]?.[row]?.symbol;
     const target = first === "wild"
       ? grid.find((column) => column[row]?.symbol !== "wild" && column[row]?.symbol !== "scatter")?.[row]?.symbol
       : first;
     if (!target || target === "scatter") continue;
     const line: number[] = [];
-    for (let reel = 0; reel < 6; reel++) {
+    for (let reel = 0; reel < 5; reel++) {
       const cell = grid[reel]?.[row];
       if (cell && (cell.symbol === target || cell.symbol === "wild")) line.push(cell.id);
       else break;
     }
-    if (line.length >= 3) line.forEach((id) => wins.add(id));
+    if (line.length >= 3) {
+      for (const id of line) {
+        if (wins.length >= 5) break;
+        if (!wins.includes(id)) wins.push(id);
+      }
+    }
   }
-  return [...wins];
+  return wins;
 }
 
 export default function CaveQueenPage() {
